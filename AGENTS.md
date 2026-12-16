@@ -27,5 +27,5 @@ BOLEH:
 - Pakai versi dependensi yang sudah pasti ada; jangan mengira-ngira nama artefak.
 - Commit kecil dan sering; satu perubahan logis per commit.
 - Setiap perubahan harus bisa dibangun di GitHub Actions tanpa langkah manual lokal.
-- Tanpa izin `INTERNET` pada v1.0.
+- Izin `INTERNET` belum ditambahkan. Pengguna mengizinkan izin ini dipakai saat fitur yang membutuhkannya mulai dikerjakan; jangan tambahkan sebelum ada fitur online yang nyata.
 - Jangan menyentuh file di luar folder proyek.

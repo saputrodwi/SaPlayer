@@ -6,6 +6,7 @@ Project design record. Read before any UI work, update after design decisions. K
 
 - App and audience: SaPlayer, an offline music player for Android users who keep local music on internal storage and SD cards. One-hand use, often commuting or at night.
 - Mood (3 words): fresh, bright, effortless
+- Visual direction: minimalist first — calm hierarchy, generous whitespace, few accent surfaces, no decorative clutter that does not help playback or navigation
 - Modes: light / dark / AMOLED black, plus follow system
 - Dynamic color: planned (Material You + Dynamic Cover, M3); off in M0
 - Must keep: logo mark from `branding/saplayer-logo.svg` (blue-to-teal sound wave on a `#F7F5FF` tile) and its gradient colors
@@ -56,7 +57,8 @@ Project design record. Read before any UI work, update after design decisions. K
 - 16 Dec 2026: M1 now-playing card and play button use the text-safe hero gradient with white text and white controls; queue rows use `surfaceContainerLow` or `primaryContainer` for the current track.
 - 16 Dec 2026: Added 24 dp custom vector glyphs for pause, previous, next, and queue note instead of adding `material-icons-extended`; the notification uses a white monochrome status icon.
 - 16 Dec 2026: M1 player UI is a deliberately simple working screen (single scrollable column with the now-playing card and queue) so playback can be tested before the M3 visual overhaul.
-- 16 Dec 2026: Playback runs in a Hilt `MediaSessionService` with ExoPlayer (audio focus, becoming noisy, local wake mode), foreground service type `mediaPlayback`, and only foreground playback, wake lock, and notification permissions; no `INTERNET` permission.
+- 16 Dec 2026: Playback runs in a Hilt `MediaSessionService` with ExoPlayer (audio focus, becoming noisy, local wake mode), foreground service type `mediaPlayback`, and only foreground playback, wake lock, and notification permissions; `INTERNET` is still not added.
+- 16 Dec 2026: Post-M1 user feedback: keep the UI minimalist, and `INTERNET` permission is acceptable later when an online feature is actually added, but not before.
 
 ## Known gaps
 
