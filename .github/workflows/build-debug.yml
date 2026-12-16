@@ -31,8 +31,8 @@ jobs:
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.9 --distribution-type bin
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace --warning-mode all
+      - name: Build debug APK and run unit tests
+        run: ./gradlew assembleDebug testDebugUnitTest --stacktrace --warning-mode all
 
       - name: Upload debug APK
         if: success()
