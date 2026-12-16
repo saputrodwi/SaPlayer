@@ -37,16 +37,18 @@ Project design record. Read before any UI work, update after design decisions. K
 
 ## Icons
 
-- Family and style: brand mark from the logo (gradient wave, multi-color, never tinted); UI icons from `material-icons-core` (filled: PlayArrow, Add, Delete), no extended icon pack
-- Custom transport/queue glyphs as 24 dp vector drawables (not available in core): `ic_pause`, `ic_skip_next`, `ic_skip_previous`, `ic_music_note`
+- Family and style: brand mark from the logo (gradient wave, multi-color, never tinted); UI icons from `material-icons-core` (filled: PlayArrow, Add, Delete, Refresh, Search, Close, Person; auto-mirrored ArrowBack), no extended icon pack
+- Custom transport/queue/library glyphs as 24 dp vector drawables (not available in core): `ic_pause`, `ic_skip_next`, `ic_skip_previous`, `ic_music_note`, `ic_album`, `ic_folder`
 - Notification status icon: `ic_stat_saplayer` (white monochrome music note silhouette on transparent background)
 - Custom assets live in: `branding/saplayer-logo.svg` (source), `app/src/main/res/drawable/ic_brand_logo.xml` (in-app tile), adaptive launcher icons in `res/drawable/ic_launcher_*` and `res/mipmap-anydpi-v26/`
 
 ## Components
 
 - Shared: `SaPlayerTheme` (light/dark/AMOLED, `ExtraColors`, `GradientColors`)
-- Screens (M1 working player, temporary until M3): `PlayerRoute` in `SaPlayerApp` with an empty state, a now-playing hero card (hero gradient, title, seek slider, previous/play-pause/next controls, buffering spinner), a queue header with add-audio action, queue rows (current row highlighted with `primaryContainer`, tap to play, remove icon button), and a snackbar for playback errors. Audio is picked with SAF `OpenDocument` (`audio/*`).
-- Navigation: none yet; bottom tabs Lagu, Album, Artis, Genre, Folder, Playlist need grouping (5 max) in M2/M3; full Now Playing screen and mini player arrive in M3
+- Root: `SaPlayerApp` shows the library as the home screen; tapping the mini player or a queue surface opens the full `PlayerRoute` as an overlay with back navigation (the working player screen stays until the M3 visual overhaul)
+- Library (M2): `LibraryScreen` / `LibraryRoute` with a quiet header (title, song count or scanning state, scan button), pill search field (title, artist, album, folder, file name), four bottom tabs (Songs, Albums, Artists, Folders), list rows with title + secondary line + count/duration, indented folder tree, and album/artist/folder detail lists with a back header. Tapping a song replaces the playback queue at that index. Mini player bar (`MiniPlayerBar`) sits above the bottom bar when the queue is not empty.
+- Library states: first-run empty state with allow-access and add-folder actions, permission banner when SAF songs exist without MediaStore permission, no-results message for a search, and snackbars for scan/folder failures. No album art or decorative surfaces yet.
+- Navigation: M2 has four bottom tabs — Lagu, Album, Artis, Folder (max 5); Genre and Playlist tabs are deferred to M5, and the M3 Now Playing redesign replaces the current player layout
 - Notification: Media3 `DefaultMediaNotificationProvider` through `PlaybackService`, channel id `playback`, notification actions in English and Indonesian
 
 ## Decisions log
@@ -59,11 +61,16 @@ Project design record. Read before any UI work, update after design decisions. K
 - 16 Dec 2026: M1 player UI is a deliberately simple working screen (single scrollable column with the now-playing card and queue) so playback can be tested before the M3 visual overhaul.
 - 16 Dec 2026: Playback runs in a Hilt `MediaSessionService` with ExoPlayer (audio focus, becoming noisy, local wake mode), foreground service type `mediaPlayback`, and only foreground playback, wake lock, and notification permissions; `INTERNET` is still not added.
 - 16 Dec 2026: Post-M1 user feedback: keep the UI minimalist, and `INTERNET` permission is acceptable later when an online feature is actually added, but not before.
+- 16 Dec 2026: M2 library uses Room (`saplayer-library.db`, single `songs` table with `isAvailable`) for all songs and WorkManager (`saplayer_library_scan`, 6 h periodic, `KEEP`) for background scans. `LibraryRepository` serializes scans with a `Mutex`, skips unchanged rows via `LibraryDiff`, marks missing rows unavailable instead of deleting, and dedupes SAF folders against MediaStore by folder + file name.
+- 16 Dec 2026: M2 scanner rules are a pure `domain/LibraryOrganizer` plus `data/scanner/ScanRules` and `AudioFormats`: minimum duration 30 s, skip dotfiles and folders named Ringtones, Notifications, Alarms, Recordings, Voice Recorder, Call Recordings; formats MP3, AAC/M4A, OGG, OPUS, WAV, FLAC, ALAC, AIFF, WMA, AMR, MIDI, 3GP, MKA, WEBM, APE, WV. SAF files read tags only when new or changed; MediaStore queries every external volume.
+- 16 Dec 2026: M2 adds `READ_MEDIA_AUDIO` (Android 13+) and `READ_EXTERNAL_STORAGE` (`maxSdkVersion=32`), no `MANAGE_EXTERNAL_STORAGE`, no `INTERNET`. WorkManager uses a Hilt `@EntryPoint` in a plain `CoroutineWorker` instead of adding `hilt-work`.
+- 16 Dec 2026: M2 keeps the player UI minimal: search is a single pill field, lists have no cards or album art, and the only accent surface besides the player hero is the permission banner (`secondaryContainer`).
 
 ## Known gaps
 
-- Runtime visuals, font rendering, theme switching, and background playback/notification behavior are not verified locally (no local build; CI and device testing only).
+- Runtime visuals, font rendering, theme switching, SAF tree access, MediaStore scanning on real SD cards, and background playback/notification behavior are not verified locally (no local build; CI and device testing only).
 - App icon path rendering, custom vector glyphs, and adaptive icon masking not yet checked on a device.
 - The 8 selectable gradient themes, dynamic cover, and Material You are not implemented yet.
-- M1 works with files picked one at a time through SAF; automatic library scanning, queue reordering, repeat/shuffle, gapless, crossfade, and persisted last session (FR-4.5) arrive in later milestones.
-- Remaining a11y polish (focus order, TV/tablet layouts) and M3 refinements are pending; M1 keeps 48 dp touch targets and icon content descriptions.
+- M2 library does not yet have a settings screen for include/exclude folders, minimum duration or format toggles; those rules are fixed in code for now. SD card mount/unmount broadcasts, A–Z fast scroll, sort/filter persistence, grid layouts, album art (Coil), Paging, Genre and Playlist tabs arrive in later milestones.
+- Player still lacks queue reordering, repeat/shuffle, gapless, crossfade, and persisted last session (FR-4.5); those arrive in later milestones.
+- Remaining a11y polish (focus order, TV/tablet layouts) and M3 refinements are pending; M1/M2 keep 48 dp touch targets and icon content descriptions.
