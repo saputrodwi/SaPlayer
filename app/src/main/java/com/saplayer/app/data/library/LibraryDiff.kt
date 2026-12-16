@@ -1,0 +1,56 @@
+package com.saplayer.app.data.library
+
+data class LibraryDiffResult(
+    val toUpsert: List<SongEntity>,
+    val missingUris: List<String>,
+    val addedCount: Int,
+    val updatedCount: Int,
+    val removedCount: Int,
+)
+
+/**
+ * Compares a fresh scan against the stored rows for one source so unchanged tracks are not
+ * rewritten and tracks that disappeared are only flagged unavailable.
+ */
+object LibraryDiff {
+
+    fun compute(existing: List<SongEntity>, scanned: List<SongEntity>): LibraryDiffResult {
+        val existingByUri = existing.associateBy { it.uri }
+        val seenUris = HashSet<String>(scanned.size)
+        val toUpsert = ArrayList<SongEntity>()
+        var added = 0
+        var updated = 0
+
+        for (song in scanned) {
+            if (!seenUris.add(song.uri)) continue
+            val normalized = song.copy(isAvailable = true)
+            val old = existingByUri[song.uri]
+            when {
+                old == null -> {
+                    toUpsert.add(normalized)
+                    added += 1
+                }
+
+                !old.isAvailable || !sameContent(old, normalized) -> {
+                    toUpsert.add(normalized)
+                    updated += 1
+                }
+            }
+        }
+
+        val missing = existing
+            .filter { it.isAvailable && it.uri !in seenUris }
+            .map { it.uri }
+
+        return LibraryDiffResult(
+            toUpsert = toUpsert,
+            missingUris = missing,
+            addedCount = added,
+            updatedCount = updated,
+            removedCount = missing.size,
+        )
+    }
+
+    private fun sameContent(old: SongEntity, normalized: SongEntity): Boolean =
+        old.copy(scannedAtMs = normalized.scannedAtMs, isAvailable = true) == normalized
+}

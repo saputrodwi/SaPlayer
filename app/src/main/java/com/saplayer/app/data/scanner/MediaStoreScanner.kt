@@ -1,0 +1,150 @@
+package com.saplayer.app.data.scanner
+
+import android.content.ContentUris
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.SongSource
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+@Suppress("DEPRECATION")
+class MediaStoreScanner @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+
+    /** Returns null when audio permission is missing so stored rows are not marked missing. */
+    fun scan(): List<Song>? {
+        if (!AudioPermissions.hasAudioPermission(context)) return null
+        val songs = mutableListOf<Song>()
+        for (collection in collections()) {
+            try {
+                queryCollection(collection, songs)
+            } catch (e: SecurityException) {
+                return null
+            } catch (e: Exception) {
+                // Skip a volume that cannot be queried and keep scanning the others.
+            }
+        }
+        return songs
+    }
+
+    private fun collections(): List<Uri> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.getExternalVolumeNames(context).map { volume ->
+                MediaStore.Audio.Media.getContentUri(volume)
+            }
+        } else {
+            listOf(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI)
+        }
+
+    private fun queryCollection(collection: Uri, out: MutableList<Song>) {
+        val pathColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Audio.Media.RELATIVE_PATH
+        } else {
+            MediaStore.Audio.Media.DATA
+        }
+        val projection = arrayOf(
+            MediaStore.Audio.Media._ID,
+            MediaStore.Audio.Media.DISPLAY_NAME,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.TRACK,
+            MediaStore.Audio.Media.YEAR,
+            MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.DATE_MODIFIED,
+            MediaStore.Audio.Media.SIZE,
+            MediaStore.Audio.Media.MIME_TYPE,
+            pathColumn,
+        )
+
+        context.contentResolver.query(collection, projection, null, null, null)?.use { cursor ->
+            val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val nameIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+            val titleIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+            val artistIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            val albumIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val durationIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val trackIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
+            val yearIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
+            val addedIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+            val modifiedIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
+            val sizeIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+            val mimeIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+            val pathIdx = cursor.getColumnIndexOrThrow(pathColumn)
+
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idIdx)
+                val displayName = cursor.getString(nameIdx)?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+                val mimeType = cleanMime(cursor.getString(mimeIdx))
+                val durationMs = cursor.getLong(durationIdx).coerceAtLeast(0L)
+                val rawPath = cursor.getString(pathIdx)
+                val folderKey = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    normalizeFolderKey(rawPath.orEmpty())
+                } else {
+                    legacyFolderKey(rawPath)
+                }
+                if (!ScanRules.shouldInclude(folderKey, displayName, mimeType, durationMs.takeIf { it > 0L })) {
+                    continue
+                }
+                val title = cleanTag(cursor.getString(titleIdx))
+                    ?: displayName.substringBeforeLast('.').ifBlank { displayName }
+                val uri = ContentUris.withAppendedId(collection, id).toString()
+                out.add(
+                    Song(
+                        uri = uri,
+                        source = SongSource.MEDIASTORE,
+                        title = title,
+                        artist = cleanTag(cursor.getString(artistIdx)),
+                        album = cleanTag(cursor.getString(albumIdx)),
+                        folderKey = folderKey,
+                        displayName = displayName,
+                        durationMs = durationMs,
+                        trackNumber = if (cursor.isNull(trackIdx)) null else cursor.getInt(trackIdx).takeIf { it > 0 },
+                        year = if (cursor.isNull(yearIdx)) null else cursor.getInt(yearIdx).takeIf { it > 0 },
+                        dateAddedMs = cursor.getLong(addedIdx).coerceAtLeast(0L) * 1000L,
+                        sizeBytes = cursor.getLong(sizeIdx).coerceAtLeast(0L),
+                        lastModifiedMs = cursor.getLong(modifiedIdx).coerceAtLeast(0L) * 1000L,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun cleanTag(value: String?): String? {
+        val trimmed = value?.trim() ?: return null
+        if (trimmed.isEmpty() || trimmed.equals(UNKNOWN_TAG, ignoreCase = true)) return null
+        return trimmed
+    }
+
+    private fun cleanMime(value: String?): String? =
+        value?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun normalizeFolderKey(raw: String): String =
+        raw.replace('\\', '/')
+            .split('/')
+            .filter { it.isNotBlank() }
+            .joinToString("/")
+
+    private fun legacyFolderKey(dataPath: String?): String {
+        val parent = dataPath?.substringBeforeLast('/', "") ?: return ""
+        val root = Environment.getExternalStorageDirectory()?.absolutePath?.trimEnd('/').orEmpty()
+        val relative = if (root.isNotEmpty() && parent.startsWith(root)) {
+            parent.removePrefix(root)
+        } else {
+            parent
+        }
+        return normalizeFolderKey(relative)
+    }
+
+    private companion object {
+        const val UNKNOWN_TAG = "<unknown>"
+    }
+}
