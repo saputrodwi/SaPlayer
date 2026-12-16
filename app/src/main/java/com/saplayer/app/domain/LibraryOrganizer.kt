@@ -65,7 +65,7 @@ object LibraryOrganizer {
                 root.directCount += 1
                 continue
             }
-            var currentChildren = roots
+            var currentChildren: MutableMap<String, MutableFolder> = roots
             var parentPath = ""
             var node: MutableFolder? = null
             for ((index, segment) in segments.withIndex()) {
