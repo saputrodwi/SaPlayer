@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="wave" gradientUnits="userSpaceOnUse" x1="112" y1="0" x2="400" y2="0">
+      <stop offset="0" stop-color="#0D63FF"/>
+      <stop offset="1" stop-color="#00C9A7"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#F7F5FF"/>
+  <g fill="none" stroke="url(#wave)" stroke-width="26" stroke-linecap="round">
+    <path d="M112 200 q48 112 96 0 t96 0 t96 0"/>
+    <path d="M112 312 q48 112 96 0 t96 0 t96 0" opacity="0.45"/>
+  </g>
+  <circle cx="112" cy="200" r="26" fill="#0D63FF"/>
+  <circle cx="400" cy="312" r="26" fill="#00C9A7"/>
+</svg>

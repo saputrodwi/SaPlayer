@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.85"
+        android:scaleY="0.85">
+        <path
+            android:pathData="M112,200 q48,112 96,0 t96,0 t96,0"
+            android:strokeWidth="26"
+            android:strokeLineCap="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="112"
+                    android:startY="0"
+                    android:endX="400"
+                    android:endY="0">
+                    <item android:offset="0" android:color="#0D63FF" />
+                    <item android:offset="1" android:color="#00C9A7" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M112,312 q48,112 96,0 t96,0 t96,0"
+            android:strokeWidth="26"
+            android:strokeLineCap="round"
+            android:strokeAlpha="0.45">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="112"
+                    android:startY="0"
+                    android:endX="400"
+                    android:endY="0">
+                    <item android:offset="0" android:color="#0D63FF" />
+                    <item android:offset="1" android:color="#00C9A7" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:fillColor="#0D63FF"
+            android:pathData="M112,174 a26,26 0 1,0 0,52 a26,26 0 1,0 0,-52" />
+        <path
+            android:fillColor="#00C9A7"
+            android:pathData="M400,286 a26,26 0 1,0 0,52 a26,26 0 1,0 0,-52" />
+    </group>
+</vector>

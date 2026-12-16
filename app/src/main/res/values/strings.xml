@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">SaPlayer</string>
+    <string name="welcome_tagline">A fast, light offline music player.</string>
+</resources>

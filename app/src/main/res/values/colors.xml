@@ -1,0 +1,4 @@
+<resources>
+    <!-- Matches LightBackground in ui/theme/Color.kt; used for the cold-start window. -->
+    <color name="window_background">#FAF8FF</color>
+</resources>
