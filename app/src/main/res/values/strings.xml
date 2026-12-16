@@ -49,6 +49,43 @@
         <item quantity="other">%1$d songs</item>
     </plurals>
 
+    <!-- Theme and settings (M3) -->
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_show_queue">Show queue</string>
+    <string name="action_show_player">Show now playing</string>
+    <string name="action_shuffle">Shuffle</string>
+    <string name="action_repeat_off">Repeat off</string>
+    <string name="action_repeat_all">Repeat all</string>
+    <string name="action_repeat_one">Repeat one</string>
+    <string name="settings_title">Appearance</string>
+    <string name="settings_section_preview">Live preview</string>
+    <string name="settings_preview_track">Preview track</string>
+    <string name="settings_section_theme">Theme</string>
+    <string name="settings_section_mode">Appearance mode</string>
+    <string name="settings_section_gradient">Gradient intensity</string>
+    <string name="theme_brand_wave">Brand Wave</string>
+    <string name="theme_sunrise_peach">Sunrise Peach</string>
+    <string name="theme_ocean_breeze">Ocean Breeze</string>
+    <string name="theme_mint_fresh">Mint Fresh</string>
+    <string name="theme_lavender_dream">Lavender Dream</string>
+    <string name="theme_sunset_glow">Sunset Glow</string>
+    <string name="theme_berry_pop">Berry Pop</string>
+    <string name="theme_sky_candy">Sky Candy</string>
+    <string name="theme_aurora_night">Aurora Night</string>
+    <string name="theme_material_you">Material You</string>
+    <string name="mode_system">Follow system</string>
+    <string name="mode_system_desc">Match device light or dark mode</string>
+    <string name="mode_light">Light</string>
+    <string name="mode_light_desc">Always use light colors</string>
+    <string name="mode_dark">Dark</string>
+    <string name="mode_dark_desc">Always use dark colors</string>
+    <string name="mode_amoled">AMOLED black</string>
+    <string name="mode_amoled_desc">Pure black for OLED screens</string>
+    <string name="gradient_subtle">Subtle</string>
+    <string name="gradient_subtle_desc">Soft transition between colors</string>
+    <string name="gradient_full">Full</string>
+    <string name="gradient_full_desc">Rich, vivid color blend</string>
+
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Play</string>
     <string name="media3_controls_pause_description">Pause</string>

@@ -9,6 +9,18 @@ data class QueueItem(
     val artist: String?,
 )
 
+enum class RepeatMode {
+    OFF,
+    ALL,
+    ONE;
+
+    fun next(): RepeatMode = when (this) {
+        OFF -> ALL
+        ALL -> ONE
+        ONE -> OFF
+    }
+}
+
 enum class PlayerFailure {
     CONNECTION,
     FILE_NOT_FOUND,
@@ -28,7 +40,16 @@ data class PlayerUiState(
     val durationMs: Long = 0L,
     val hasPrevious: Boolean = false,
     val hasNext: Boolean = false,
+    val shuffleEnabled: Boolean = false,
+    val repeatMode: RepeatMode = RepeatMode.OFF,
     val failure: PlayerFailure? = null,
 ) {
     val currentItem: QueueItem? get() = queue.getOrNull(currentIndex)
+
+    val progress: Float
+        get() = if (durationMs > 0L) {
+            (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
 }

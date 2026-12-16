@@ -9,11 +9,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,9 +40,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +62,7 @@ import com.saplayer.app.player.PlayerFailure
 import com.saplayer.app.player.PlayerUiState
 import com.saplayer.app.player.PlayerViewModel
 import com.saplayer.app.player.QueueItem
+import com.saplayer.app.player.RepeatMode
 import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
@@ -68,6 +74,7 @@ fun PlayerRoute(
     modifier: Modifier = Modifier,
     viewModel: PlayerViewModel = viewModel(),
     onBack: (() -> Unit)? = null,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     if (onBack != null) {
         BackHandler(onBack = onBack)
@@ -120,6 +127,9 @@ fun PlayerRoute(
         onQueueItemClick = viewModel::playAt,
         onRemoveItem = viewModel::removeAt,
         onBack = onBack,
+        onToggleShuffle = viewModel::toggleShuffle,
+        onCycleRepeat = viewModel::cycleRepeatMode,
+        onOpenSettings = onOpenSettings,
         modifier = modifier,
     )
 }
@@ -136,6 +146,9 @@ fun PlayerScreen(
     onQueueItemClick: (Int) -> Unit,
     onRemoveItem: (Int) -> Unit,
     onBack: (() -> Unit)? = null,
+    onToggleShuffle: () -> Unit = {},
+    onCycleRepeat: () -> Unit = {},
+    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -148,6 +161,7 @@ fun PlayerScreen(
                 canAddAudio = state.isConnected,
                 onPickAudio = onPickAudio,
                 onBack = onBack,
+                onOpenSettings = onOpenSettings,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -162,7 +176,10 @@ fun PlayerScreen(
                 onSeek = onSeek,
                 onQueueItemClick = onQueueItemClick,
                 onRemoveItem = onRemoveItem,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat,
                 onBack = onBack,
+                onOpenSettings = onOpenSettings,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -176,6 +193,7 @@ private fun EmptyPlayerState(
     canAddAudio: Boolean,
     onPickAudio: () -> Unit,
     onBack: (() -> Unit)? = null,
+    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -246,6 +264,21 @@ private fun EmptyPlayerState(
                 )
             }
         }
+        if (onOpenSettings != null) {
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(Spacing.sm)
+                    .size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.action_open_settings),
+                    modifier = Modifier.size(Sizes.iconMedium),
+                )
+            }
+        }
     }
 }
 
@@ -259,93 +292,113 @@ private fun PlayerContent(
     onSeek: (Float) -> Unit,
     onQueueItemClick: (Int) -> Unit,
     onRemoveItem: (Int) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
     onBack: (() -> Unit)? = null,
+    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val currentItem = state.currentItem
     val unknownTitle = stringResource(R.string.unknown_title)
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        item(key = "app_header", contentType = "app_header") {
-            AppHeader(onBack = onBack)
-        }
-        item(key = "now_playing", contentType = "now_playing") {
-            NowPlayingCard(
-                title = currentItem?.title?.takeIf { it.isNotBlank() } ?: unknownTitle,
-                subtitle = currentItem?.artist?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.local_file),
-                isPlaying = state.isPlaying,
-                isBuffering = state.isBuffering,
-                positionMs = state.positionMs,
-                durationMs = state.durationMs,
-                hasPrevious = state.hasPrevious,
-                hasNext = state.hasNext,
-                onTogglePlay = onTogglePlay,
-                onSkipPrevious = onSkipPrevious,
-                onSkipNext = onSkipNext,
-                onSeek = onSeek,
+    var showQueue by rememberSaveable { mutableStateOf(false) }
+    if (showQueue) {
+        BackHandler { showQueue = false }
+    }
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.surfaceContainer,
+                            MaterialTheme.colorScheme.background,
+                        ),
+                    ),
+                ),
+        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            PlayerTopBar(
+                showQueue = showQueue,
+                onBack = onBack,
+                onToggleQueue = { showQueue = !showQueue },
+                onOpenSettings = onOpenSettings,
             )
-        }
-        item(key = "queue_header", contentType = "queue_header") {
-            QueueHeader(
-                count = state.queue.size,
-                canAddAudio = state.isConnected,
-                onAddAudio = onPickAudio,
-            )
-        }
-        itemsIndexed(
-            items = state.queue,
-            key = { index, item -> "${item.mediaId}#$index" },
-            contentType = { _, _ -> "queue_item" },
-        ) { index, item ->
-            QueueItemRow(
-                title = item.title.ifBlank { unknownTitle },
-                artist = item.artist,
-                isCurrent = index == state.currentIndex,
-                onClick = { onQueueItemClick(index) },
-                onRemove = { onRemoveItem(index) },
-            )
+            if (showQueue) {
+                QueueContent(
+                    state = state,
+                    onPickAudio = onPickAudio,
+                    onQueueItemClick = onQueueItemClick,
+                    onRemoveItem = onRemoveItem,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                )
+            } else {
+                NowPlayingBody(
+                    title = currentItem?.title?.takeIf { it.isNotBlank() } ?: unknownTitle,
+                    subtitle = currentItem?.artist?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.local_file),
+                    isPlaying = state.isPlaying,
+                    isBuffering = state.isBuffering,
+                    positionMs = state.positionMs,
+                    durationMs = state.durationMs,
+                    hasPrevious = state.hasPrevious,
+                    hasNext = state.hasNext,
+                    shuffleEnabled = state.shuffleEnabled,
+                    repeatMode = state.repeatMode,
+                    onTogglePlay = onTogglePlay,
+                    onSkipPrevious = onSkipPrevious,
+                    onSkipNext = onSkipNext,
+                    onSeek = onSeek,
+                    onToggleShuffle = onToggleShuffle,
+                    onCycleRepeat = onCycleRepeat,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun AppHeader(
-    onBack: (() -> Unit)?,
+private fun QueueContent(
+    state: PlayerUiState,
+    onPickAudio: () -> Unit,
+    onQueueItemClick: (Int) -> Unit,
+    onRemoveItem: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.size(Spacing.touchTarget),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back),
-                    modifier = Modifier.size(Sizes.iconMedium),
+    val unknownTitle = stringResource(R.string.unknown_title)
+    Column(modifier = modifier) {
+        QueueHeader(
+            count = state.queue.size,
+            canAddAudio = state.isConnected,
+            onAddAudio = onPickAudio,
+            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        )
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            itemsIndexed(
+                items = state.queue,
+                key = { index, item -> "${item.mediaId}#$index" },
+                contentType = { _, _ -> "queue_item" },
+            ) { index, item ->
+                QueueItemRow(
+                    title = item.title.ifBlank { unknownTitle },
+                    artist = item.artist,
+                    isCurrent = index == state.currentIndex,
+                    onClick = { onQueueItemClick(index) },
+                    onRemove = { onRemoveItem(index) },
                 )
             }
-            Spacer(modifier = Modifier.width(Spacing.xs))
         }
-        Image(
-            painter = painterResource(R.drawable.ic_brand_logo),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.brandMarkSmall),
-        )
-        Spacer(modifier = Modifier.width(Spacing.md))
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
-        )
     }
 }
 
@@ -396,6 +449,8 @@ private fun PlayerScreenPlayingPreview() {
                 positionMs = 42_000L,
                 durationMs = 193_000L,
                 hasNext = true,
+                shuffleEnabled = true,
+                repeatMode = RepeatMode.ALL,
             ),
             snackbarHostState = remember { SnackbarHostState() },
             onPickAudio = {},
@@ -405,6 +460,7 @@ private fun PlayerScreenPlayingPreview() {
             onSeek = {},
             onQueueItemClick = {},
             onRemoveItem = {},
+            onOpenSettings = {},
         )
     }
 }

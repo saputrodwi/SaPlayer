@@ -48,6 +48,43 @@
         <item quantity="other">%1$d lagu</item>
     </plurals>
 
+    <!-- Theme and settings (M3) -->
+    <string name="action_open_settings">Buka pengaturan</string>
+    <string name="action_show_queue">Tampilkan antrean</string>
+    <string name="action_show_player">Tampilkan pemutar</string>
+    <string name="action_shuffle">Acak</string>
+    <string name="action_repeat_off">Ulangi mati</string>
+    <string name="action_repeat_all">Ulangi semua</string>
+    <string name="action_repeat_one">Ulangi satu</string>
+    <string name="settings_title">Tampilan</string>
+    <string name="settings_section_preview">Pratinjau langsung</string>
+    <string name="settings_preview_track">Contoh lagu</string>
+    <string name="settings_section_theme">Tema</string>
+    <string name="settings_section_mode">Mode tampilan</string>
+    <string name="settings_section_gradient">Intensitas gradasi</string>
+    <string name="theme_brand_wave">Brand Wave</string>
+    <string name="theme_sunrise_peach">Sunrise Peach</string>
+    <string name="theme_ocean_breeze">Ocean Breeze</string>
+    <string name="theme_mint_fresh">Mint Fresh</string>
+    <string name="theme_lavender_dream">Lavender Dream</string>
+    <string name="theme_sunset_glow">Sunset Glow</string>
+    <string name="theme_berry_pop">Berry Pop</string>
+    <string name="theme_sky_candy">Sky Candy</string>
+    <string name="theme_aurora_night">Aurora Night</string>
+    <string name="theme_material_you">Material You</string>
+    <string name="mode_system">Ikuti sistem</string>
+    <string name="mode_system_desc">Mengikuti mode terang atau gelap perangkat</string>
+    <string name="mode_light">Terang</string>
+    <string name="mode_light_desc">Selalu gunakan warna terang</string>
+    <string name="mode_dark">Gelap</string>
+    <string name="mode_dark_desc">Selalu gunakan warna gelap</string>
+    <string name="mode_amoled">Hitam AMOLED</string>
+    <string name="mode_amoled_desc">Hitam pekat untuk layar OLED</string>
+    <string name="gradient_subtle">Lembut</string>
+    <string name="gradient_subtle_desc">Transisi warna yang halus</string>
+    <string name="gradient_full">Penuh</string>
+    <string name="gradient_full_desc">Perpaduan warna yang pekat</string>
+
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Putar</string>
     <string name="media3_controls_pause_description">Jeda</string>

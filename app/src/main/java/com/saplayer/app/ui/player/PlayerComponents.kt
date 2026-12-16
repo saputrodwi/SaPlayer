@@ -1,25 +1,33 @@
 package com.saplayer.app.ui.player
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -37,21 +45,80 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.saplayer.app.R
+import com.saplayer.app.player.RepeatMode
 import com.saplayer.app.player.formatDuration
 import com.saplayer.app.ui.theme.LocalGradientColors
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
 
-private const val InactiveTrackAlpha = 0.32f
-private const val DisabledTrackAlpha = 0.38f
+@Composable
+fun PlayerTopBar(
+    showQueue: Boolean,
+    onBack: (() -> Unit)?,
+    onToggleQueue: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    modifier = Modifier.size(Sizes.iconMedium),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        IconButton(
+            onClick = onToggleQueue,
+            modifier = Modifier.size(Spacing.touchTarget),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.List,
+                contentDescription = stringResource(
+                    if (showQueue) R.string.action_show_player else R.string.action_show_queue,
+                ),
+                modifier = Modifier.size(Sizes.iconMedium),
+                tint = if (showQueue) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
+            )
+        }
+        if (onOpenSettings != null) {
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.action_open_settings),
+                    modifier = Modifier.size(Sizes.iconMedium),
+                )
+            }
+        }
+    }
+}
 
 @Composable
-fun NowPlayingCard(
+fun NowPlayingBody(
     title: String,
     subtitle: String,
     isPlaying: Boolean,
@@ -60,13 +127,16 @@ fun NowPlayingCard(
     durationMs: Long,
     hasPrevious: Boolean,
     hasNext: Boolean,
+    shuffleEnabled: Boolean,
+    repeatMode: RepeatMode,
     onTogglePlay: () -> Unit,
     onSkipPrevious: () -> Unit,
     onSkipNext: () -> Unit,
     onSeek: (Float) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val gradient = LocalGradientColors.current
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     val durationKnown = durationMs > 0L
     val progress = if (durationKnown) {
@@ -75,52 +145,33 @@ fun NowPlayingCard(
         0f
     }
     val shownFraction = dragFraction ?: progress
-    val transportButtonColors = IconButtonDefaults.iconButtonColors(
-        contentColor = gradient.onHero,
-    )
-    val pauseLabel = stringResource(R.string.action_pause)
-
     Column(
         modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(gradient.heroStart, gradient.heroEnd),
-                ),
-            )
-            .padding(Spacing.xl),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(R.drawable.ic_brand_logo),
-                contentDescription = null,
-                modifier = Modifier.size(Sizes.brandMarkSmall),
-            )
-            Spacer(modifier = Modifier.width(Spacing.md))
-            Text(
-                text = stringResource(R.string.now_playing),
-                style = MaterialTheme.typography.labelLarge,
-                color = gradient.onHero,
-            )
-        }
-        Spacer(modifier = Modifier.height(Spacing.lg))
+        ArtworkTile()
+        Spacer(modifier = Modifier.height(Spacing.xl))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = gradient.onHero,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
         )
-        Spacer(modifier = Modifier.height(Spacing.xxs))
+        Spacer(modifier = Modifier.height(Spacing.xs))
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = gradient.onHero,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(modifier = Modifier.height(Spacing.md))
+        Spacer(modifier = Modifier.height(Spacing.lg))
         Slider(
             value = shownFraction,
             onValueChange = { dragFraction = it },
@@ -134,12 +185,9 @@ fun NowPlayingCard(
             modifier = Modifier.fillMaxWidth(),
             enabled = durationKnown,
             colors = SliderDefaults.colors(
-                thumbColor = gradient.onHero,
-                activeTrackColor = gradient.onHero,
-                inactiveTrackColor = gradient.onHero.copy(alpha = InactiveTrackAlpha),
-                disabledThumbColor = gradient.onHero.copy(alpha = DisabledTrackAlpha),
-                disabledActiveTrackColor = gradient.onHero.copy(alpha = DisabledTrackAlpha),
-                disabledInactiveTrackColor = gradient.onHero.copy(alpha = DisabledTrackAlpha),
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
             ),
         )
         Row(
@@ -149,76 +197,168 @@ fun NowPlayingCard(
             Text(
                 text = formatDuration((shownFraction * durationMs).toLong()),
                 style = MaterialTheme.typography.labelMedium,
-                color = gradient.onHero,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = formatDuration(durationMs),
                 style = MaterialTheme.typography.labelMedium,
-                color = gradient.onHero,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(modifier = Modifier.height(Spacing.sm))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                onClick = onSkipPrevious,
-                enabled = hasPrevious,
-                modifier = Modifier.size(Spacing.touchTarget),
-                colors = transportButtonColors,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_skip_previous),
-                    contentDescription = stringResource(R.string.action_previous),
-                    modifier = Modifier.size(Sizes.iconMedium),
-                )
-            }
-            Spacer(modifier = Modifier.width(Spacing.lg))
-            FilledIconButton(
-                onClick = onTogglePlay,
-                modifier = Modifier.size(Sizes.playButton),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = gradient.onHero,
-                    contentColor = gradient.heroStart,
+        Spacer(modifier = Modifier.height(Spacing.lg))
+        TransportControls(
+            isPlaying = isPlaying,
+            isBuffering = isBuffering,
+            hasPrevious = hasPrevious,
+            hasNext = hasNext,
+            shuffleEnabled = shuffleEnabled,
+            repeatMode = repeatMode,
+            onTogglePlay = onTogglePlay,
+            onSkipPrevious = onSkipPrevious,
+            onSkipNext = onSkipNext,
+            onToggleShuffle = onToggleShuffle,
+            onCycleRepeat = onCycleRepeat,
+        )
+        Spacer(modifier = Modifier.height(Spacing.md))
+    }
+}
+
+@Composable
+private fun ArtworkTile(modifier: Modifier = Modifier) {
+    val gradient = LocalGradientColors.current
+    Box(
+        modifier = modifier
+            .widthIn(max = Sizes.artworkMax)
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(
+                brush = Brush.linearGradient(
+                    colors = listOf(gradient.brandStart, gradient.brandEnd),
                 ),
-            ) {
-                if (isBuffering) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(Sizes.iconMedium)
-                            .semantics { contentDescription = pauseLabel },
-                        color = gradient.heroStart,
-                        strokeWidth = Sizes.progressStroke,
-                    )
-                } else if (isPlaying) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_pause),
-                        contentDescription = pauseLabel,
-                        modifier = Modifier.size(Sizes.playIcon),
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = stringResource(R.string.action_play),
-                        modifier = Modifier.size(Sizes.playIcon),
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(Spacing.lg))
-            IconButton(
-                onClick = onSkipNext,
-                enabled = hasNext,
-                modifier = Modifier.size(Spacing.touchTarget),
-                colors = transportButtonColors,
-            ) {
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_music_note),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.artworkGlyph),
+            tint = gradient.onHero,
+        )
+    }
+}
+
+@Composable
+private fun TransportControls(
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+    shuffleEnabled: Boolean,
+    repeatMode: RepeatMode,
+    onTogglePlay: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onSkipNext: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val gradient = LocalGradientColors.current
+    val pauseLabel = stringResource(R.string.action_pause)
+    val activeTint = MaterialTheme.colorScheme.primary
+    val inactiveTint = MaterialTheme.colorScheme.onSurfaceVariant
+    val repeatDescription = when (repeatMode) {
+        RepeatMode.OFF -> stringResource(R.string.action_repeat_off)
+        RepeatMode.ALL -> stringResource(R.string.action_repeat_all)
+        RepeatMode.ONE -> stringResource(R.string.action_repeat_one)
+    }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconToggleButton(
+            checked = shuffleEnabled,
+            onCheckedChange = { onToggleShuffle() },
+            modifier = Modifier.size(Spacing.touchTarget),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_shuffle),
+                contentDescription = stringResource(R.string.action_shuffle),
+                modifier = Modifier.size(Sizes.iconMedium),
+                tint = if (shuffleEnabled) activeTint else inactiveTint,
+            )
+        }
+        IconButton(
+            onClick = onSkipPrevious,
+            enabled = hasPrevious,
+            modifier = Modifier.size(Spacing.touchTarget),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_skip_previous),
+                contentDescription = stringResource(R.string.action_previous),
+                modifier = Modifier.size(Sizes.iconMedium),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(Sizes.playButton)
+                .clip(CircleShape)
+                .background(
+                    brush = Brush.linearGradient(
+                        colors = listOf(gradient.heroStart, gradient.heroEnd),
+                    ),
+                )
+                .clickable(role = Role.Button, onClick = onTogglePlay),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isBuffering) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .size(Sizes.iconMedium)
+                        .semantics { contentDescription = pauseLabel },
+                    color = gradient.onHero,
+                    strokeWidth = Sizes.progressStroke,
+                )
+            } else if (isPlaying) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_skip_next),
-                    contentDescription = stringResource(R.string.action_next),
-                    modifier = Modifier.size(Sizes.iconMedium),
+                    painter = painterResource(R.drawable.ic_pause),
+                    contentDescription = pauseLabel,
+                    modifier = Modifier.size(Sizes.playIcon),
+                    tint = gradient.onHero,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(R.string.action_play),
+                    modifier = Modifier.size(Sizes.playIcon),
+                    tint = gradient.onHero,
                 )
             }
+        }
+        IconButton(
+            onClick = onSkipNext,
+            enabled = hasNext,
+            modifier = Modifier.size(Spacing.touchTarget),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_skip_next),
+                contentDescription = stringResource(R.string.action_next),
+                modifier = Modifier.size(Sizes.iconMedium),
+            )
+        }
+        IconButton(
+            onClick = onCycleRepeat,
+            modifier = Modifier.size(Spacing.touchTarget),
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (repeatMode == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
+                ),
+                contentDescription = repeatDescription,
+                modifier = Modifier.size(Sizes.iconMedium),
+                tint = if (repeatMode == RepeatMode.OFF) inactiveTint else activeTint,
+            )
         }
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -53,6 +54,7 @@ fun LibraryHeader(
     totalSongCount: Int,
     isScanning: Boolean,
     onScanClick: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scanningLabel = stringResource(R.string.library_scanning)
@@ -61,7 +63,7 @@ fun LibraryHeader(
             .fillMaxWidth()
             .padding(
                 start = Spacing.lg,
-                end = Spacing.sm,
+                end = Spacing.xs,
                 top = Spacing.lg,
                 bottom = Spacing.xs,
             ),
@@ -108,6 +110,16 @@ fun LibraryHeader(
                     modifier = Modifier.size(Sizes.iconMedium),
                 )
             }
+        }
+        IconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.size(Spacing.touchTarget),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Settings,
+                contentDescription = stringResource(R.string.action_open_settings),
+                modifier = Modifier.size(Sizes.iconMedium),
+            )
         }
     }
 }

@@ -78,6 +78,7 @@ fun LibraryRoute(
     viewModel: LibraryViewModel = viewModel(),
     playerViewModel: PlayerViewModel = viewModel(),
     onOpenPlayer: () -> Unit,
+    onOpenSettings: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
@@ -149,6 +150,7 @@ fun LibraryRoute(
         onTogglePlay = playerViewModel::togglePlayPause,
         onOpenPlayer = onOpenPlayer,
         onPlaySongs = playerViewModel::playSongs,
+        onOpenSettings = onOpenSettings,
         modifier = modifier,
     )
 }
@@ -170,6 +172,7 @@ fun LibraryScreen(
     onTogglePlay: () -> Unit,
     onOpenPlayer: () -> Unit,
     onPlaySongs: (List<Song>, Int) -> Unit,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val unknownTitle = stringResource(R.string.unknown_title)
@@ -202,6 +205,7 @@ fun LibraryScreen(
                         isPlaying = playerState.isPlaying,
                         onTogglePlay = onTogglePlay,
                         onOpen = onOpenPlayer,
+                        progress = playerState.progress,
                     )
                 }
                 NavigationBar {
@@ -270,6 +274,7 @@ fun LibraryScreen(
                     totalSongCount = state.totalSongCount,
                     isScanning = state.isScanning,
                     onScanClick = onScan,
+                    onOpenSettings = onOpenSettings,
                 )
                 LibrarySearchField(
                     query = state.query,

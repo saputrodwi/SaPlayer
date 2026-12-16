@@ -175,6 +175,19 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    fun toggleShuffle() {
+        val activeController = controller ?: return
+        activeController.setShuffleModeEnabled(!activeController.shuffleModeEnabled)
+        syncState(activeController)
+    }
+
+    fun cycleRepeatMode() {
+        val activeController = controller ?: return
+        val nextMode = activeController.repeatMode.toRepeatMode().next()
+        activeController.setRepeatMode(nextMode.toPlayerRepeatMode())
+        syncState(activeController)
+    }
+
     fun clearFailure() {
         _uiState.update { it.copy(failure = null) }
     }
@@ -217,8 +230,22 @@ class PlayerViewModel @Inject constructor(
                 durationMs = duration,
                 hasPrevious = player.hasPreviousMediaItem(),
                 hasNext = player.hasNextMediaItem(),
+                shuffleEnabled = player.shuffleModeEnabled,
+                repeatMode = player.repeatMode.toRepeatMode(),
             )
         }
+    }
+
+    private fun Int.toRepeatMode(): RepeatMode = when (this) {
+        Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+        Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+        else -> RepeatMode.OFF
+    }
+
+    private fun RepeatMode.toPlayerRepeatMode(): Int = when (this) {
+        RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+        RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+        RepeatMode.ONE -> Player.REPEAT_MODE_ONE
     }
 
     private fun syncPosition(player: Player) {
