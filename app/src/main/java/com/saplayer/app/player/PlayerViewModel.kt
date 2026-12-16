@@ -1,0 +1,244 @@
+package com.saplayer.app.player
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(PlayerUiState())
+    val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+
+    private var controller: MediaController? = null
+    private val controllerFuture: ListenableFuture<MediaController>
+    private val positionTicker: Job
+
+    private val playerListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            syncState(player)
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _uiState.update { it.copy(failure = error.toFailure()) }
+        }
+    }
+
+    init {
+        val sessionToken = SessionToken(
+            appContext,
+            ComponentName(appContext, PlaybackService::class.java),
+        )
+        controllerFuture = MediaController.Builder(appContext, sessionToken).buildAsync()
+        controllerFuture.addListener(
+            {
+                try {
+                    val connectedController = controllerFuture.get()
+                    controller = connectedController
+                    connectedController.addListener(playerListener)
+                    syncState(connectedController)
+                } catch (e: Exception) {
+                    _uiState.update { it.copy(failure = PlayerFailure.CONNECTION) }
+                }
+            },
+            ContextCompat.getMainExecutor(appContext),
+        )
+        positionTicker = viewModelScope.launch {
+            while (isActive) {
+                val activeController = controller
+                if (activeController != null && activeController.isPlaying) {
+                    syncPosition(activeController)
+                }
+                delay(POSITION_TICK_MS)
+            }
+        }
+    }
+
+    fun addAudio(uri: Uri) {
+        viewModelScope.launch {
+            val item = withContext(Dispatchers.IO) { createMediaItem(uri) }
+            val activeController = controller
+            if (activeController == null) {
+                _uiState.update { it.copy(failure = PlayerFailure.CONNECTION) }
+                return@launch
+            }
+            val newIndex = activeController.mediaItemCount
+            activeController.addMediaItem(item)
+            activeController.seekTo(newIndex, 0L)
+            activeController.prepare()
+            activeController.play()
+        }
+    }
+
+    fun togglePlayPause() {
+        val activeController = controller ?: return
+        val state = activeController.playbackState
+        if (state == Player.STATE_IDLE || state == Player.STATE_ENDED) {
+            activeController.seekTo(0L)
+            activeController.prepare()
+            activeController.play()
+            return
+        }
+        if (activeController.playWhenReady) {
+            activeController.pause()
+        } else {
+            activeController.play()
+        }
+    }
+
+    fun skipPrevious() {
+        controller?.seekToPreviousMediaItem()
+    }
+
+    fun skipNext() {
+        controller?.seekToNextMediaItem()
+    }
+
+    fun playAt(index: Int) {
+        val activeController = controller ?: return
+        if (index !in 0 until activeController.mediaItemCount) return
+        activeController.seekTo(index, 0L)
+        activeController.prepare()
+        activeController.play()
+    }
+
+    fun removeAt(index: Int) {
+        val activeController = controller ?: return
+        if (index !in 0 until activeController.mediaItemCount) return
+        activeController.removeMediaItem(index)
+    }
+
+    fun seekToFraction(fraction: Float) {
+        val activeController = controller ?: return
+        val duration = activeController.duration
+        if (duration > 0L) {
+            val target = (duration.toFloat() * fraction.coerceIn(0f, 1f)).toLong()
+            activeController.seekTo(target.coerceIn(0L, duration))
+            syncPosition(activeController)
+        }
+    }
+
+    fun clearFailure() {
+        _uiState.update { it.copy(failure = null) }
+    }
+
+    override fun onCleared() {
+        positionTicker.cancel()
+        controller?.removeListener(playerListener)
+        controller = null
+        MediaController.releaseFuture(controllerFuture)
+        super.onCleared()
+    }
+
+    private fun syncState(player: Player) {
+        val count = player.mediaItemCount
+        val queue = ArrayList<QueueItem>(count)
+        for (index in 0 until count) {
+            val item = player.getMediaItemAt(index)
+            queue.add(
+                QueueItem(
+                    mediaId = item.mediaId,
+                    title = item.mediaMetadata.title?.toString().orEmpty(),
+                    artist = item.mediaMetadata.artist?.toString(),
+                ),
+            )
+        }
+        val duration = player.duration.takeIf { it > 0L } ?: 0L
+        val position = player.currentPosition.coerceAtLeast(0L).let { current ->
+            if (duration > 0L) current.coerceAtMost(duration) else current
+        }
+        val playState = player.playbackState
+        _uiState.update { state ->
+            state.copy(
+                isConnected = true,
+                queue = queue,
+                currentIndex = player.currentMediaItemIndex,
+                isPlaying = player.playWhenReady &&
+                    (playState == Player.STATE_READY || playState == Player.STATE_BUFFERING),
+                isBuffering = playState == Player.STATE_BUFFERING && player.playWhenReady,
+                positionMs = position,
+                durationMs = duration,
+                hasPrevious = player.hasPreviousMediaItem(),
+                hasNext = player.hasNextMediaItem(),
+            )
+        }
+    }
+
+    private fun syncPosition(player: Player) {
+        val duration = player.duration.takeIf { it > 0L } ?: 0L
+        val position = player.currentPosition.coerceAtLeast(0L).let { current ->
+            if (duration > 0L) current.coerceAtMost(duration) else current
+        }
+        _uiState.update { it.copy(positionMs = position, durationMs = duration) }
+    }
+
+    private fun createMediaItem(uri: Uri): MediaItem {
+        try {
+            appContext.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        } catch (e: SecurityException) {
+            // Some providers do not offer persistable grants; playback still works for this session.
+        }
+        val displayName = queryDisplayName(uri)
+            ?: uri.lastPathSegment?.substringAfterLast('/')
+            ?: uri.toString()
+        val title = displayName.substringBeforeLast('.').ifBlank { displayName }
+        return MediaItem.Builder()
+            .setMediaId(uri.toString())
+            .setUri(uri)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+            .build()
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        val projection = arrayOf(OpenableColumns.DISPLAY_NAME)
+        return appContext.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            val columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (columnIndex >= 0) cursor.getString(columnIndex) else null
+        }
+    }
+
+    private fun PlaybackException.toFailure(): PlayerFailure = when (errorCode) {
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> PlayerFailure.FILE_NOT_FOUND
+        PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> PlayerFailure.NO_PERMISSION
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES
+        -> PlayerFailure.UNSUPPORTED_FORMAT
+        else -> PlayerFailure.UNKNOWN
+    }
+
+    private companion object {
+        const val POSITION_TICK_MS = 500L
+    }
+}

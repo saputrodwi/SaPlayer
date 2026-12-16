@@ -1,4 +1,29 @@
 <resources>
     <string name="app_name">SaPlayer</string>
     <string name="welcome_tagline">A fast, light offline music player.</string>
+
+    <!-- Player (M1) -->
+    <string name="playback_channel_name">Playback</string>
+    <string name="empty_player_hint">Pick an audio file from your device to start listening.</string>
+    <string name="add_audio">Add audio</string>
+    <string name="now_playing">Now playing</string>
+    <string name="local_file">Local file</string>
+    <string name="unknown_title">Unknown track</string>
+    <string name="queue_header">Queue (%1$d)</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_previous">Previous track</string>
+    <string name="action_next">Next track</string>
+    <string name="action_remove_from_queue">Remove from queue</string>
+    <string name="playback_error_connection">Player service is not ready. Try again.</string>
+    <string name="playback_error_file_not_found">File not found or no longer available.</string>
+    <string name="playback_error_no_permission">Cannot read this file. Check storage permission.</string>
+    <string name="playback_error_unsupported_format">This audio format is not supported on this device.</string>
+    <string name="playback_error_unknown">Could not play this file.</string>
+
+    <!-- Overrides for Media3 default notification action labels -->
+    <string name="media3_controls_play_description">Play</string>
+    <string name="media3_controls_pause_description">Pause</string>
+    <string name="media3_controls_seek_to_previous_description">Previous track</string>
+    <string name="media3_controls_seek_to_next_description">Next track</string>
 </resources>
