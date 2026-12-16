@@ -1,131 +1,25 @@
 package com.saplayer.app.ui.theme
 
+import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-
-private val LightColors = lightColorScheme(
-    primary = LightPrimary,
-    onPrimary = LightOnPrimary,
-    primaryContainer = LightPrimaryContainer,
-    onPrimaryContainer = LightOnPrimaryContainer,
-    inversePrimary = LightInversePrimary,
-    secondary = LightSecondary,
-    onSecondary = LightOnSecondary,
-    secondaryContainer = LightSecondaryContainer,
-    onSecondaryContainer = LightOnSecondaryContainer,
-    tertiary = LightTertiary,
-    onTertiary = LightOnTertiary,
-    tertiaryContainer = LightTertiaryContainer,
-    onTertiaryContainer = LightOnTertiaryContainer,
-    background = LightBackground,
-    onBackground = LightOnBackground,
-    surface = LightSurface,
-    onSurface = LightOnSurface,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightOnSurfaceVariant,
-    surfaceTint = LightPrimary,
-    inverseSurface = LightInverseSurface,
-    inverseOnSurface = LightInverseOnSurface,
-    error = LightError,
-    onError = LightOnError,
-    errorContainer = LightErrorContainer,
-    onErrorContainer = LightOnErrorContainer,
-    outline = LightOutline,
-    outlineVariant = LightOutlineVariant,
-    scrim = LightScrim,
-    surfaceBright = LightSurfaceBright,
-    surfaceDim = LightSurfaceDim,
-    surfaceContainerLowest = LightSurfaceContainerLowest,
-    surfaceContainerLow = LightSurfaceContainerLow,
-    surfaceContainer = LightSurfaceContainer,
-    surfaceContainerHigh = LightSurfaceContainerHigh,
-    surfaceContainerHighest = LightSurfaceContainerHighest,
-)
-
-private val DarkColors = darkColorScheme(
-    primary = DarkPrimary,
-    onPrimary = DarkOnPrimary,
-    primaryContainer = DarkPrimaryContainer,
-    onPrimaryContainer = DarkOnPrimaryContainer,
-    inversePrimary = DarkInversePrimary,
-    secondary = DarkSecondary,
-    onSecondary = DarkOnSecondary,
-    secondaryContainer = DarkSecondaryContainer,
-    onSecondaryContainer = DarkOnSecondaryContainer,
-    tertiary = DarkTertiary,
-    onTertiary = DarkOnTertiary,
-    tertiaryContainer = DarkTertiaryContainer,
-    onTertiaryContainer = DarkOnTertiaryContainer,
-    background = DarkBackground,
-    onBackground = DarkOnBackground,
-    surface = DarkSurface,
-    onSurface = DarkOnSurface,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkOnSurfaceVariant,
-    surfaceTint = DarkPrimary,
-    inverseSurface = DarkInverseSurface,
-    inverseOnSurface = DarkInverseOnSurface,
-    error = DarkError,
-    onError = DarkOnError,
-    errorContainer = DarkErrorContainer,
-    onErrorContainer = DarkOnErrorContainer,
-    outline = DarkOutline,
-    outlineVariant = DarkOutlineVariant,
-    scrim = DarkScrim,
-    surfaceBright = DarkSurfaceBright,
-    surfaceDim = DarkSurfaceDim,
-    surfaceContainerLowest = DarkSurfaceContainerLowest,
-    surfaceContainerLow = DarkSurfaceContainerLow,
-    surfaceContainer = DarkSurfaceContainer,
-    surfaceContainerHigh = DarkSurfaceContainerHigh,
-    surfaceContainerHighest = DarkSurfaceContainerHighest,
-)
-
-private val AmoledColors = darkColorScheme(
-    primary = DarkPrimary,
-    onPrimary = DarkOnPrimary,
-    primaryContainer = DarkPrimaryContainer,
-    onPrimaryContainer = DarkOnPrimaryContainer,
-    inversePrimary = DarkInversePrimary,
-    secondary = DarkSecondary,
-    onSecondary = DarkOnSecondary,
-    secondaryContainer = DarkSecondaryContainer,
-    onSecondaryContainer = DarkOnSecondaryContainer,
-    tertiary = DarkTertiary,
-    onTertiary = DarkOnTertiary,
-    tertiaryContainer = DarkTertiaryContainer,
-    onTertiaryContainer = DarkOnTertiaryContainer,
-    background = AmoledBackground,
-    onBackground = DarkOnBackground,
-    surface = AmoledSurface,
-    onSurface = DarkOnSurface,
-    surfaceVariant = AmoledSurfaceVariant,
-    onSurfaceVariant = DarkOnSurfaceVariant,
-    surfaceTint = DarkPrimary,
-    inverseSurface = DarkInverseSurface,
-    inverseOnSurface = DarkInverseOnSurface,
-    error = DarkError,
-    onError = DarkOnError,
-    errorContainer = DarkErrorContainer,
-    onErrorContainer = DarkOnErrorContainer,
-    outline = DarkOutline,
-    outlineVariant = AmoledOutlineVariant,
-    scrim = DarkScrim,
-    surfaceBright = AmoledSurfaceBright,
-    surfaceDim = AmoledSurfaceDim,
-    surfaceContainerLowest = AmoledSurfaceContainerLowest,
-    surfaceContainerLow = AmoledSurfaceContainerLow,
-    surfaceContainer = AmoledSurfaceContainer,
-    surfaceContainerHigh = AmoledSurfaceContainerHigh,
-    surfaceContainerHighest = AmoledSurfaceContainerHighest,
-)
+import androidx.compose.ui.platform.LocalContext
+import com.saplayer.app.domain.model.AppTheme
+import com.saplayer.app.domain.model.GradientIntensity
+import com.saplayer.app.domain.model.ThemeMode
 
 /** Semantic colors that Material 3 does not provide. Read via LocalExtraColors.current. */
 @Immutable
@@ -137,8 +31,9 @@ data class ExtraColors(
 )
 
 /**
- * Brand gradient tokens. [brandStart] to [brandEnd] is decorative only: the vivid teal end
- * does not carry 4.5:1 text. Use [heroStart] to [heroEnd] with [onHero] when text sits on top.
+ * Theme gradient tokens. [brandStart] to [brandEnd] is decorative only and must not carry
+ * normal-size text. Use [heroStart] to [heroEnd] with [onHero] when text sits on top;
+ * those endpoints are contrast-clamped in ThemePalettes for every theme and intensity.
  */
 @Immutable
 data class GradientColors(
@@ -165,17 +60,50 @@ val LocalGradientColors = staticCompositionLocalOf { BrandGradientColors }
 
 @Composable
 fun SaPlayerTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    amoled: Boolean = false,
-    gradientColors: GradientColors = BrandGradientColors,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    theme: AppTheme = AppTheme.BRAND_WAVE,
+    gradientIntensity: GradientIntensity = GradientIntensity.SUBTLE,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        amoled -> AmoledColors
-        darkTheme -> DarkColors
-        else -> LightColors
+    val systemDark = isSystemInDarkTheme()
+    val paletteMode = when (themeMode) {
+        ThemeMode.SYSTEM -> if (systemDark) PaletteMode.DARK else PaletteMode.LIGHT
+        ThemeMode.LIGHT -> PaletteMode.LIGHT
+        ThemeMode.DARK -> PaletteMode.DARK
+        ThemeMode.AMOLED -> PaletteMode.AMOLED
     }
-    val extraColors = if (amoled || darkTheme) DarkExtra else LightExtra
+    val isDark = paletteMode != PaletteMode.LIGHT
+    val context = LocalContext.current
+    val dynamicColors = if (theme == AppTheme.MATERIAL_YOU) {
+        remember(context, isDark) { dynamicSchemeOrNull(context, isDark) }
+    } else {
+        null
+    }
+    val colorScheme = if (dynamicColors != null) {
+        dynamicColors
+    } else {
+        remember(theme, paletteMode) {
+            val colors = ThemePalettes.scheme(theme, paletteMode)
+            if (paletteMode == PaletteMode.LIGHT) {
+                colors.toLightScheme()
+            } else {
+                colors.toDarkScheme()
+            }
+        }
+    }
+    val gradientArgb = remember(theme, gradientIntensity) {
+        ThemePalettes.gradient(theme, gradientIntensity)
+    }
+    val gradientColors = remember(gradientArgb) {
+        GradientColors(
+            brandStart = Color(gradientArgb.brandStart),
+            brandEnd = Color(gradientArgb.brandEnd),
+            heroStart = Color(gradientArgb.heroStart),
+            heroEnd = Color(gradientArgb.heroEnd),
+            onHero = Color(gradientArgb.onHero),
+        )
+    }
+    val extraColors = if (isDark) DarkExtra else LightExtra
     CompositionLocalProvider(
         LocalExtraColors provides extraColors,
         LocalGradientColors provides gradientColors,
@@ -188,3 +116,90 @@ fun SaPlayerTheme(
         )
     }
 }
+
+private fun dynamicSchemeOrNull(context: Context, dark: Boolean): ColorScheme? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+    return buildDynamicScheme(context, dark)
+}
+
+@RequiresApi(Build.VERSION_CODES.S)
+private fun buildDynamicScheme(context: Context, dark: Boolean): ColorScheme =
+    if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+
+private fun SchemeArgb.toLightScheme(): ColorScheme = lightColorScheme(
+    primary = Color(primary),
+    onPrimary = Color(onPrimary),
+    primaryContainer = Color(primaryContainer),
+    onPrimaryContainer = Color(onPrimaryContainer),
+    inversePrimary = Color(inversePrimary),
+    secondary = Color(secondary),
+    onSecondary = Color(onSecondary),
+    secondaryContainer = Color(secondaryContainer),
+    onSecondaryContainer = Color(onSecondaryContainer),
+    tertiary = Color(tertiary),
+    onTertiary = Color(onTertiary),
+    tertiaryContainer = Color(tertiaryContainer),
+    onTertiaryContainer = Color(onTertiaryContainer),
+    background = Color(background),
+    onBackground = Color(onBackground),
+    surface = Color(surface),
+    onSurface = Color(onSurface),
+    surfaceVariant = Color(surfaceVariant),
+    onSurfaceVariant = Color(onSurfaceVariant),
+    surfaceTint = Color(primary),
+    inverseSurface = Color(inverseSurface),
+    inverseOnSurface = Color(inverseOnSurface),
+    error = Color(error),
+    onError = Color(onError),
+    errorContainer = Color(errorContainer),
+    onErrorContainer = Color(onErrorContainer),
+    outline = Color(outline),
+    outlineVariant = Color(outlineVariant),
+    scrim = Color(scrim),
+    surfaceBright = Color(surfaceBright),
+    surfaceDim = Color(surfaceDim),
+    surfaceContainerLowest = Color(surfaceContainerLowest),
+    surfaceContainerLow = Color(surfaceContainerLow),
+    surfaceContainer = Color(surfaceContainer),
+    surfaceContainerHigh = Color(surfaceContainerHigh),
+    surfaceContainerHighest = Color(surfaceContainerHighest),
+)
+
+private fun SchemeArgb.toDarkScheme(): ColorScheme = darkColorScheme(
+    primary = Color(primary),
+    onPrimary = Color(onPrimary),
+    primaryContainer = Color(primaryContainer),
+    onPrimaryContainer = Color(onPrimaryContainer),
+    inversePrimary = Color(inversePrimary),
+    secondary = Color(secondary),
+    onSecondary = Color(onSecondary),
+    secondaryContainer = Color(secondaryContainer),
+    onSecondaryContainer = Color(onSecondaryContainer),
+    tertiary = Color(tertiary),
+    onTertiary = Color(onTertiary),
+    tertiaryContainer = Color(tertiaryContainer),
+    onTertiaryContainer = Color(onTertiaryContainer),
+    background = Color(background),
+    onBackground = Color(onBackground),
+    surface = Color(surface),
+    onSurface = Color(onSurface),
+    surfaceVariant = Color(surfaceVariant),
+    onSurfaceVariant = Color(onSurfaceVariant),
+    surfaceTint = Color(primary),
+    inverseSurface = Color(inverseSurface),
+    inverseOnSurface = Color(inverseOnSurface),
+    error = Color(error),
+    onError = Color(onError),
+    errorContainer = Color(errorContainer),
+    onErrorContainer = Color(onErrorContainer),
+    outline = Color(outline),
+    outlineVariant = Color(outlineVariant),
+    scrim = Color(scrim),
+    surfaceBright = Color(surfaceBright),
+    surfaceDim = Color(surfaceDim),
+    surfaceContainerLowest = Color(surfaceContainerLowest),
+    surfaceContainerLow = Color(surfaceContainerLow),
+    surfaceContainer = Color(surfaceContainer),
+    surfaceContainerHigh = Color(surfaceContainerHigh),
+    surfaceContainerHighest = Color(surfaceContainerHighest),
+)
