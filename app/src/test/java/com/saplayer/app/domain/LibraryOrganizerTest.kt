@@ -1,0 +1,162 @@
+package com.saplayer.app.domain
+
+import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.SongSource
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LibraryOrganizerTest {
+
+    private fun song(
+        uri: String,
+        title: String,
+        artist: String? = null,
+        album: String? = null,
+        folderKey: String = "Music",
+        durationMs: Long = 180_000L,
+    ) = Song(
+        uri = uri,
+        source = SongSource.MEDIASTORE,
+        title = title,
+        artist = artist,
+        album = album,
+        folderKey = folderKey,
+        displayName = "$title.mp3",
+        durationMs = durationMs,
+        trackNumber = null,
+        year = null,
+        dateAddedMs = 0L,
+        sizeBytes = 0L,
+        lastModifiedMs = 0L,
+    )
+
+    @Test
+    fun filterSongs_matchesTitleArtistAlbumFolderAndName() {
+        val songs = listOf(
+            song("1", "Morning Wave", artist = "North", album = "Daily", folderKey = "Music/Rock"),
+            song("2", "Night Drive", artist = "Ayu", album = "Evening", folderKey = "Music/Jazz"),
+            song("3", "Rain", artist = "North", album = "Evening", folderKey = "Ringtones"),
+        )
+
+        assertEquals(3, LibraryOrganizer.filterSongs(songs, "  ").size)
+        assertEquals(listOf("1"), LibraryOrganizer.filterSongs(songs, "MORNING").map { it.uri })
+        assertEquals(listOf("1", "3"), LibraryOrganizer.filterSongs(songs, "north").map { it.uri })
+        assertEquals(listOf("2", "3"), LibraryOrganizer.filterSongs(songs, "evening").map { it.uri })
+        assertEquals(listOf("2"), LibraryOrganizer.filterSongs(songs, "jazz").map { it.uri })
+        assertEquals(listOf("2"), LibraryOrganizer.filterSongs(songs, "night drive").map { it.uri })
+    }
+
+    @Test
+    fun groupAlbums_countsSongsDurationAndSingleArtist() {
+        val songs = listOf(
+            song("1", "A", artist = "North", album = "Daily", durationMs = 100_000L),
+            song("2", "B", artist = "North", album = "daily", durationMs = 50_000L),
+            song("3", "C", artist = null, album = null, durationMs = 20_000L),
+            song("4", "D", artist = "Ayu", album = "Mix", durationMs = 10_000L),
+            song("5", "E", artist = "Bima", album = "Mix", durationMs = 10_000L),
+        )
+
+        val albums = LibraryOrganizer.groupAlbums(songs)
+        assertEquals(3, albums.size)
+        val daily = albums.first { it.key == "daily" }
+        assertEquals("Daily", daily.title)
+        assertEquals("North", daily.artist)
+        assertEquals(2, daily.songCount)
+        assertEquals(150_000L, daily.durationMs)
+        val unknown = albums.first { it.key.isEmpty() }
+        assertEquals("", unknown.title)
+        assertEquals(1, unknown.songCount)
+        val mix = albums.first { it.key == "mix" }
+        assertEquals(null, mix.artist)
+        assertEquals(2, mix.songCount)
+    }
+
+    @Test
+    fun groupArtists_countsSongsAndDistinctAlbums() {
+        val songs = listOf(
+            song("1", "A", artist = "North", album = "Daily"),
+            song("2", "B", artist = "north", album = "Night"),
+            song("3", "C", artist = "North", album = "Night"),
+            song("4", "D", artist = null, album = null),
+        )
+
+        val artists = LibraryOrganizer.groupArtists(songs)
+        assertEquals(2, artists.size)
+        val north = artists.first { it.key == "north" }
+        assertEquals("North", north.name)
+        assertEquals(3, north.songCount)
+        assertEquals(2, north.albumCount)
+        val unknown = artists.first { it.key.isEmpty() }
+        assertEquals("", unknown.name)
+        assertEquals(1, unknown.songCount)
+        assertEquals(0, unknown.albumCount)
+    }
+
+    @Test
+    fun buildFolderTree_ordersHierarchyAndCountsSubtreeTotals() {
+        val songs = listOf(
+            song("1", "A", folderKey = "Music/Rock"),
+            song("2", "B", folderKey = "Music/Rock"),
+            song("3", "C", folderKey = "Music/Jazz"),
+            song("4", "D", folderKey = "Podcasts"),
+            song("5", "E", folderKey = ""),
+        )
+
+        val tree = LibraryOrganizer.buildFolderTree(songs)
+        assertEquals(
+            listOf("", "Music", "Music/Jazz", "Music/Rock", "Podcasts"),
+            tree.map { it.path },
+        )
+        val root = tree.first { it.path == "" }
+        assertEquals(0, root.depth)
+        assertEquals(1, root.directSongCount)
+        assertEquals(1, root.totalSongCount)
+
+        val music = tree.first { it.path == "Music" }
+        assertEquals(0, music.depth)
+        assertEquals(0, music.directSongCount)
+        assertEquals(3, music.totalSongCount)
+
+        val rock = tree.first { it.path == "Music/Rock" }
+        assertEquals(1, rock.depth)
+        assertEquals(2, rock.directSongCount)
+        assertEquals(2, rock.totalSongCount)
+
+        val podcasts = tree.first { it.path == "Podcasts" }
+        assertEquals(0, podcasts.depth)
+        assertEquals(1, podcasts.totalSongCount)
+    }
+
+    @Test
+    fun songsInGroupAndFolder_filterCorrectly() {
+        val songs = listOf(
+            song("1", "A", artist = "North", album = "Daily", folderKey = "Music/Rock"),
+            song("2", "B", artist = "North", album = "Night", folderKey = "Music/Rock/Sub"),
+            song("3", "C", artist = "Ayu", album = "Daily", folderKey = "Music/Jazz"),
+            song("4", "D", artist = null, album = null, folderKey = ""),
+        )
+
+        assertEquals(
+            listOf("1", "3"),
+            LibraryOrganizer.songsInAlbum(songs, LibraryOrganizer.albumKey(songs[0])).map { it.uri },
+        )
+        assertEquals(
+            listOf("1", "2"),
+            LibraryOrganizer.songsInArtist(songs, LibraryOrganizer.artistKey(songs[0])).map { it.uri },
+        )
+        assertEquals(
+            listOf("1", "2"),
+            LibraryOrganizer.songsInFolder(songs, "Music/Rock").map { it.uri },
+        )
+        assertEquals(
+            listOf("3"),
+            LibraryOrganizer.songsInFolder(songs, "Music/Jazz").map { it.uri },
+        )
+        assertEquals(
+            listOf("4"),
+            LibraryOrganizer.songsInFolder(songs, "").map { it.uri },
+        )
+        assertTrue(LibraryOrganizer.songsInFolder(songs, "Missing").isEmpty())
+    }
+}
