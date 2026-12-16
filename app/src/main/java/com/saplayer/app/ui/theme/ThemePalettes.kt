@@ -222,10 +222,11 @@ object ThemePalettes {
     }
 
     private fun lightScheme(seed: PaletteSeed): SchemeArgb {
-        val primary = lightAccent(seed.primaryHue, seed.primarySat)
-        val secondary = lightAccent(seed.secondaryHue, seed.secondarySat)
-        val tertiary = lightAccent(seed.tertiaryHue, seed.tertiarySat)
         val neutralHue = seed.neutralHue
+        val surfaceContainer = neutral(neutralHue, 0.955)
+        val primary = lightAccent(seed.primaryHue, seed.primarySat, surfaceContainer)
+        val secondary = lightAccent(seed.secondaryHue, seed.secondarySat, surfaceContainer)
+        val tertiary = lightAccent(seed.tertiaryHue, seed.tertiarySat, surfaceContainer)
         return SchemeArgb(
             primary = primary.main,
             onPrimary = primary.onMain,
@@ -259,7 +260,7 @@ object ThemePalettes {
             surfaceDim = neutral(neutralHue, 0.87),
             surfaceContainerLowest = WHITE,
             surfaceContainerLow = neutral(neutralHue, 0.975),
-            surfaceContainer = neutral(neutralHue, 0.955),
+            surfaceContainer = surfaceContainer,
             surfaceContainerHigh = neutral(neutralHue, 0.935),
             surfaceContainerHighest = neutral(neutralHue, 0.915),
         )
@@ -357,8 +358,8 @@ object ThemePalettes {
         val inverse: Long,
     )
 
-    private fun lightAccent(hue: Double, saturation: Double): AccentColors {
-        val main = ensureContrast(hue, saturation, 0.44, WHITE, 5.0, -0.01)
+    private fun lightAccent(hue: Double, saturation: Double, surfaceCheck: Long): AccentColors {
+        val main = ensureContrast(hue, saturation, 0.44, surfaceCheck, 5.0, -0.01)
         val container = hslToArgb(hue, saturation * 0.85, 0.90)
         val onContainer = ensureContrast(hue, saturation * 0.9, 0.16, container, 7.0, -0.01)
         val inverse = hslToArgb(hue, saturation, 0.74)
