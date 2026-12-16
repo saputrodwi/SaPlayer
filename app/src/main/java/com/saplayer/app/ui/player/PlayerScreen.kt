@@ -4,11 +4,13 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,9 +26,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -63,7 +67,11 @@ private const val AUDIO_MIME_TYPE = "audio/*"
 fun PlayerRoute(
     modifier: Modifier = Modifier,
     viewModel: PlayerViewModel = viewModel(),
+    onBack: (() -> Unit)? = null,
 ) {
+    if (onBack != null) {
+        BackHandler(onBack = onBack)
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -111,6 +119,7 @@ fun PlayerRoute(
         onSeek = viewModel::seekToFraction,
         onQueueItemClick = viewModel::playAt,
         onRemoveItem = viewModel::removeAt,
+        onBack = onBack,
         modifier = modifier,
     )
 }
@@ -126,6 +135,7 @@ fun PlayerScreen(
     onSeek: (Float) -> Unit,
     onQueueItemClick: (Int) -> Unit,
     onRemoveItem: (Int) -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -137,6 +147,7 @@ fun PlayerScreen(
             EmptyPlayerState(
                 canAddAudio = state.isConnected,
                 onPickAudio = onPickAudio,
+                onBack = onBack,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -151,6 +162,7 @@ fun PlayerScreen(
                 onSeek = onSeek,
                 onQueueItemClick = onQueueItemClick,
                 onRemoveItem = onRemoveItem,
+                onBack = onBack,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -163,58 +175,76 @@ fun PlayerScreen(
 private fun EmptyPlayerState(
     canAddAudio: Boolean,
     onPickAudio: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.xl, vertical = Spacing.xxl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_brand_logo),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.brandMark),
-        )
-        Spacer(modifier = Modifier.height(Spacing.xl))
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(modifier = Modifier.height(Spacing.sm))
-        Text(
-            text = stringResource(R.string.welcome_tagline),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(Spacing.md))
-        Text(
-            text = stringResource(R.string.empty_player_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(Spacing.xl))
-        Button(
-            onClick = onPickAudio,
-            enabled = canAddAudio,
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.xl, vertical = Spacing.xxl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
+            Image(
+                painter = painterResource(R.drawable.ic_brand_logo),
                 contentDescription = null,
-                modifier = Modifier.size(Sizes.iconMedium),
+                modifier = Modifier.size(Sizes.brandMark),
             )
-            Spacer(modifier = Modifier.width(Spacing.sm))
+            Spacer(modifier = Modifier.height(Spacing.xl))
             Text(
-                text = stringResource(R.string.add_audio),
-                style = MaterialTheme.typography.labelLarge,
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
             )
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            Text(
+                text = stringResource(R.string.welcome_tagline),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(Spacing.md))
+            Text(
+                text = stringResource(R.string.empty_player_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(Spacing.xl))
+            Button(
+                onClick = onPickAudio,
+                enabled = canAddAudio,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(Sizes.iconMedium),
+                )
+                Spacer(modifier = Modifier.width(Spacing.sm))
+                Text(
+                    text = stringResource(R.string.add_audio),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+        if (onBack != null) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(Spacing.sm)
+                    .size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    modifier = Modifier.size(Sizes.iconMedium),
+                )
+            }
         }
     }
 }
@@ -229,6 +259,7 @@ private fun PlayerContent(
     onSeek: (Float) -> Unit,
     onQueueItemClick: (Int) -> Unit,
     onRemoveItem: (Int) -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val currentItem = state.currentItem
@@ -239,7 +270,7 @@ private fun PlayerContent(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         item(key = "app_header", contentType = "app_header") {
-            AppHeader()
+            AppHeader(onBack = onBack)
         }
         item(key = "now_playing", contentType = "now_playing") {
             NowPlayingCard(
@@ -282,11 +313,27 @@ private fun PlayerContent(
 }
 
 @Composable
-private fun AppHeader(modifier: Modifier = Modifier) {
+private fun AppHeader(
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onBack != null) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    modifier = Modifier.size(Sizes.iconMedium),
+                )
+            }
+            Spacer(modifier = Modifier.width(Spacing.xs))
+        }
         Image(
             painter = painterResource(R.drawable.ic_brand_logo),
             contentDescription = null,

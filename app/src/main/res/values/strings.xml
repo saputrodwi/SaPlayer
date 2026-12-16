@@ -21,6 +21,34 @@
     <string name="playback_error_unsupported_format">This audio format is not supported on this device.</string>
     <string name="playback_error_unknown">Could not play this file.</string>
 
+    <!-- Library (M2) -->
+    <string name="library_title">Library</string>
+    <string name="action_back">Back</string>
+    <string name="action_scan_library">Scan library</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="add_folder">Add folder</string>
+    <string name="search_placeholder">Search library</string>
+    <string name="library_scanning">Scanning library…</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_folders">Folders</string>
+    <string name="permission_grant">Allow access</string>
+    <string name="library_permission_body">Allow music access to find songs on this device and memory card.</string>
+    <string name="library_empty_title">No songs yet</string>
+    <string name="library_empty_body">Allow music access to scan your device, or add a folder manually.</string>
+    <string name="library_no_results">No matches for %1$s</string>
+    <string name="unknown_album">Unknown album</string>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="root_folder">Storage</string>
+    <string name="library_scan_failed">Could not scan the library. Try again.</string>
+    <string name="library_folder_failed">Could not keep access to that folder.</string>
+
+    <plurals name="song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Play</string>
     <string name="media3_controls_pause_description">Pause</string>

@@ -1,0 +1,527 @@
+package com.saplayer.app.ui.library
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.saplayer.app.R
+import com.saplayer.app.domain.model.AlbumSummary
+import com.saplayer.app.domain.model.ArtistSummary
+import com.saplayer.app.domain.model.FolderNode
+import com.saplayer.app.domain.model.Song
+import com.saplayer.app.player.formatDuration
+import com.saplayer.app.ui.theme.Sizes
+import com.saplayer.app.ui.theme.Spacing
+
+@Composable
+fun LibraryHeader(
+    totalSongCount: Int,
+    isScanning: Boolean,
+    onScanClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scanningLabel = stringResource(R.string.library_scanning)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = Spacing.lg,
+                end = Spacing.sm,
+                top = Spacing.lg,
+                bottom = Spacing.xs,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.library_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = if (isScanning) {
+                    scanningLabel
+                } else {
+                    pluralStringResource(
+                        R.plurals.song_count,
+                        totalSongCount,
+                        totalSongCount,
+                    )
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(
+            onClick = onScanClick,
+            enabled = !isScanning,
+            modifier = Modifier.size(Spacing.touchTarget),
+        ) {
+            if (isScanning) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .size(Sizes.iconMedium)
+                        .semantics { contentDescription = scanningLabel },
+                    color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = Sizes.progressStroke,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = stringResource(R.string.action_scan_library),
+                    modifier = Modifier.size(Sizes.iconMedium),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LibrarySearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clearLabel = stringResource(R.string.action_clear_search)
+    val trailing: (@Composable () -> Unit)? = if (query.isNotEmpty()) {
+        {
+            IconButton(onClick = { onQueryChange("") }) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = clearLabel,
+                    modifier = Modifier.size(Sizes.iconMedium),
+                )
+            }
+        }
+    } else {
+        null
+    }
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier.fillMaxWidth(),
+        singleLine = true,
+        placeholder = {
+            Text(text = stringResource(R.string.search_placeholder))
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = null,
+                modifier = Modifier.size(Sizes.iconMedium),
+            )
+        },
+        trailingIcon = trailing,
+        shape = MaterialTheme.shapes.extraLarge,
+    )
+}
+
+@Composable
+fun PermissionBanner(
+    onAllowAccess: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                start = Spacing.lg,
+                end = Spacing.xs,
+                top = Spacing.xs,
+                bottom = Spacing.xs,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.library_permission_body),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onAllowAccess) {
+                Text(text = stringResource(R.string.permission_grant))
+            }
+        }
+    }
+}
+
+@Composable
+fun LibraryEmptyState(
+    hasAudioPermission: Boolean,
+    isScanning: Boolean,
+    onRequestPermission: () -> Unit,
+    onScan: () -> Unit,
+    onAddFolder: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val primaryLabel = if (hasAudioPermission) {
+        stringResource(R.string.action_scan_library)
+    } else {
+        stringResource(R.string.permission_grant)
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.xl, vertical = Spacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_brand_logo),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.brandMarkSmall),
+        )
+        Spacer(modifier = Modifier.height(Spacing.lg))
+        Text(
+            text = stringResource(R.string.library_empty_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(modifier = Modifier.height(Spacing.xs))
+        Text(
+            text = stringResource(R.string.library_empty_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(Spacing.lg))
+        Button(
+            onClick = if (hasAudioPermission) onScan else onRequestPermission,
+            enabled = !isScanning,
+        ) {
+            Text(
+                text = primaryLabel,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        Spacer(modifier = Modifier.height(Spacing.xs))
+        AddFolderButton(onClick = onAddFolder)
+    }
+}
+
+@Composable
+fun EmptyLibraryMessage(modifier: Modifier = Modifier) {
+    LibraryMessage(
+        title = stringResource(R.string.library_empty_title),
+        body = stringResource(R.string.library_empty_body),
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun SearchEmptyMessage(
+    query: String,
+    modifier: Modifier = Modifier,
+) {
+    LibraryMessage(
+        title = stringResource(R.string.library_no_results, query),
+        body = null,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun LibraryMessage(
+    title: String,
+    body: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.xl, vertical = Spacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        if (body != null) {
+            Spacer(modifier = Modifier.height(Spacing.xs))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+fun AddFolderButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TextButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            imageVector = Icons.Filled.Add,
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.iconMedium),
+        )
+        Spacer(modifier = Modifier.width(Spacing.xs))
+        Text(
+            text = stringResource(R.string.add_folder),
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+@Composable
+fun SongRow(
+    song: Song,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val unknownArtist = stringResource(R.string.unknown_artist)
+    val secondary = song.artist?.takeIf { it.isNotBlank() }
+        ?: song.album?.takeIf { it.isNotBlank() }
+        ?: unknownArtist
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .defaultMinSize(minHeight = Spacing.touchTarget)
+            .padding(vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = song.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = secondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(modifier = Modifier.width(Spacing.md))
+        Text(
+            text = formatDuration(song.durationMs),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun AlbumRow(
+    album: AlbumSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = album.title.ifBlank { stringResource(R.string.unknown_album) }
+    val artist = album.artist?.takeIf { it.isNotBlank() }
+    val countText = pluralStringResource(R.plurals.song_count, album.songCount, album.songCount)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .defaultMinSize(minHeight = Spacing.touchTarget)
+            .padding(vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (artist != null) {
+                Text(
+                    text = artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(Spacing.md))
+        Text(
+            text = countText,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun ArtistRow(
+    artist: ArtistSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val name = artist.name.ifBlank { stringResource(R.string.unknown_artist) }
+    val countText = pluralStringResource(R.plurals.song_count, artist.songCount, artist.songCount)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .defaultMinSize(minHeight = Spacing.touchTarget)
+            .padding(vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(modifier = Modifier.width(Spacing.md))
+        Text(
+            text = countText,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun FolderRow(
+    folder: FolderNode,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = folder.name.ifBlank { stringResource(R.string.root_folder) }
+    val countText = pluralStringResource(
+        R.plurals.song_count,
+        folder.totalSongCount,
+        folder.totalSongCount,
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .defaultMinSize(minHeight = Spacing.touchTarget)
+            .padding(vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(folder.depth.coerceAtMost(MAX_FOLDER_DEPTH)) {
+            Spacer(modifier = Modifier.width(Spacing.lg))
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_folder),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.iconMedium),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.width(Spacing.sm))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(modifier = Modifier.width(Spacing.md))
+        Text(
+            text = countText,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun DetailHeader(
+    title: String,
+    subtitle: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = Spacing.xs,
+                end = Spacing.lg,
+                top = Spacing.sm,
+                bottom = Spacing.xs,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(
+            onClick = onBack,
+            modifier = Modifier.size(Spacing.touchTarget),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
+                modifier = Modifier.size(Sizes.iconMedium),
+            )
+        }
+        Spacer(modifier = Modifier.width(Spacing.xs))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private const val MAX_FOLDER_DEPTH = 6

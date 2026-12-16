@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.saplayer.app.domain.model.Song
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -92,6 +93,35 @@ class PlayerViewModel @Inject constructor(
             val newIndex = activeController.mediaItemCount
             activeController.addMediaItem(item)
             activeController.seekTo(newIndex, 0L)
+            activeController.prepare()
+            activeController.play()
+        }
+    }
+
+    fun playSongs(songs: List<Song>, startIndex: Int) {
+        if (startIndex !in songs.indices) return
+        viewModelScope.launch {
+            val items = withContext(Dispatchers.Default) {
+                songs.map { song ->
+                    MediaItem.Builder()
+                        .setMediaId(song.uri)
+                        .setUri(song.uri)
+                        .setMediaMetadata(
+                            MediaMetadata.Builder()
+                                .setTitle(song.title)
+                                .setArtist(song.artist)
+                                .setAlbumTitle(song.album)
+                                .build(),
+                        )
+                        .build()
+                }
+            }
+            val activeController = controller
+            if (activeController == null) {
+                _uiState.update { it.copy(failure = PlayerFailure.CONNECTION) }
+                return@launch
+            }
+            activeController.setMediaItems(items, startIndex, 0L)
             activeController.prepare()
             activeController.play()
         }
