@@ -20,17 +20,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +55,7 @@ import com.saplayer.app.R
 import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AppTheme
 import com.saplayer.app.domain.model.GradientIntensity
+import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.ThemeMode
 import com.saplayer.app.ui.theme.LocalGradientColors
 import com.saplayer.app.ui.theme.SaPlayerTheme
@@ -63,11 +71,17 @@ fun SettingsRoute(
 ) {
     BackHandler(onBack = onBack)
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val lyricsSettings by viewModel.lyricsSettings.collectAsStateWithLifecycle()
     SettingsScreen(
         settings = settings,
+        lyricsSettings = lyricsSettings,
         onThemeSelected = viewModel::setTheme,
         onModeSelected = viewModel::setThemeMode,
         onIntensitySelected = viewModel::setGradientIntensity,
+        onSetOnlineEnabled = viewModel::setOnlineLyricsEnabled,
+        onSetWifiOnly = viewModel::setLyricsWifiOnly,
+        onSetAutoSearch = viewModel::setLyricsAutoSearch,
+        onAcknowledgeOnlinePrivacy = viewModel::acknowledgeOnlineLyricsPrivacy,
         onBack = onBack,
         modifier = modifier,
     )
@@ -76,12 +90,18 @@ fun SettingsRoute(
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    lyricsSettings: LyricsSettings,
     onThemeSelected: (AppTheme) -> Unit,
     onModeSelected: (ThemeMode) -> Unit,
     onIntensitySelected: (GradientIntensity) -> Unit,
+    onSetOnlineEnabled: (Boolean) -> Unit,
+    onSetWifiOnly: (Boolean) -> Unit,
+    onSetAutoSearch: (Boolean) -> Unit,
+    onAcknowledgeOnlinePrivacy: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showOnlinePrivacyDialog by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -138,8 +158,74 @@ fun SettingsScreen(
                         )
                     }
                 }
+                SettingsSection(title = stringResource(R.string.settings_section_lyrics)) {
+                    SwitchOptionRow(
+                        label = stringResource(R.string.lyrics_online_title),
+                        description = stringResource(R.string.lyrics_online_desc),
+                        checked = lyricsSettings.onlineEnabled,
+                        onCheckedChange = { enabled ->
+                            if (enabled && !lyricsSettings.privacyAcknowledged) {
+                                showOnlinePrivacyDialog = true
+                            } else {
+                                onSetOnlineEnabled(enabled)
+                            }
+                        },
+                    )
+                    if (lyricsSettings.onlineEnabled) {
+                        SwitchOptionRow(
+                            label = stringResource(R.string.lyrics_online_wifi_only),
+                            description = stringResource(R.string.lyrics_online_wifi_only_desc),
+                            checked = lyricsSettings.wifiOnly,
+                            onCheckedChange = onSetWifiOnly,
+                        )
+                        Text(
+                            text = stringResource(R.string.lyrics_online_mode_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(
+                                horizontal = Spacing.xs,
+                                vertical = Spacing.sm,
+                            ),
+                        )
+                        ChoiceOptionRow(
+                            label = stringResource(R.string.lyrics_online_mode_manual),
+                            description = stringResource(R.string.lyrics_online_mode_manual_desc),
+                            selected = !lyricsSettings.autoSearch,
+                            onClick = { onSetAutoSearch(false) },
+                        )
+                        ChoiceOptionRow(
+                            label = stringResource(R.string.lyrics_online_mode_auto),
+                            description = stringResource(R.string.lyrics_online_mode_auto_desc),
+                            selected = lyricsSettings.autoSearch,
+                            onClick = { onSetAutoSearch(true) },
+                        )
+                    }
+                }
             }
         }
+    }
+    if (showOnlinePrivacyDialog) {
+        AlertDialog(
+            onDismissRequest = { showOnlinePrivacyDialog = false },
+            title = { Text(stringResource(R.string.lyrics_online_privacy_title)) },
+            text = { Text(stringResource(R.string.lyrics_online_privacy_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showOnlinePrivacyDialog = false
+                        onAcknowledgeOnlinePrivacy()
+                        onSetOnlineEnabled(true)
+                    },
+                ) {
+                    Text(stringResource(R.string.lyrics_online_privacy_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOnlinePrivacyDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -284,6 +370,47 @@ private fun ThemeOptionRow(
 }
 
 @Composable
+private fun SwitchOptionRow(
+    label: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .toggleable(
+                value = checked,
+                onValueChange = onCheckedChange,
+                role = Role.Switch,
+            )
+            .defaultMinSize(minHeight = Spacing.touchTarget)
+            .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(modifier = Modifier.width(Spacing.md))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+        )
+    }
+}
+
+@Composable
 private fun ChoiceOptionRow(
     label: String,
     description: String,
@@ -391,9 +518,14 @@ private fun SettingsScreenPreview() {
                 mode = ThemeMode.SYSTEM,
                 gradientIntensity = GradientIntensity.SUBTLE,
             ),
+            lyricsSettings = LyricsSettings(),
             onThemeSelected = {},
             onModeSelected = {},
             onIntensitySelected = {},
+            onSetOnlineEnabled = {},
+            onSetWifiOnly = {},
+            onSetAutoSearch = {},
+            onAcknowledgeOnlinePrivacy = {},
             onBack = {},
         )
     }
@@ -413,9 +545,18 @@ private fun SettingsScreenAmoledPreview() {
                 mode = ThemeMode.AMOLED,
                 gradientIntensity = GradientIntensity.FULL,
             ),
+            lyricsSettings = LyricsSettings(
+                onlineEnabled = true,
+                autoSearch = true,
+                privacyAcknowledged = true,
+            ),
             onThemeSelected = {},
             onModeSelected = {},
             onIntensitySelected = {},
+            onSetOnlineEnabled = {},
+            onSetWifiOnly = {},
+            onSetAutoSearch = {},
+            onAcknowledgeOnlinePrivacy = {},
             onBack = {},
         )
     }

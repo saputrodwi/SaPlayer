@@ -57,7 +57,7 @@
     <string name="action_repeat_off">Repeat off</string>
     <string name="action_repeat_all">Repeat all</string>
     <string name="action_repeat_one">Repeat one</string>
-    <string name="settings_title">Appearance</string>
+    <string name="settings_title">Settings</string>
     <string name="settings_section_preview">Live preview</string>
     <string name="settings_preview_track">Preview track</string>
     <string name="settings_section_theme">Theme</string>
@@ -199,6 +199,28 @@
     <string name="auto_recently_added">Recently added</string>
     <string name="auto_most_played">Most played</string>
     <string name="auto_recently_played">Recently played</string>
+
+    <!-- Online lyrics (M5b) -->
+    <string name="settings_section_lyrics">Lyrics</string>
+    <string name="lyrics_online_title">Online lyrics</string>
+    <string name="lyrics_online_desc">Find lyrics on LRCLIB when a song has no local lyrics. Off by default.</string>
+    <string name="lyrics_online_wifi_only">Wi-Fi only</string>
+    <string name="lyrics_online_wifi_only_desc">Only search on Wi-Fi. Mobile data is allowed when off.</string>
+    <string name="lyrics_online_mode_label">Search mode</string>
+    <string name="lyrics_online_mode_manual">Manual search</string>
+    <string name="lyrics_online_mode_manual_desc">Show a Search lyrics button when a song has no lyrics.</string>
+    <string name="lyrics_online_mode_auto">Automatic search</string>
+    <string name="lyrics_online_mode_auto_desc">Search when a song starts without local lyrics.</string>
+    <string name="lyrics_online_privacy_title">Use online lyrics?</string>
+    <string name="lyrics_online_privacy_body">SaPlayer will send the song title, artist, album, and duration to LRCLIB to find lyrics. No account or personal data is sent. You can turn this off anytime.</string>
+    <string name="lyrics_online_privacy_confirm">Turn on</string>
+    <string name="lyrics_search_online">Search lyrics</string>
+    <string name="lyrics_online_searching">Searching LRCLIB…</string>
+    <string name="lyrics_online_not_found">No lyrics found on LRCLIB for this song.</string>
+    <string name="lyrics_online_no_network">No internet connection. Connect and try again.</string>
+    <string name="lyrics_online_error">Could not reach LRCLIB. Try again later.</string>
+    <string name="lyrics_online_missing_metadata">This song needs a title, artist, album, and duration to search online.</string>
+    <string name="lyrics_source_online">From LRCLIB</string>
 
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Play</string>

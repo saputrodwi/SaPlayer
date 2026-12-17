@@ -56,7 +56,7 @@
     <string name="action_repeat_off">Ulangi mati</string>
     <string name="action_repeat_all">Ulangi semua</string>
     <string name="action_repeat_one">Ulangi satu</string>
-    <string name="settings_title">Tampilan</string>
+    <string name="settings_title">Pengaturan</string>
     <string name="settings_section_preview">Pratinjau langsung</string>
     <string name="settings_preview_track">Contoh lagu</string>
     <string name="settings_section_theme">Tema</string>
@@ -197,6 +197,28 @@
     <string name="auto_recently_added">Terakhir ditambahkan</string>
     <string name="auto_most_played">Paling sering diputar</string>
     <string name="auto_recently_played">Terakhir diputar</string>
+
+    <!-- Lirik online (M5b) -->
+    <string name="settings_section_lyrics">Lirik</string>
+    <string name="lyrics_online_title">Lirik online</string>
+    <string name="lyrics_online_desc">Cari lirik di LRCLIB saat lagu tidak punya lirik lokal. Mati secara default.</string>
+    <string name="lyrics_online_wifi_only">Hanya Wi-Fi</string>
+    <string name="lyrics_online_wifi_only_desc">Hanya cari saat terhubung ke Wi-Fi. Data seluler boleh dipakai saat mati.</string>
+    <string name="lyrics_online_mode_label">Mode pencarian</string>
+    <string name="lyrics_online_mode_manual">Pencarian manual</string>
+    <string name="lyrics_online_mode_manual_desc">Tampilkan tombol Cari lirik saat lagu tidak punya lirik.</string>
+    <string name="lyrics_online_mode_auto">Pencarian otomatis</string>
+    <string name="lyrics_online_mode_auto_desc">Cari saat lagu diputar tanpa lirik lokal.</string>
+    <string name="lyrics_online_privacy_title">Gunakan lirik online?</string>
+    <string name="lyrics_online_privacy_body">SaPlayer akan mengirim judul lagu, artis, album, dan durasi ke LRCLIB untuk mencari lirik. Tidak ada akun atau data pribadi yang dikirim. Anda dapat mematikannya kapan saja.</string>
+    <string name="lyrics_online_privacy_confirm">Aktifkan</string>
+    <string name="lyrics_search_online">Cari lirik</string>
+    <string name="lyrics_online_searching">Mencari di LRCLIB…</string>
+    <string name="lyrics_online_not_found">Lirik tidak ditemukan di LRCLIB untuk lagu ini.</string>
+    <string name="lyrics_online_no_network">Tidak ada koneksi internet. Hubungkan lalu coba lagi.</string>
+    <string name="lyrics_online_error">Tidak dapat menghubungi LRCLIB. Coba lagi nanti.</string>
+    <string name="lyrics_online_missing_metadata">Lagu ini perlu judul, artis, album, dan durasi untuk mencari lirik online.</string>
+    <string name="lyrics_source_online">Dari LRCLIB</string>
 
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Putar</string>
