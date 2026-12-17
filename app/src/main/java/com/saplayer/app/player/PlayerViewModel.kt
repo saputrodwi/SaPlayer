@@ -19,6 +19,9 @@ import com.saplayer.app.data.library.LibraryRepository
 import com.saplayer.app.data.lyrics.LyricsRepository
 import com.saplayer.app.data.settings.LyricsSettingsRepository
 import com.saplayer.app.domain.LyricsRules
+import com.saplayer.app.domain.model.LyricsLoadResult
+import com.saplayer.app.domain.model.LyricsSettings
+import com.saplayer.app.domain.model.OnlineLyricsOutcome
 import com.saplayer.app.domain.model.Song
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -57,6 +60,7 @@ class PlayerViewModel @Inject constructor(
     private var favoriteUris: Set<String> = emptySet()
     private var libraryUris: Set<String> = emptySet()
     private var lyricsLoadJob: Job? = null
+    private var lyricsSearchJob: Job? = null
     private var loadedLyricsUri: String? = null
 
     private val playerListener = object : Player.Listener {
@@ -110,8 +114,20 @@ class PlayerViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            var previousSettings: LyricsSettings? = null
             lyricsSettingsRepository.settings.collect { settings ->
+                val previous = previousSettings
+                previousSettings = settings
                 _lyricsState.update { it.copy(settings = settings) }
+                val onlinePrefsChanged = previous != null && (
+                    previous.onlineEnabled != settings.onlineEnabled ||
+                        previous.autoSearch != settings.autoSearch ||
+                        previous.wifiOnly != settings.wifiOnly
+                    )
+                if (onlinePrefsChanged) {
+                    val currentUri = _lyricsState.value.songUri
+                    if (currentUri != null) loadLyrics(currentUri, force = true)
+                }
             }
         }
     }
@@ -298,6 +314,39 @@ class PlayerViewModel @Inject constructor(
         _lyricsState.update { it.copy(importFailed = false) }
     }
 
+    /** Manual "Search lyrics" action; ignores cached negative results and asks LRCLIB again. */
+    fun searchOnlineLyrics() {
+        val songUri = _lyricsState.value.songUri ?: return
+        if (_lyricsState.value.isSearchingOnline) return
+        lyricsSearchJob?.cancel()
+        lyricsSearchJob = viewModelScope.launch {
+            val song = libraryRepository.getSong(songUri) ?: return@launch
+            _lyricsState.update { state ->
+                if (state.songUri == songUri) {
+                    state.copy(isSearchingOnline = true, onlineOutcome = null)
+                } else {
+                    state
+                }
+            }
+            val result = try {
+                lyricsRepository.searchOnline(song)
+            } catch (e: Exception) {
+                LyricsLoadResult(content = null, online = OnlineLyricsOutcome.ERROR)
+            }
+            _lyricsState.update { state ->
+                if (state.songUri == songUri) {
+                    state.copy(
+                        content = result.content ?: state.content,
+                        isSearchingOnline = false,
+                        onlineOutcome = result.online,
+                    )
+                } else {
+                    state
+                }
+            }
+        }
+    }
+
     fun toggleShuffle() {
         val activeController = controller ?: return
         activeController.setShuffleModeEnabled(!activeController.shuffleModeEnabled)
@@ -394,21 +443,40 @@ class PlayerViewModel @Inject constructor(
         if (!force && uri == loadedLyricsUri) return
         loadedLyricsUri = uri
         lyricsLoadJob?.cancel()
+        lyricsSearchJob?.cancel()
         if (uri == null) {
             _lyricsState.update {
-                it.copy(songUri = null, content = null, isLoading = false, importFailed = false)
+                it.copy(
+                    songUri = null,
+                    content = null,
+                    isLoading = false,
+                    importFailed = false,
+                    isSearchingOnline = false,
+                    onlineOutcome = null,
+                )
             }
             return
         }
         lyricsLoadJob = viewModelScope.launch {
             _lyricsState.update {
-                it.copy(songUri = uri, content = null, isLoading = true, importFailed = false)
+                it.copy(
+                    songUri = uri,
+                    content = null,
+                    isLoading = true,
+                    importFailed = false,
+                    isSearchingOnline = false,
+                    onlineOutcome = null,
+                )
             }
             val song = libraryRepository.getSong(uri)
-            val content = song?.let { lyricsRepository.loadForSong(it) }
+            val result = song?.let { lyricsRepository.loadForSong(it) }
             _lyricsState.update { state ->
                 if (state.songUri == uri) {
-                    state.copy(content = content, isLoading = false)
+                    state.copy(
+                        content = result?.content,
+                        isLoading = false,
+                        onlineOutcome = result?.online,
+                    )
                 } else {
                     state
                 }

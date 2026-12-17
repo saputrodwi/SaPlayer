@@ -129,6 +129,7 @@ fun PlayerRoute(
             onSetFontPercent = viewModel::setLyricsFontPercent,
             onSetOffsetMs = viewModel::setLyricsOffsetMs,
             onClearImportFailure = viewModel::clearLyricsImportFailure,
+            onSearchOnline = viewModel::searchOnlineLyrics,
             modifier = modifier,
         )
         return

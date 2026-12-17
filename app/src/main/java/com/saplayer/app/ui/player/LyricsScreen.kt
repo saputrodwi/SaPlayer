@@ -29,11 +29,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -60,6 +62,7 @@ import com.saplayer.app.domain.model.LyricsKind
 import com.saplayer.app.domain.model.LyricsLine
 import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.LyricsSource
+import com.saplayer.app.domain.model.OnlineLyricsOutcome
 import com.saplayer.app.player.LyricsUiState
 import com.saplayer.app.player.PlayerUiState
 import com.saplayer.app.player.QueueItem
@@ -78,6 +81,7 @@ fun LyricsRoute(
     onSetFontPercent: (Int) -> Unit,
     onSetOffsetMs: (Int) -> Unit,
     onClearImportFailure: () -> Unit,
+    onSearchOnline: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
@@ -104,6 +108,7 @@ fun LyricsRoute(
         onRemoveManualLyrics = onRemoveManualLyrics,
         onSetFontPercent = onSetFontPercent,
         onSetOffsetMs = onSetOffsetMs,
+        onSearchOnline = onSearchOnline,
         modifier = modifier,
     )
 }
@@ -119,6 +124,7 @@ fun LyricsScreen(
     onRemoveManualLyrics: () -> Unit,
     onSetFontPercent: (Int) -> Unit,
     onSetOffsetMs: (Int) -> Unit,
+    onSearchOnline: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val content = lyricsState.content
@@ -232,7 +238,11 @@ fun LyricsScreen(
 
                     content == null || content.parsed.isEmpty -> {
                         LyricsEmptyState(
+                            onlineEnabled = lyricsState.settings.onlineEnabled,
+                            isSearchingOnline = lyricsState.isSearchingOnline,
+                            onlineOutcome = lyricsState.onlineOutcome,
                             onPickLyricsFile = onPickLyricsFile,
+                            onSearchOnline = onSearchOnline,
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }
@@ -363,9 +373,14 @@ private fun LyricsControls(
 
 @Composable
 private fun LyricsEmptyState(
+    onlineEnabled: Boolean,
+    isSearchingOnline: Boolean,
+    onlineOutcome: OnlineLyricsOutcome?,
     onPickLyricsFile: () -> Unit,
+    onSearchOnline: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onlineMessage = lyricsOnlineMessage(onlineOutcome)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -386,7 +401,10 @@ private fun LyricsEmptyState(
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(Spacing.lg))
-        Button(onClick = onPickLyricsFile) {
+        Button(
+            onClick = onPickLyricsFile,
+            modifier = Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_import),
                 contentDescription = null,
@@ -398,7 +416,57 @@ private fun LyricsEmptyState(
                 style = MaterialTheme.typography.labelLarge,
             )
         }
+        if (onlineEnabled) {
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            OutlinedButton(
+                onClick = onSearchOnline,
+                enabled = !isSearchingOnline,
+                modifier = Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
+            ) {
+                if (isSearchingOnline) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(Sizes.iconSmall),
+                        strokeWidth = Sizes.progressStroke,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(Sizes.iconSmall),
+                    )
+                }
+                Spacer(modifier = Modifier.width(Spacing.sm))
+                Text(
+                    text = stringResource(
+                        if (isSearchingOnline) {
+                            R.string.lyrics_online_searching
+                        } else {
+                            R.string.lyrics_search_online
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+        if (onlineMessage != null) {
+            Spacer(modifier = Modifier.height(Spacing.md))
+            Text(
+                text = onlineMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
+}
+
+@Composable
+private fun lyricsOnlineMessage(outcome: OnlineLyricsOutcome?): String? = when (outcome) {
+    OnlineLyricsOutcome.NOT_FOUND -> stringResource(R.string.lyrics_online_not_found)
+    OnlineLyricsOutcome.NO_NETWORK -> stringResource(R.string.lyrics_online_no_network)
+    OnlineLyricsOutcome.ERROR -> stringResource(R.string.lyrics_online_error)
+    OnlineLyricsOutcome.MISSING_METADATA -> stringResource(R.string.lyrics_online_missing_metadata)
+    else -> null
 }
 
 @Composable
@@ -495,6 +563,7 @@ private fun lyricsSourceLabel(source: LyricsSource): String = when (source) {
     LyricsSource.EMBEDDED -> stringResource(R.string.lyrics_source_embedded)
     LyricsSource.SIDECAR -> stringResource(R.string.lyrics_source_sidecar)
     LyricsSource.MANUAL -> stringResource(R.string.lyrics_source_manual)
+    LyricsSource.ONLINE -> stringResource(R.string.lyrics_source_online)
 }
 
 @Preview(name = "Lyrics Light", showBackground = true)
@@ -530,6 +599,7 @@ private fun LyricsScreenPreview() {
             onRemoveManualLyrics = {},
             onSetFontPercent = {},
             onSetOffsetMs = {},
+            onSearchOnline = {},
         )
     }
 }

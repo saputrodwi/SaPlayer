@@ -3,6 +3,7 @@ package com.saplayer.app.player
 import androidx.compose.runtime.Immutable
 import com.saplayer.app.domain.model.LyricsContent
 import com.saplayer.app.domain.model.LyricsSettings
+import com.saplayer.app.domain.model.OnlineLyricsOutcome
 
 @Immutable
 data class QueueItem(
@@ -38,6 +39,8 @@ data class LyricsUiState(
     val settings: LyricsSettings = LyricsSettings(),
     val isLoading: Boolean = false,
     val importFailed: Boolean = false,
+    val isSearchingOnline: Boolean = false,
+    val onlineOutcome: OnlineLyricsOutcome? = null,
 )
 
 @Immutable
