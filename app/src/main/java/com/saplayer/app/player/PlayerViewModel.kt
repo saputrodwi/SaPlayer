@@ -33,10 +33,13 @@ import kotlinx.coroutines.withContext
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
+    private val sleepTimerController: SleepTimerController,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+
+    val sleepTimerState: StateFlow<SleepTimerState> = sleepTimerController.state
 
     private var controller: MediaController? = null
     private val controllerFuture: ListenableFuture<MediaController>
@@ -190,6 +193,22 @@ class PlayerViewModel @Inject constructor(
 
     fun clearFailure() {
         _uiState.update { it.copy(failure = null) }
+    }
+
+    fun startSleepTimer(minutes: Int) {
+        sleepTimerController.startCountdown(minutes)
+    }
+
+    fun stopAfterCurrentTrack() {
+        sleepTimerController.stopAfterCurrentTrack()
+    }
+
+    fun stopAfterSongs(count: Int) {
+        sleepTimerController.stopAfterSongs(count)
+    }
+
+    fun cancelSleepTimer() {
+        sleepTimerController.cancel()
     }
 
     override fun onCleared() {
