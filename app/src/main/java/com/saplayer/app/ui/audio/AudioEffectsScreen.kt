@@ -538,7 +538,6 @@ private fun CrossfadeControl(
 }
 
 @Composable
-@Composable
 private fun sliderColors() = SliderDefaults.colors(
     thumbColor = MaterialTheme.colorScheme.primary,
     activeTrackColor = MaterialTheme.colorScheme.primary,
