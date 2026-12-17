@@ -31,31 +31,34 @@ Project design record. Read before any UI work, update after design decisions. K
 
 - Radius scale: 4 / 8 / 12 / 16 / 24 dp (`Shape.kt`)
 - Spacing grid: 4 / 8 dp tokens (`Spacing.kt`)
-- Component sizes (`Dimens.kt` = `Sizes`): icon medium 24 dp, icon large 48 dp, brand mark small 40 dp, brand mark 96 dp, play icon 32 dp, play button 64 dp, progress stroke 2 dp, swatch/artwork-sliver 40 dp, artwork max 320 dp, artwork glyph 72 dp, mini player progress line 2 dp
+- Component sizes (`Dimens.kt` = `Sizes`): icon small 18 dp, icon medium 24 dp, icon large 48 dp, brand mark small 40 dp, brand mark 96 dp, play icon 32 dp, play button 64 dp, progress stroke 2 dp, swatch/artwork-sliver 40 dp, artwork max 320 dp, artwork glyph 72 dp, mini player progress line 2 dp
 - Screen padding: 16 to 24 dp; touch target: 48 dp (`Spacing.touchTarget`)
 
 ## Icons
 
 - Family and style: brand mark from the logo (gradient wave, multi-color, never tinted); UI icons from `material-icons-core` (filled: PlayArrow, Add, Delete, Refresh, Search, Close, Person, Settings; auto-mirrored ArrowBack, List), no extended icon pack
-- Custom transport/queue/library glyphs as 24 dp vector drawables (not available in core): `ic_pause`, `ic_skip_next`, `ic_skip_previous`, `ic_shuffle`, `ic_repeat`, `ic_repeat_one`, `ic_music_note`, `ic_album`, `ic_folder`
+- Custom transport/queue/library/audio glyphs as 24 dp vector drawables (not available in core): `ic_pause`, `ic_skip_next`, `ic_skip_previous`, `ic_shuffle`, `ic_repeat`, `ic_repeat_one`, `ic_music_note`, `ic_album`, `ic_folder`, `ic_equalizer`, `ic_sleep_timer`
 - Notification status icon: `ic_stat_saplayer` (white monochrome music note silhouette on transparent background)
 - Custom assets live in: `branding/saplayer-logo.svg` (source), `app/src/main/res/drawable/ic_brand_logo.xml` (in-app tile), adaptive launcher icons in `res/drawable/ic_launcher_*` and `res/mipmap-anydpi-v26/`
 
 ## Components
 
 - Shared: `SaPlayerTheme(themeMode, theme, gradientIntensity)` applies the persisted palette live (no restart), exposes `LocalGradientColors` and `LocalExtraColors`.
-- Root: `SaPlayerApp` collects `SettingsViewModel` at the root, wraps the app in `SaPlayerTheme`, and switches overlays in order Settings → Player → Library. Settings opens from the Library header or the Player top bar (≤ 2 taps from either screen).
-- Now Playing (M3): full-screen calm layout with `PlayerTopBar` (back, queue toggle, settings), large rounded square artwork tile (theme gradient placeholder + note glyph, max 320 dp) until real album art lands, centered title/artist, seek Slider with elapsed/total times, and a five-button transport row: shuffle toggle, previous, 64 dp gradient play/pause circle (hero gradient + `onHero` icon/spinner), next, and repeat cycling off → all → one. Queue opens in-screen from the top bar (Back closes it first) with the existing `QueueHeader`/`QueueItemRow`.
+- Root: `SaPlayerApp` collects `SettingsViewModel` at the root, wraps the app in `SaPlayerTheme`, and switches overlays in order Audio effects → Settings → Player → Library. Settings opens from the Library header or the Player top bar (≤ 2 taps from either screen); Audio effects opens from the Now Playing top bar.
+- Now Playing (M3/M4): full-screen calm layout with `PlayerTopBar` (back, audio effects, sleep timer, queue toggle, settings), large rounded square artwork tile (theme gradient placeholder + note glyph, max 320 dp) until real album art lands, centered title/artist, active sleep timer status chip (`AssistChip` in secondaryContainer, opens the timer sheet), seek Slider with elapsed/total times, and a five-button transport row: shuffle toggle, previous, 64 dp gradient play/pause circle (hero gradient + `onHero` icon/spinner), next, and repeat cycling off → all → one. Queue opens in-screen from the top bar (Back closes it first) with the existing `QueueHeader`/`QueueItemRow`.
+- Audio effects (M4): full-screen overlay (`AudioEffectsScreen`) with header, master switch, horizontal preset chips (Normal, Pop, Rock, Jazz, Classical, Bass Booster, Vocal, Custom), one Slider per device EQ band, Bass boost and Virtualizer strength Sliders (0–100%), an External equalizer section with a system-panel button only when resolvable plus a clipping hint, and a Playback section with gapless switch and crossfade Slider 0–12 s. Unsupported controls are replaced by an explanatory note; all sliders commit on drag end and persist immediately.
+- Sleep timer (M4): `ModalBottomSheet` from the Now Playing top bar or status chip with preset chips 5/10/15/30/45/60 min, custom minutes (1–720), stop after this song, stop after N songs (1–99), live active status, and turn-off action. All inputs use numeric keyboards and 48 dp touch targets.
 - Mini player: thin 2 dp top progress line (brand gradient on `surfaceVariant` track), 40 dp gradient note swatch, title/artist, play/pause; tap opens Now Playing. Sits above the library bottom bar when the queue is not empty.
 - Settings (M3): fixed header ("Appearance") + scrollable sections: live preview hero card (hero gradient, preview track text, small progress bar), Theme radio list with gradient swatches (Material You uses primary → tertiary), Appearance mode radio list with descriptions, Gradient intensity radio list with descriptions. Rows use `selectable(Role.RadioButton)` with 48 dp minimum height.
 - Library (M2): quiet header (title, song count/scanning, scan button, settings button), pill search field, four bottom tabs (Songs, Albums, Artists, Folders), list rows with title + secondary line + count/duration, indented folder tree, album/artist/folder detail lists. Tapping a song replaces the playback queue at that index.
 - Library states: first-run empty state with allow-access and add-folder actions, permission banner when SAF songs exist without MediaStore permission, no-results message for a search, snackbars for scan/folder failures.
 - Navigation: four bottom tabs — Songs, Albums, Artists, Folders (max 5); Genre and Playlist tabs deferred to M5.
-- Notification: Media3 `DefaultMediaNotificationProvider` through `PlaybackService`, channel id `playback`, notification actions in English and Indonesian.
+- Notification: `SaPlayerNotificationProvider` (subclass of Media3 `DefaultMediaNotificationProvider`) through `PlaybackService`, channel id `playback`, notification actions in English and Indonesian. Sleep timer status/remaining time is appended to the content text and refreshed via `onUpdateNotification(session, false)` whenever the displayed second changes.
 
 ## Persistence
 
 - Theme selection, appearance mode, and gradient intensity are stored with DataStore Preferences (`saplayer_settings` datastore, keys `theme`, `theme_mode`, `gradient_intensity`). `SettingsRepository` maps keys with safe fallbacks (`BRAND_WAVE`, `SYSTEM`, `SUBTLE`); IO errors fall back to empty preferences.
+- M4 audio settings share the same `saplayer_settings` datastore via `AudioSettingsRepository` with keys `audio_effects_enabled` (default off), `audio_eq_preset` (`normal`), `audio_eq_custom_levels` (CSV of band gains in mB), `audio_bass_boost` and `audio_virtualizer` (0–1000), `audio_gapless_enabled` (default on), and `audio_crossfade_seconds` (0–12, default 0). Unknown or corrupted values clamp/fall back safely.
 
 ## Decisions log
 
@@ -75,13 +78,19 @@ Project design record. Read before any UI work, update after design decisions. K
 - 16 Dec 2026: M3 Now Playing is redesigned around one artwork tile, centered track text, one slider, and one transport row; the queue moves into an in-screen toggle, and repeat/shuffle are wired to Media3. Text sits on `background` or `surfaceContainer` player gradient (checked ≥ 4.5:1); hero gradient is reserved for the play button and small preview card.
 - 16 Dec 2026: M3 mini player gains a 2 dp progress line and gradient note swatch without growing taller; Settings collects settings at the root so theme changes apply instantly across all screens.
 - 16 Dec 2026: M3 defers Dynamic Cover, album art, lyrics/favorite/sleep timer/EQ shortcuts, and queue drag-reorder to keep the Now Playing screen calm and within M3 scope.
+- 17 Dec 2026: M4 puts audio effects in a process singleton `AudioEffectsController`. It probes Equalizer/BassBoost/Virtualizer when the player's stable audio session attaches (`ExoPlayer.getAudioSessionId()` + `onAudioSessionIdChanged`), announces the session with `ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION` / `ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION`, and resolves `ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL` via manifest `<queries>`. When the master switch is off, SaPlayer releases its AudioEffect instances so the device or a third-party equalizer app can control the session without clipping.
+- 17 Dec 2026: M4 equalizer curves are pure Kotlin (`EqualizerCurves`) interpolated in log-frequency space from five anchors (60/230/910/3600/14000 Hz), clamped to the device's band range; custom levels are stored as clamped mB values and padded/truncated per band. Seven built-in presets cover Normal, Pop, Rock, Jazz, Classical, Bass Booster, and Vocal.
+- 17 Dec 2026: M4 crossfade is a fade-out over the last half and fade-in over the first half of the configured duration centered on the track boundary, because ExoPlayer has no native overlapping crossfade; tracks no longer than twice the fade are left at unity gain. With crossfade at 0 and gapless off, ExoPlayer pauses at each item end and resumes after a ~250 ms gap via `setPauseAtEndOfMediaItems(true)`; crossfade takes precedence when greater than 0.
+- 17 Dec 2026: M4 sleep timer lives in `PlaybackService` with a wall-clock countdown ticker (250 ms), a 10 s linear fade-out multiplied with crossfade gain, and auto-pause at zero; stop-after-current/after-N use `setPauseAtEndOfMediaItems(true)` and count end-of-item events. `SleepTimerController` shares state/commands in-process; UI state updates at 1 Hz while audio fade stays smooth. Remaining time appears in the Now Playing chip and notification.
 
 ## Known gaps
 
 - Runtime visuals, font rendering, live theme switching, DataStore persistence, SAF tree access, MediaStore scanning on real SD cards, and background playback/notification behavior are not verified locally (no local build; CI and device testing only).
 - App icon path rendering, custom vector glyphs, and adaptive icon masking not yet checked on a device.
 - Dynamic Cover and real album art (Coil or similar) are not implemented; the artwork tile is a theme-gradient placeholder. Material You in AMOLED mode uses the dynamic dark scheme rather than pure black.
-- Now Playing has no lyrics, favorite, sleep timer, or equalizer buttons yet (FR-4, FR-5 arrive in later milestones).
+- M4 device-dependent behavior is not verified locally: equalizer band count/range and effect support, audio effect audibility, external equalizer broadcasts/system panel resolution, notification refresh each second, and sleep timer fade/pause timing need real-device testing.
+- Crossfade does not overlap two streams; it only fades the outgoing tail and incoming head around the track boundary. Gapless off inserts a short ~250 ms gap instead of a true padded silence.
+- Now Playing has no lyrics or favorite buttons yet (FR-6, FR-4.13 arrive in later milestones).
 - Settings currently covers appearance only; include/exclude folders, minimum duration or format toggles are not implemented, and scan rules stay fixed in code. SD card mount/unmount broadcasts, A–Z fast scroll, sort/filter persistence, grid layouts, Paging, Genre and Playlist tabs arrive in later milestones.
-- Queue reordering, crossfade, gapless playback, and persisted last session (FR-4.5) remain for later milestones; shuffle and repeat modes are now available in the player but not persisted across process death.
-- Remaining a11y polish (focus order, TV/tablet layouts) is pending; M1–M3 keep 48 dp touch targets and icon content descriptions.
+- Queue reordering and persisted last session (FR-4.5) remain for later milestones; shuffle and repeat modes are available in the player but not persisted across process death. Sleep timer state is in-process only and resets if the playback service is destroyed.
+- Remaining a11y polish (focus order, TV/tablet layouts) is pending; M1–M4 keep 48 dp touch targets and icon content descriptions.
