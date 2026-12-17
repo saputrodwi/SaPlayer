@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,6 +47,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.saplayer.app.R
 import com.saplayer.app.data.scanner.AudioPermissions
 import com.saplayer.app.domain.LibraryOrganizer
+import com.saplayer.app.domain.PlaylistOrganizer
+import com.saplayer.app.domain.model.AutoPlaylist
+import com.saplayer.app.domain.model.Playlist
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.SongSource
 import com.saplayer.app.library.LibraryFailure
@@ -58,11 +62,13 @@ import com.saplayer.app.ui.player.MiniPlayerBar
 import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
+import kotlinx.coroutines.launch
 
 enum class LibraryTab {
     SONGS,
     ALBUMS,
     ARTISTS,
+    PLAYLISTS,
     FOLDERS,
 }
 
@@ -70,7 +76,14 @@ sealed interface LibraryDetail {
     data class Album(val key: String, val title: String) : LibraryDetail
     data class Artist(val key: String, val name: String) : LibraryDetail
     data class Folder(val path: String, val name: String) : LibraryDetail
+    data class Playlist(val id: Long) : LibraryDetail
+    data class Auto(val type: AutoPlaylist) : LibraryDetail
 }
+
+private data class ExportRequest(
+    val name: String,
+    val songs: List<Song>,
+)
 
 @Composable
 fun LibraryRoute(
@@ -109,6 +122,23 @@ fun LibraryRoute(
     ) { treeUri ->
         if (treeUri != null) {
             viewModel.addFolder(treeUri)
+        }
+    }
+    var exportRequest by remember { mutableStateOf<ExportRequest?>(null) }
+    val importPlaylistLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importPlaylist(uri)
+        }
+    }
+    val exportPlaylistLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(M3U_MIME_TYPE),
+    ) { uri ->
+        val request = exportRequest
+        exportRequest = null
+        if (uri != null && request != null) {
+            viewModel.exportPlaylist(uri, request.songs)
         }
     }
 
@@ -150,7 +180,21 @@ fun LibraryRoute(
         onTogglePlay = playerViewModel::togglePlayPause,
         onOpenPlayer = onOpenPlayer,
         onPlaySongs = playerViewModel::playSongs,
+        onPlayShuffled = playerViewModel::playSongsShuffled,
         onOpenSettings = onOpenSettings,
+        onToggleFavorite = viewModel::setFavorite,
+        onCreatePlaylist = viewModel::createPlaylist,
+        onRenamePlaylist = viewModel::renamePlaylist,
+        onDeletePlaylist = viewModel::deletePlaylist,
+        onAddSongToPlaylist = viewModel::addSongToPlaylist,
+        onAddSongsToPlaylist = viewModel::addSongsToPlaylist,
+        onRemoveSongFromPlaylist = viewModel::removeSongFromPlaylist,
+        onReorderPlaylist = viewModel::reorderPlaylist,
+        onRequestImportPlaylist = { importPlaylistLauncher.launch(arrayOf("*/*")) },
+        onRequestExportPlaylist = { playlist ->
+            exportRequest = ExportRequest(playlist.name, playlist.songs)
+            exportPlaylistLauncher.launch("${sanitizeFileName(playlist.name)}.m3u8")
+        },
         modifier = modifier,
     )
 }
@@ -172,21 +216,50 @@ fun LibraryScreen(
     onTogglePlay: () -> Unit,
     onOpenPlayer: () -> Unit,
     onPlaySongs: (List<Song>, Int) -> Unit,
+    onPlayShuffled: (List<Song>) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onToggleFavorite: (Song, Boolean) -> Unit = { _, _ -> },
+    onCreatePlaylist: (String, String?) -> Unit = { _, _ -> },
+    onRenamePlaylist: (Long, String) -> Unit = { _, _ -> },
+    onDeletePlaylist: (Long) -> Unit = {},
+    onAddSongToPlaylist: (Long, String) -> Unit = { _, _ -> },
+    onAddSongsToPlaylist: (Long, List<Song>) -> Unit = { _, _ -> },
+    onRemoveSongFromPlaylist: (Long, String) -> Unit = { _, _ -> },
+    onReorderPlaylist: (Long, List<String>) -> Unit = { _, _ -> },
+    onRequestImportPlaylist: () -> Unit = {},
+    onRequestExportPlaylist: (Playlist) -> Unit = {},
 ) {
     val unknownTitle = stringResource(R.string.unknown_title)
     val localFile = stringResource(R.string.local_file)
     val unknownAlbum = stringResource(R.string.unknown_album)
     val unknownArtist = stringResource(R.string.unknown_artist)
     val rootFolder = stringResource(R.string.root_folder)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var createForSong by remember { mutableStateOf<Song?>(null) }
+    var renameTarget by remember { mutableStateOf<Playlist?>(null) }
+    var deleteTarget by remember { mutableStateOf<Playlist?>(null) }
+    var addSongsTarget by remember { mutableStateOf<Playlist?>(null) }
+    var addToPlaylistSong by remember { mutableStateOf<Song?>(null) }
 
     val currentDetail = detail
-    val detailSongs = remember(state.songs, currentDetail) {
+    val manualPlaylist = (currentDetail as? LibraryDetail.Playlist)?.let { playlistDetail ->
+        state.playlists.firstOrNull { it.id == playlistDetail.id }
+    }
+    val playlistMissing = currentDetail is LibraryDetail.Playlist && manualPlaylist == null
+    LaunchedEffect(playlistMissing) {
+        if (playlistMissing) onDetailSelected(null)
+    }
+    val detailSongs = remember(state.songs, state.allSongs, manualPlaylist, currentDetail) {
         when (currentDetail) {
             is LibraryDetail.Album -> LibraryOrganizer.songsInAlbum(state.songs, currentDetail.key)
             is LibraryDetail.Artist -> LibraryOrganizer.songsInArtist(state.songs, currentDetail.key)
             is LibraryDetail.Folder -> LibraryOrganizer.songsInFolder(state.songs, currentDetail.path)
+            is LibraryDetail.Playlist -> manualPlaylist?.songs.orEmpty()
+            is LibraryDetail.Auto -> PlaylistOrganizer.songsFor(currentDetail.type, state.allSongs)
             null -> emptyList()
         }
     }
@@ -231,6 +304,10 @@ fun LibraryScreen(
                     is LibraryDetail.Album -> currentDetail.title.ifBlank { unknownAlbum }
                     is LibraryDetail.Artist -> currentDetail.name.ifBlank { unknownArtist }
                     is LibraryDetail.Folder -> currentDetail.name.ifBlank { rootFolder }
+                    is LibraryDetail.Playlist -> manualPlaylist?.name
+                        ?: stringResource(R.string.tab_playlists)
+
+                    is LibraryDetail.Auto -> stringResource(currentDetail.type.titleRes())
                 }
                 val countText = pluralStringResource(
                     R.plurals.song_count,
@@ -241,14 +318,42 @@ fun LibraryScreen(
                     title = title,
                     subtitle = countText,
                     onBack = { onDetailSelected(null) },
+                    trailing = {
+                        if (manualPlaylist != null) {
+                            val addSongsLabel = stringResource(R.string.playlist_add_songs)
+                            val exportLabel = stringResource(R.string.playlist_export)
+                            val renameLabel = stringResource(R.string.playlist_rename)
+                            val deleteLabel = stringResource(R.string.playlist_delete)
+                            SongOverflowMenu(
+                                actions = listOf(
+                                    addSongsLabel to { addSongsTarget = manualPlaylist },
+                                    exportLabel to { onRequestExportPlaylist(manualPlaylist) },
+                                    renameLabel to { renameTarget = manualPlaylist },
+                                    deleteLabel to { deleteTarget = manualPlaylist },
+                                ),
+                            )
+                        }
+                    },
                 )
                 if (detailSongs.isEmpty()) {
-                    EmptyLibraryMessage(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                    )
+                    if (manualPlaylist != null) {
+                        PlaylistDetailEmptyState(
+                            message = stringResource(R.string.playlist_screen_empty),
+                            actionLabel = stringResource(R.string.playlist_add_songs),
+                            onAction = { addSongsTarget = manualPlaylist },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                        )
+                    } else {
+                        EmptyLibraryMessage(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                        )
+                    }
                 } else {
+                    val addToPlaylistLabel = stringResource(R.string.playlist_add_to)
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -258,14 +363,94 @@ fun LibraryScreen(
                             vertical = Spacing.xs,
                         ),
                     ) {
+                        item(key = "detail_actions") {
+                            PlaylistDetailActions(
+                                onPlayAll = { onPlaySongs(detailSongs, 0) },
+                                onShuffle = { onPlayShuffled(detailSongs) },
+                            )
+                        }
                         itemsIndexed(
                             items = detailSongs,
                             key = { _, song -> song.uri },
                         ) { index, song ->
-                            SongRow(
-                                song = song,
-                                onClick = { onPlaySongs(detailSongs, index) },
-                            )
+                            val playlist = manualPlaylist
+                            if (playlist != null) {
+                                val moveUpLabel = stringResource(R.string.playlist_move_up)
+                                val moveDownLabel = stringResource(R.string.playlist_move_down)
+                                val removeLabel = stringResource(R.string.playlist_remove_song)
+                                SongRow(
+                                    song = song,
+                                    onClick = { onPlaySongs(detailSongs, index) },
+                                    onToggleFavorite = {
+                                        onToggleFavorite(song, !song.isFavorite)
+                                    },
+                                    showDuration = false,
+                                    trailing = {
+                                        SongOverflowMenu(
+                                            actions = buildList {
+                                                if (index > 0) {
+                                                    add(
+                                                        moveUpLabel to {
+                                                            onReorderPlaylist(
+                                                                playlist.id,
+                                                                PlaylistOrganizer.moveItem(
+                                                                    detailSongs.map { it.uri },
+                                                                    index,
+                                                                    index - 1,
+                                                                ),
+                                                            )
+                                                        },
+                                                    )
+                                                }
+                                                if (index < detailSongs.lastIndex) {
+                                                    add(
+                                                        moveDownLabel to {
+                                                            onReorderPlaylist(
+                                                                playlist.id,
+                                                                PlaylistOrganizer.moveItem(
+                                                                    detailSongs.map { it.uri },
+                                                                    index,
+                                                                    index + 1,
+                                                                ),
+                                                            )
+                                                        },
+                                                    )
+                                                }
+                                                add(
+                                                    removeLabel to {
+                                                        onRemoveSongFromPlaylist(
+                                                            playlist.id,
+                                                            song.uri,
+                                                        )
+                                                    },
+                                                )
+                                                add(
+                                                    addToPlaylistLabel to {
+                                                        addToPlaylistSong = song
+                                                    },
+                                                )
+                                            },
+                                        )
+                                    },
+                                )
+                            } else {
+                                SongRow(
+                                    song = song,
+                                    onClick = { onPlaySongs(detailSongs, index) },
+                                    onToggleFavorite = {
+                                        onToggleFavorite(song, !song.isFavorite)
+                                    },
+                                    trailing = {
+                                        SongOverflowMenu(
+                                            actions = listOf(
+                                                addToPlaylistLabel to {
+                                                    addToPlaylistSong = song
+                                                },
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -299,6 +484,8 @@ fun LibraryScreen(
                         onScan = onScan,
                         onAddFolder = onAddFolder,
                         onPlaySongs = onPlaySongs,
+                        onToggleFavorite = onToggleFavorite,
+                        onAddToPlaylist = { addToPlaylistSong = it },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -320,6 +507,16 @@ fun LibraryScreen(
                             .weight(1f),
                     )
 
+                    LibraryTab.PLAYLISTS -> PlaylistsTab(
+                        state = state,
+                        onOpenDetail = onDetailSelected,
+                        onNewPlaylist = { showCreateDialog = true },
+                        onImportM3u = onRequestImportPlaylist,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    )
+
                     LibraryTab.FOLDERS -> FoldersTab(
                         state = state,
                         onDetailSelected = onDetailSelected,
@@ -331,6 +528,86 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+
+    if (showCreateDialog) {
+        PlaylistNameDialog(
+            title = stringResource(R.string.playlist_new),
+            initialName = "",
+            confirmLabel = stringResource(R.string.playlist_create_action),
+            onConfirm = { name ->
+                showCreateDialog = false
+                onCreatePlaylist(name, null)
+            },
+            onDismiss = { showCreateDialog = false },
+        )
+    }
+    createForSong?.let { song ->
+        PlaylistNameDialog(
+            title = stringResource(R.string.playlist_new),
+            initialName = "",
+            confirmLabel = stringResource(R.string.playlist_create_action),
+            onConfirm = { name ->
+                createForSong = null
+                onCreatePlaylist(name, song.uri)
+            },
+            onDismiss = { createForSong = null },
+        )
+    }
+    renameTarget?.let { playlist ->
+        PlaylistNameDialog(
+            title = stringResource(R.string.playlist_rename),
+            initialName = playlist.name,
+            confirmLabel = stringResource(R.string.playlist_save_action),
+            onConfirm = { name ->
+                renameTarget = null
+                onRenamePlaylist(playlist.id, name)
+            },
+            onDismiss = { renameTarget = null },
+        )
+    }
+    deleteTarget?.let { playlist ->
+        DeletePlaylistDialog(
+            playlist = playlist,
+            onConfirm = {
+                deleteTarget = null
+                onDeletePlaylist(playlist.id)
+                if ((currentDetail as? LibraryDetail.Playlist)?.id == playlist.id) {
+                    onDetailSelected(null)
+                }
+            },
+            onDismiss = { deleteTarget = null },
+        )
+    }
+    addSongsTarget?.let { playlist ->
+        val existingUris = playlist.songs.map { it.uri }.toSet()
+        AddSongsToPlaylistDialog(
+            songs = state.allSongs.filter { it.uri !in existingUris },
+            onAdd = { songs ->
+                addSongsTarget = null
+                onAddSongsToPlaylist(playlist.id, songs)
+            },
+            onDismiss = { addSongsTarget = null },
+        )
+    }
+    addToPlaylistSong?.let { song ->
+        AddToPlaylistDialog(
+            playlists = state.playlists,
+            onSelect = { playlist ->
+                addToPlaylistSong = null
+                onAddSongToPlaylist(playlist.id, song.uri)
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.playlist_added_to, playlist.name),
+                    )
+                }
+            },
+            onNewPlaylist = {
+                addToPlaylistSong = null
+                createForSong = song
+            },
+            onDismiss = { addToPlaylistSong = null },
+        )
     }
 }
 
@@ -355,6 +632,12 @@ private fun LibraryTabIcon(tab: LibraryTab) {
             modifier = Modifier.size(Sizes.iconMedium),
         )
 
+        LibraryTab.PLAYLISTS -> Icon(
+            painter = painterResource(R.drawable.ic_playlist),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.iconMedium),
+        )
+
         LibraryTab.FOLDERS -> Icon(
             painter = painterResource(R.drawable.ic_folder),
             contentDescription = null,
@@ -371,10 +654,13 @@ private fun SongsTab(
     onScan: () -> Unit,
     onAddFolder: () -> Unit,
     onPlaySongs: (List<Song>, Int) -> Unit,
+    onToggleFavorite: (Song, Boolean) -> Unit,
+    onAddToPlaylist: (Song) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when {
         state.songs.isNotEmpty() -> {
+            val addToPlaylistLabel = stringResource(R.string.playlist_add_to)
             LazyColumn(
                 modifier = modifier,
                 contentPadding = PaddingValues(
@@ -389,6 +675,14 @@ private fun SongsTab(
                     SongRow(
                         song = song,
                         onClick = { onPlaySongs(state.songs, index) },
+                        onToggleFavorite = { onToggleFavorite(song, !song.isFavorite) },
+                        trailing = {
+                            SongOverflowMenu(
+                                actions = listOf(
+                                    addToPlaylistLabel to { onAddToPlaylist(song) },
+                                ),
+                            )
+                        },
                     )
                 }
             }
@@ -553,14 +847,32 @@ private fun LibraryTab.labelRes(): Int = when (this) {
     LibraryTab.SONGS -> R.string.tab_songs
     LibraryTab.ALBUMS -> R.string.tab_albums
     LibraryTab.ARTISTS -> R.string.tab_artists
+    LibraryTab.PLAYLISTS -> R.string.tab_playlists
     LibraryTab.FOLDERS -> R.string.tab_folders
+}
+
+@StringRes
+private fun AutoPlaylist.titleRes(): Int = when (this) {
+    AutoPlaylist.FAVORITES -> R.string.auto_favorites
+    AutoPlaylist.RECENTLY_ADDED -> R.string.auto_recently_added
+    AutoPlaylist.MOST_PLAYED -> R.string.auto_most_played
+    AutoPlaylist.RECENTLY_PLAYED -> R.string.auto_recently_played
 }
 
 @StringRes
 private fun LibraryFailure.messageRes(): Int = when (this) {
     LibraryFailure.SCAN_FAILED -> R.string.library_scan_failed
     LibraryFailure.FOLDER_ACCESS -> R.string.library_folder_failed
+    LibraryFailure.PLAYLIST_IMPORT_FAILED -> R.string.playlist_import_failed
+    LibraryFailure.PLAYLIST_EXPORT_FAILED -> R.string.playlist_export_failed
 }
+
+private fun sanitizeFileName(name: String): String =
+    name.trim()
+        .replace(Regex("[^A-Za-z0-9 _-]"), "_")
+        .ifBlank { "playlist" }
+
+private const val M3U_MIME_TYPE = "audio/x-mpegurl"
 
 @Preview(name = "Library Light", showBackground = true)
 @Preview(name = "Library Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
@@ -603,9 +915,17 @@ private fun LibraryScreenPreview() {
         LibraryScreen(
             state = LibraryUiState(
                 songs = songs,
+                allSongs = songs,
                 albums = LibraryOrganizer.groupAlbums(songs),
                 artists = LibraryOrganizer.groupArtists(songs),
                 folders = LibraryOrganizer.buildFolderTree(songs),
+                favoriteSongs = emptyList(),
+                recentlyAddedSongs = PlaylistOrganizer.songsFor(
+                    AutoPlaylist.RECENTLY_ADDED,
+                    songs,
+                ),
+                mostPlayedSongs = emptyList(),
+                recentlyPlayedSongs = emptyList(),
                 totalSongCount = songs.size,
             ),
             playerState = PlayerUiState(

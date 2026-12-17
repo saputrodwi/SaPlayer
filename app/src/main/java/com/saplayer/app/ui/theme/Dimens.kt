@@ -16,4 +16,5 @@ object Sizes {
     val artworkMax = 320.dp
     val artworkGlyph = 72.dp
     val miniProgressHeight = 2.dp
+    val dialogListMaxHeight = 320.dp
 }

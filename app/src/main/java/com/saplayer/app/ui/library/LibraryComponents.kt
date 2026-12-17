@@ -2,6 +2,7 @@ package com.saplayer.app.ui.library
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,19 +18,28 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -327,6 +337,9 @@ fun SongRow(
     song: Song,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onToggleFavorite: (() -> Unit)? = null,
+    showDuration: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val unknownArtist = stringResource(R.string.unknown_artist)
     val secondary = song.artist?.takeIf { it.isNotBlank() }
@@ -337,7 +350,7 @@ fun SongRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .defaultMinSize(minHeight = Spacing.touchTarget)
-            .padding(vertical = Spacing.md),
+            .padding(vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -356,12 +369,78 @@ fun SongRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(modifier = Modifier.width(Spacing.md))
-        Text(
-            text = formatDuration(song.durationMs),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (showDuration) {
+            Spacer(modifier = Modifier.width(Spacing.md))
+            Text(
+                text = formatDuration(song.durationMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (onToggleFavorite != null) {
+            IconToggleButton(
+                checked = song.isFavorite,
+                onCheckedChange = { onToggleFavorite() },
+                modifier = Modifier.size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    imageVector = if (song.isFavorite) {
+                        Icons.Filled.Favorite
+                    } else {
+                        Icons.Filled.FavoriteBorder
+                    },
+                    contentDescription = stringResource(
+                        if (song.isFavorite) {
+                            R.string.action_unfavorite
+                        } else {
+                            R.string.action_favorite
+                        },
+                    ),
+                    modifier = Modifier.size(Sizes.iconMedium),
+                    tint = if (song.isFavorite) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+        trailing?.invoke()
+    }
+}
+
+@Composable
+fun SongOverflowMenu(
+    actions: List<Pair<String, () -> Unit>>,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.size(Spacing.touchTarget),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert),
+                contentDescription = stringResource(R.string.action_more_options),
+                modifier = Modifier.size(Sizes.iconMedium),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            actions.forEach { (label, action) ->
+                DropdownMenuItem(
+                    text = { Text(text = label) },
+                    onClick = {
+                        expanded = false
+                        action()
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -495,6 +574,7 @@ fun DetailHeader(
     subtitle: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -533,6 +613,7 @@ fun DetailHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        trailing?.invoke()
     }
 }
 
