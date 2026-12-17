@@ -6,7 +6,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import com.saplayer.app.data.library.LibraryDatabase
+import com.saplayer.app.data.library.MIGRATION_1_2
+import com.saplayer.app.data.library.PlaylistDao
 import com.saplayer.app.data.library.SongDao
+import com.saplayer.app.data.lyrics.LyricsOverrideDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,10 +28,19 @@ object DataModule {
     @Provides
     @Singleton
     fun provideLibraryDatabase(@ApplicationContext context: Context): LibraryDatabase =
-        Room.databaseBuilder(context, LibraryDatabase::class.java, DATABASE_NAME).build()
+        Room.databaseBuilder(context, LibraryDatabase::class.java, DATABASE_NAME)
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideSongDao(database: LibraryDatabase): SongDao = database.songDao()
+
+    @Provides
+    fun providePlaylistDao(database: LibraryDatabase): PlaylistDao = database.playlistDao()
+
+    @Provides
+    fun provideLyricsOverrideDao(database: LibraryDatabase): LyricsOverrideDao =
+        database.lyricsOverrideDao()
 
     @Provides
     @Singleton

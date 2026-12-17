@@ -35,6 +35,18 @@ class LibraryRepository @Inject constructor(
 
     private val scanMutex = Mutex()
 
+    suspend fun getSong(uri: String): Song? = dao.getByUri(uri)?.toDomain()
+
+    suspend fun getAvailableSongs(): List<Song> = dao.getAvailableSongs().map { it.toDomain() }
+
+    suspend fun setFavorite(uri: String, isFavorite: Boolean) {
+        dao.setFavorite(uri, isFavorite)
+    }
+
+    suspend fun recordPlayed(uri: String, playedAtMs: Long = System.currentTimeMillis()) {
+        dao.recordPlayed(uri, playedAtMs)
+    }
+
     suspend fun persistTreeUri(treeUri: Uri): Boolean = safScanner.persistTreePermission(treeUri)
 
     suspend fun scanAll(): LibraryScanSummary = scanMutex.withLock {
@@ -149,6 +161,7 @@ class LibraryRepository @Inject constructor(
                     lastPlayedAtMs = old?.lastPlayedAtMs,
                     isAvailable = true,
                     scannedAtMs = now,
+                    isFavorite = old?.isFavorite ?: false,
                 ),
             )
         }

@@ -1,0 +1,33 @@
+package com.saplayer.app.data.library
+
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE songs ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS playlists (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "name TEXT NOT NULL, " +
+                "createdAtMs INTEGER NOT NULL, " +
+                "updatedAtMs INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS playlist_songs (" +
+                "playlistId INTEGER NOT NULL, " +
+                "songUri TEXT NOT NULL, " +
+                "position INTEGER NOT NULL, " +
+                "addedAtMs INTEGER NOT NULL, " +
+                "PRIMARY KEY(playlistId, songUri))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS lyrics_overrides (" +
+                "songUri TEXT NOT NULL, " +
+                "content TEXT NOT NULL, " +
+                "fileName TEXT, " +
+                "importedAtMs INTEGER NOT NULL, " +
+                "PRIMARY KEY(songUri))",
+        )
+    }
+}

@@ -23,8 +23,13 @@ object LibraryDiff {
 
         for (song in scanned) {
             if (!seenUris.add(song.uri)) continue
-            val normalized = song.copy(isAvailable = true)
             val old = existingByUri[song.uri]
+            val normalized = song.copy(
+                isAvailable = true,
+                playCount = old?.playCount ?: song.playCount,
+                lastPlayedAtMs = old?.lastPlayedAtMs ?: song.lastPlayedAtMs,
+                isFavorite = old?.isFavorite ?: song.isFavorite,
+            )
             when {
                 old == null -> {
                     toUpsert.add(normalized)

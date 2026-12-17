@@ -1,5 +1,6 @@
 package com.saplayer.app.data.library
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -22,4 +23,5 @@ data class SongEntity(
     val lastPlayedAtMs: Long?,
     val isAvailable: Boolean,
     val scannedAtMs: Long,
+    @ColumnInfo(defaultValue = "0") val isFavorite: Boolean = false,
 )
