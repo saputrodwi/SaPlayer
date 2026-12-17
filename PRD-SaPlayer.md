@@ -24,7 +24,7 @@ SaPlayer adalah aplikasi pemutar musik offline untuk Android yang fokus pada tig
 
 ### 1.3 Target Pengguna
 - Pengguna Android yang menyimpan koleksi musik lokal (MP3, FLAC, dll.), termasuk di kartu memori.
-- Pengguna yang ingin pemutar yang ringan, bergaya, dan kaya fitur tanpa internet.
+- Pengguna yang ingin pemutar yang ringan, bergaya, dan mengutamakan pemutaran lokal tanpa wajib internet.
 
 ---
 
@@ -295,8 +295,8 @@ Nilai warna di atas adalah titik awal; dapat disesuaikan saat implementasi agar 
 | Stabilitas | Tingkat bebas crash ≥ 99,5% |
 | Aksesibilitas | Label konten TalkBack, target sentuh ≥ 48 dp, dukungan ukuran font besar |
 | Lokalisasi | Bahasa Indonesia dan Inggris sejak awal (resource string) |
-| Privasi | Tanpa pelacakan, tanpa iklan, data hanya di perangkat |
-| Keamanan | Izin seminimal mungkin, tanpa akses jaringan (tidak ada `INTERNET` pada v1.0) |
+| Privasi | Tanpa pelacakan, tanpa iklan; data lokal tetap di perangkat. Lirik online opsional (default mati) hanya mengirim judul, artis, album, dan durasi ke LRCLIB. |
+| Keamanan | Izin seminimal mungkin; akses jaringan hanya untuk lirik online opsional mulai M5b (`INTERNET` + `ACCESS_NETWORK_STATE`, default mati) |
 | Ukuran APK | Sasaran ≤ 25 MB (dengan R8/shrink) |
 
 ---
@@ -313,6 +313,10 @@ Nilai warna di atas adalah titik awal; dapat disesuaikan saat implementasi agar 
 | `MODIFY_AUDIO_SETTINGS` | Efek audio |
 | `BLUETOOTH_CONNECT` (API 31+) | Mendeteksi perangkat Bluetooth (opsional) |
 | `WRITE_SETTINGS` | Hanya bila fitur nada dering diaktifkan |
+| `INTERNET` | Lirik online opsional (khusus M5b; default mati) |
+| `ACCESS_NETWORK_STATE` | Deteksi koneksi dan opsi "hanya Wi-Fi" untuk lirik online (khusus M5b) |
+
+Catatan: izin `INTERNET` dan `ACCESS_NETWORK_STATE` tidak ditambahkan sebelum milestone M5b.
 
 ---
 
@@ -401,6 +405,7 @@ jobs:
 | **M3 — UI dan tema** | Layar pemutar, mini player, 8+ tema, mode gelap/AMOLED | Tampilan utama lengkap |
 | **M4 — Fitur audio** | Equalizer, bass boost, virtualizer, gapless, crossfade, sleep timer | Pengalaman audio lengkap |
 | **M5 — Lirik, playlist, favorit** | Lirik sinkron, playlist, playlist otomatis, M3U | Fitur personalisasi |
+| **M5b — Lirik online (opsional)** | Lirik online dari LRCLIB (default mati), opsi hanya Wi-Fi, cache Room termasuk hasil kosong, izin `INTERNET` + `ACCESS_NETWORK_STATE` | Lirik online opsional dapat dipakai offline setelah di-cache |
 | **M6 — Notifikasi kaya dan widget** | Notifikasi berekspansi dan beranimasi, widget 3 ukuran | Fitur khas SaPlayer |
 | **M7 — Tag editor dan pelengkap** | Tag editor, statistik, nada dering, berbagi, pintasan | Fitur P1 selesai |
 | **M8 — Penyelesaian** | Optimasi, aksesibilitas, lokalisasi, uji perangkat, rilis | Rilis v1.0 |
@@ -427,7 +432,7 @@ jobs:
 | Pembatasan baterai pabrikan (OEM) | Pemutaran dihentikan sistem | Panduan pengecualian optimasi baterai, layanan latar depan yang benar |
 | Format langka (APE/WV) tak didukung ExoPlayer | Lagu tidak terputar | Tandai tidak didukung; pertimbangkan ekstensi decoder pada P2 |
 | Siklus uji lambat (hanya via GitHub Actions) | Pengembangan melambat | Commit kecil, tes unit, log CI jelas, build variant debug |
-| Hak cipta sampul/lirik | Masalah hukum | Hanya baca dari file pengguna, tanpa unduhan dari internet |
+| Hak cipta sampul/lirik | Masalah hukum | Lirik lokal dari file pengguna diprioritaskan; lirik online opsional (default mati) hanya dari LRCLIB dan di-cache di Room; sampul tidak diunduh dari internet |
 
 ---
 
@@ -435,7 +440,7 @@ jobs:
 
 - Streaming online, podcast, atau radio internet
 - Akun, sinkronisasi cloud, dan fitur sosial
-- Pengunduhan lirik atau sampul dari internet
+- Pengunduhan sampul dari internet
 - Dukungan iOS/desktop
 - Chromecast / Wear OS
 
