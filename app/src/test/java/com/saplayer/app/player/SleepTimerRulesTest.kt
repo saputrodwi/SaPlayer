@@ -54,7 +54,7 @@ class SleepTimerRulesTest {
     fun countdownDisplayRoundsUpAndFormats() {
         assertEquals(300L, SleepTimerRules.displaySeconds(300_000L))
         assertEquals(300L, SleepTimerRules.displaySeconds(299_750L))
-        assertEquals(299L, SleepTimerRules.displaySeconds(299_001L))
+        assertEquals(300L, SleepTimerRules.displaySeconds(299_001L))
         assertEquals(0L, SleepTimerRules.displaySeconds(0L))
         assertEquals("5:00", SleepTimerRules.formatCountdown(300_000L))
         assertEquals("0:01", SleepTimerRules.formatCountdown(250L))
