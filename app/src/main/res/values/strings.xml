@@ -86,6 +86,62 @@
     <string name="gradient_full">Full</string>
     <string name="gradient_full_desc">Rich, vivid color blend</string>
 
+    <!-- Audio effects, crossfade, gapless (M4) -->
+    <string name="action_close">Close</string>
+    <string name="action_open_audio_effects">Audio effects</string>
+    <string name="action_sleep_timer">Sleep timer</string>
+    <string name="audio_title">Equalizer &amp; audio</string>
+    <string name="audio_effects_title">Audio effects</string>
+    <string name="audio_effects_desc">Apply equalizer, bass boost and virtualizer</string>
+    <string name="audio_effects_unsupported">Audio effects are not supported on this device.</string>
+    <string name="audio_section_equalizer">Equalizer</string>
+    <string name="audio_equalizer_unsupported">Equalizer is not supported on this device.</string>
+    <string name="audio_section_bass_boost">Bass boost</string>
+    <string name="audio_bass_boost_unsupported">Bass boost is not supported on this device.</string>
+    <string name="audio_section_virtualizer">Virtualizer</string>
+    <string name="audio_virtualizer_unsupported">Virtualizer is not supported on this device.</string>
+    <string name="audio_section_external">External equalizer</string>
+    <string name="audio_open_system_eq">Open system equalizer</string>
+    <string name="audio_external_hint">Use your device equalizer or another equalizer app. Turn off SaPlayer effects to avoid clipping.</string>
+    <string name="audio_section_playback">Playback</string>
+    <string name="audio_gapless_title">Gapless playback</string>
+    <string name="audio_gapless_desc">Play consecutive tracks without a gap</string>
+    <string name="audio_crossfade_title">Crossfade</string>
+    <string name="audio_crossfade_desc">Fade between tracks, 0–12 seconds</string>
+    <string name="audio_crossfade_off">Off</string>
+    <string name="audio_crossfade_seconds">%1$d s</string>
+    <string name="audio_percent">%1$d%%</string>
+    <string name="preset_normal">Normal</string>
+    <string name="preset_pop">Pop</string>
+    <string name="preset_rock">Rock</string>
+    <string name="preset_jazz">Jazz</string>
+    <string name="preset_classical">Classical</string>
+    <string name="preset_bass_booster">Bass Booster</string>
+    <string name="preset_vocal">Vocal</string>
+    <string name="preset_custom">Custom</string>
+
+    <!-- Sleep timer (M4) -->
+    <string name="sleep_timer_title">Sleep timer</string>
+    <string name="sleep_timer_section_countdown">Timer</string>
+    <string name="sleep_timer_preset_minutes">%1$d min</string>
+    <string name="sleep_timer_custom_label">Minutes (1–720)</string>
+    <string name="sleep_timer_start">Start</string>
+    <string name="sleep_timer_section_after">Stop after</string>
+    <string name="sleep_timer_after_current">After this song</string>
+    <string name="sleep_timer_songs_field_label">Songs (1–99)</string>
+    <string name="sleep_timer_cancel">Turn off timer</string>
+    <string name="sleep_timer_status_countdown">Sleep %1$s</string>
+    <string name="sleep_timer_status_after_song">Sleep: after this song</string>
+    <string name="sleep_timer_status_songs">Sleep: %1$s</string>
+    <string name="sleep_timer_notification_countdown">Sleep timer: %1$s</string>
+    <string name="sleep_timer_notification_after_song">Sleep timer: after this song</string>
+    <string name="sleep_timer_notification_songs">Sleep timer: %1$s</string>
+
+    <plurals name="sleep_tracks_left">
+        <item quantity="one">%1$d track left</item>
+        <item quantity="other">%1$d tracks left</item>
+    </plurals>
+
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Play</string>
     <string name="media3_controls_pause_description">Pause</string>

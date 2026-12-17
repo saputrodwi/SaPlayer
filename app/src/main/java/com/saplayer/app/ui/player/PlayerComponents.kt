@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.saplayer.app.R
 import com.saplayer.app.player.RepeatMode
+import com.saplayer.app.player.SleepTimerState
 import com.saplayer.app.player.formatDuration
 import com.saplayer.app.ui.theme.LocalGradientColors
 import com.saplayer.app.ui.theme.Sizes
@@ -64,6 +65,9 @@ fun PlayerTopBar(
     onBack: (() -> Unit)?,
     onToggleQueue: () -> Unit,
     onOpenSettings: (() -> Unit)?,
+    onOpenAudioEffects: (() -> Unit)? = null,
+    onOpenSleepTimer: (() -> Unit)? = null,
+    sleepTimerActive: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -85,6 +89,36 @@ fun PlayerTopBar(
             }
         }
         Spacer(modifier = Modifier.weight(1f))
+        if (onOpenAudioEffects != null) {
+            IconButton(
+                onClick = onOpenAudioEffects,
+                modifier = Modifier.size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_equalizer),
+                    contentDescription = stringResource(R.string.action_open_audio_effects),
+                    modifier = Modifier.size(Sizes.iconMedium),
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
+        if (onOpenSleepTimer != null) {
+            IconButton(
+                onClick = onOpenSleepTimer,
+                modifier = Modifier.size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_sleep_timer),
+                    contentDescription = stringResource(R.string.action_sleep_timer),
+                    modifier = Modifier.size(Sizes.iconMedium),
+                    tint = if (sleepTimerActive) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onBackground
+                    },
+                )
+            }
+        }
         IconButton(
             onClick = onToggleQueue,
             modifier = Modifier.size(Spacing.touchTarget),
@@ -135,6 +169,8 @@ fun NowPlayingBody(
     onSeek: (Float) -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
+    sleepTimerState: SleepTimerState = SleepTimerState(),
+    onOpenSleepTimer: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
@@ -171,6 +207,13 @@ fun NowPlayingBody(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (sleepTimerState.isActive) {
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            SleepTimerStatusChip(
+                state = sleepTimerState,
+                onClick = onOpenSleepTimer ?: {},
+            )
+        }
         Spacer(modifier = Modifier.height(Spacing.lg))
         Slider(
             value = shownFraction,

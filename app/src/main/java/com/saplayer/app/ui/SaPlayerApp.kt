@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.saplayer.app.library.LibraryViewModel
 import com.saplayer.app.player.PlayerViewModel
+import com.saplayer.app.ui.audio.AudioEffectsRoute
 import com.saplayer.app.ui.library.LibraryRoute
 import com.saplayer.app.ui.player.PlayerRoute
 import com.saplayer.app.ui.settings.SettingsRoute
@@ -21,7 +22,7 @@ import com.saplayer.app.ui.theme.SaPlayerTheme
 
 /**
  * Root of the SaPlayer UI. Applies the persisted theme live and switches between the
- * library, the full Now Playing screen, and the appearance settings overlay.
+ * library, the full Now Playing screen, the audio effects overlay, and the appearance settings.
  */
 @Composable
 fun SaPlayerApp(settingsViewModel: SettingsViewModel = viewModel()) {
@@ -48,7 +49,12 @@ private fun SaPlayerRoot(
 ) {
     var showPlayer by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showAudioEffects by rememberSaveable { mutableStateOf(false) }
     when {
+        showAudioEffects -> AudioEffectsRoute(
+            onBack = { showAudioEffects = false },
+        )
+
         showSettings -> SettingsRoute(
             viewModel = settingsViewModel,
             onBack = { showSettings = false },
@@ -58,6 +64,7 @@ private fun SaPlayerRoot(
             viewModel = playerViewModel,
             onBack = { showPlayer = false },
             onOpenSettings = { showSettings = true },
+            onOpenAudioEffects = { showAudioEffects = true },
         )
 
         else -> LibraryRoute(

@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 object Sizes {
     val brandMarkSmall = 40.dp
     val brandMark = 96.dp
+    val iconSmall = 18.dp
     val iconMedium = 24.dp
     val iconLarge = 48.dp
     val playIcon = 32.dp

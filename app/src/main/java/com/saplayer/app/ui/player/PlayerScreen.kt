@@ -63,6 +63,7 @@ import com.saplayer.app.player.PlayerUiState
 import com.saplayer.app.player.PlayerViewModel
 import com.saplayer.app.player.QueueItem
 import com.saplayer.app.player.RepeatMode
+import com.saplayer.app.player.SleepTimerState
 import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
@@ -75,11 +76,13 @@ fun PlayerRoute(
     viewModel: PlayerViewModel = viewModel(),
     onBack: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
+    onOpenAudioEffects: (() -> Unit)? = null,
 ) {
     if (onBack != null) {
         BackHandler(onBack = onBack)
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sleepTimerState by viewModel.sleepTimerState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -130,6 +133,12 @@ fun PlayerRoute(
         onToggleShuffle = viewModel::toggleShuffle,
         onCycleRepeat = viewModel::cycleRepeatMode,
         onOpenSettings = onOpenSettings,
+        onOpenAudioEffects = onOpenAudioEffects,
+        sleepTimerState = sleepTimerState,
+        onStartSleepTimer = viewModel::startSleepTimer,
+        onStopAfterCurrentTrack = viewModel::stopAfterCurrentTrack,
+        onStopAfterSongs = viewModel::stopAfterSongs,
+        onCancelSleepTimer = viewModel::cancelSleepTimer,
         modifier = modifier,
     )
 }
@@ -149,6 +158,12 @@ fun PlayerScreen(
     onToggleShuffle: () -> Unit = {},
     onCycleRepeat: () -> Unit = {},
     onOpenSettings: (() -> Unit)? = null,
+    onOpenAudioEffects: (() -> Unit)? = null,
+    sleepTimerState: SleepTimerState = SleepTimerState(),
+    onStartSleepTimer: (Int) -> Unit = {},
+    onStopAfterCurrentTrack: () -> Unit = {},
+    onStopAfterSongs: (Int) -> Unit = {},
+    onCancelSleepTimer: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -180,6 +195,12 @@ fun PlayerScreen(
                 onCycleRepeat = onCycleRepeat,
                 onBack = onBack,
                 onOpenSettings = onOpenSettings,
+                onOpenAudioEffects = onOpenAudioEffects,
+                sleepTimerState = sleepTimerState,
+                onStartSleepTimer = onStartSleepTimer,
+                onStopAfterCurrentTrack = onStopAfterCurrentTrack,
+                onStopAfterSongs = onStopAfterSongs,
+                onCancelSleepTimer = onCancelSleepTimer,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -296,11 +317,18 @@ private fun PlayerContent(
     onCycleRepeat: () -> Unit,
     onBack: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
+    onOpenAudioEffects: (() -> Unit)? = null,
+    sleepTimerState: SleepTimerState = SleepTimerState(),
+    onStartSleepTimer: (Int) -> Unit = {},
+    onStopAfterCurrentTrack: () -> Unit = {},
+    onStopAfterSongs: (Int) -> Unit = {},
+    onCancelSleepTimer: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val currentItem = state.currentItem
     val unknownTitle = stringResource(R.string.unknown_title)
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    var showSleepTimerSheet by rememberSaveable { mutableStateOf(false) }
     if (showQueue) {
         BackHandler { showQueue = false }
     }
@@ -323,6 +351,9 @@ private fun PlayerContent(
                 onBack = onBack,
                 onToggleQueue = { showQueue = !showQueue },
                 onOpenSettings = onOpenSettings,
+                onOpenAudioEffects = onOpenAudioEffects,
+                onOpenSleepTimer = { showSleepTimerSheet = true },
+                sleepTimerActive = sleepTimerState.isActive,
             )
             if (showQueue) {
                 QueueContent(
@@ -353,12 +384,24 @@ private fun PlayerContent(
                     onSeek = onSeek,
                     onToggleShuffle = onToggleShuffle,
                     onCycleRepeat = onCycleRepeat,
+                    sleepTimerState = sleepTimerState,
+                    onOpenSleepTimer = { showSleepTimerSheet = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
                 )
             }
         }
+    }
+    if (showSleepTimerSheet) {
+        SleepTimerSheet(
+            state = sleepTimerState,
+            onDismiss = { showSleepTimerSheet = false },
+            onStartCountdown = onStartSleepTimer,
+            onStopAfterCurrentTrack = onStopAfterCurrentTrack,
+            onStopAfterSongs = onStopAfterSongs,
+            onCancel = onCancelSleepTimer,
+        )
     }
 }
 

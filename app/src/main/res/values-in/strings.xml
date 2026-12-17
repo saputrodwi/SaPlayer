@@ -85,6 +85,61 @@
     <string name="gradient_full">Penuh</string>
     <string name="gradient_full_desc">Perpaduan warna yang pekat</string>
 
+    <!-- Audio effects, crossfade, gapless (M4) -->
+    <string name="action_close">Tutup</string>
+    <string name="action_open_audio_effects">Efek suara</string>
+    <string name="action_sleep_timer">Timer tidur</string>
+    <string name="audio_title">Equalizer &amp; audio</string>
+    <string name="audio_effects_title">Efek suara</string>
+    <string name="audio_effects_desc">Terapkan equalizer, bass boost, dan virtualizer</string>
+    <string name="audio_effects_unsupported">Efek suara tidak didukung di perangkat ini.</string>
+    <string name="audio_section_equalizer">Equalizer</string>
+    <string name="audio_equalizer_unsupported">Equalizer tidak didukung di perangkat ini.</string>
+    <string name="audio_section_bass_boost">Bass boost</string>
+    <string name="audio_bass_boost_unsupported">Bass boost tidak didukung di perangkat ini.</string>
+    <string name="audio_section_virtualizer">Virtualizer</string>
+    <string name="audio_virtualizer_unsupported">Virtualizer tidak didukung di perangkat ini.</string>
+    <string name="audio_section_external">Equalizer eksternal</string>
+    <string name="audio_open_system_eq">Buka equalizer sistem</string>
+    <string name="audio_external_hint">Gunakan equalizer bawaan perangkat atau aplikasi equalizer lain. Matikan efek SaPlayer untuk menghindari clipping.</string>
+    <string name="audio_section_playback">Pemutaran</string>
+    <string name="audio_gapless_title">Pemutaran tanpa jeda</string>
+    <string name="audio_gapless_desc">Putar lagu berurutan tanpa jeda</string>
+    <string name="audio_crossfade_title">Crossfade</string>
+    <string name="audio_crossfade_desc">Transisi antar lagu, 0–12 detik</string>
+    <string name="audio_crossfade_off">Mati</string>
+    <string name="audio_crossfade_seconds">%1$d dtk</string>
+    <string name="audio_percent">%1$d%%</string>
+    <string name="preset_normal">Normal</string>
+    <string name="preset_pop">Pop</string>
+    <string name="preset_rock">Rock</string>
+    <string name="preset_jazz">Jazz</string>
+    <string name="preset_classical">Klasik</string>
+    <string name="preset_bass_booster">Bass Booster</string>
+    <string name="preset_vocal">Vokal</string>
+    <string name="preset_custom">Kustom</string>
+
+    <!-- Sleep timer (M4) -->
+    <string name="sleep_timer_title">Timer tidur</string>
+    <string name="sleep_timer_section_countdown">Hitung mundur</string>
+    <string name="sleep_timer_preset_minutes">%1$d mnt</string>
+    <string name="sleep_timer_custom_label">Menit (1–720)</string>
+    <string name="sleep_timer_start">Mulai</string>
+    <string name="sleep_timer_section_after">Berhenti setelah</string>
+    <string name="sleep_timer_after_current">Setelah lagu ini</string>
+    <string name="sleep_timer_songs_field_label">Lagu (1–99)</string>
+    <string name="sleep_timer_cancel">Matikan timer</string>
+    <string name="sleep_timer_status_countdown">Tidur %1$s</string>
+    <string name="sleep_timer_status_after_song">Tidur: setelah lagu ini</string>
+    <string name="sleep_timer_status_songs">Tidur: %1$s</string>
+    <string name="sleep_timer_notification_countdown">Timer tidur: %1$s</string>
+    <string name="sleep_timer_notification_after_song">Timer tidur: setelah lagu ini</string>
+    <string name="sleep_timer_notification_songs">Timer tidur: %1$s</string>
+
+    <plurals name="sleep_tracks_left">
+        <item quantity="other">%1$d lagu lagi</item>
+    </plurals>
+
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Putar</string>
     <string name="media3_controls_pause_description">Jeda</string>
