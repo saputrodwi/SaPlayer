@@ -15,6 +15,10 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.saplayer.app.data.library.LibraryRepository
+import com.saplayer.app.data.lyrics.LyricsRepository
+import com.saplayer.app.data.settings.LyricsSettingsRepository
+import com.saplayer.app.domain.LyricsRules
 import com.saplayer.app.domain.model.Song
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -34,16 +38,26 @@ import kotlinx.coroutines.withContext
 class PlayerViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val sleepTimerController: SleepTimerController,
+    private val libraryRepository: LibraryRepository,
+    private val lyricsRepository: LyricsRepository,
+    private val lyricsSettingsRepository: LyricsSettingsRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+
+    private val _lyricsState = MutableStateFlow(LyricsUiState())
+    val lyricsState: StateFlow<LyricsUiState> = _lyricsState.asStateFlow()
 
     val sleepTimerState: StateFlow<SleepTimerState> = sleepTimerController.state
 
     private var controller: MediaController? = null
     private val controllerFuture: ListenableFuture<MediaController>
     private val positionTicker: Job
+    private var favoriteUris: Set<String> = emptySet()
+    private var libraryUris: Set<String> = emptySet()
+    private var lyricsLoadJob: Job? = null
+    private var loadedLyricsUri: String? = null
 
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -83,6 +97,23 @@ class PlayerViewModel @Inject constructor(
                 delay(POSITION_TICK_MS)
             }
         }
+        viewModelScope.launch {
+            libraryRepository.songs.collect { songs ->
+                libraryUris = songs.map { it.uri }.toSet()
+                favoriteUris = songs.filter { it.isFavorite }.map { it.uri }.toSet()
+                _uiState.update { state ->
+                    val currentUri = state.currentItem?.mediaId
+                    state.copy(
+                        isCurrentFavorite = currentUri != null && currentUri in favoriteUris,
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            lyricsSettingsRepository.settings.collect { settings ->
+                _lyricsState.update { it.copy(settings = settings) }
+            }
+        }
     }
 
     fun addAudio(uri: Uri) {
@@ -102,6 +133,15 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun playSongs(songs: List<Song>, startIndex: Int) {
+        playQueue(songs, startIndex, enableShuffle = null)
+    }
+
+    fun playSongsShuffled(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        playQueue(songs, 0, enableShuffle = true)
+    }
+
+    private fun playQueue(songs: List<Song>, startIndex: Int, enableShuffle: Boolean?) {
         if (startIndex !in songs.indices) return
         viewModelScope.launch {
             val items = withContext(Dispatchers.Default) {
@@ -123,6 +163,9 @@ class PlayerViewModel @Inject constructor(
             if (activeController == null) {
                 _uiState.update { it.copy(failure = PlayerFailure.CONNECTION) }
                 return@launch
+            }
+            if (enableShuffle != null) {
+                activeController.shuffleModeEnabled = enableShuffle
             }
             activeController.setMediaItems(items, startIndex, 0L)
             activeController.prepare()
@@ -176,6 +219,83 @@ class PlayerViewModel @Inject constructor(
             activeController.seekTo(target.coerceIn(0L, duration))
             syncPosition(activeController)
         }
+    }
+
+    fun seekToPosition(positionMs: Long) {
+        val activeController = controller ?: return
+        val duration = activeController.duration
+        val target = if (duration > 0L) {
+            positionMs.coerceIn(0L, duration)
+        } else {
+            positionMs.coerceAtLeast(0L)
+        }
+        activeController.seekTo(target)
+        syncPosition(activeController)
+    }
+
+    fun toggleFavorite() {
+        val activeController = controller ?: return
+        val uri = activeController.currentMediaItem?.mediaId ?: return
+        if (uri !in libraryUris) return
+        val target = !_uiState.value.isCurrentFavorite
+        _uiState.update { it.copy(isCurrentFavorite = target) }
+        viewModelScope.launch {
+            libraryRepository.setFavorite(uri, target)
+        }
+    }
+
+    fun setLyricsFontPercent(percent: Int) {
+        val clamped = LyricsRules.clampFontPercent(percent)
+        _lyricsState.update { it.copy(settings = it.settings.copy(fontPercent = clamped)) }
+        viewModelScope.launch {
+            lyricsSettingsRepository.setFontPercent(clamped)
+        }
+    }
+
+    fun setLyricsOffsetMs(offsetMs: Int) {
+        val clamped = LyricsRules.clampOffsetMs(offsetMs)
+        _lyricsState.update { it.copy(settings = it.settings.copy(offsetMs = clamped)) }
+        viewModelScope.launch {
+            lyricsSettingsRepository.setOffsetMs(clamped)
+        }
+    }
+
+    fun importLyrics(uri: Uri) {
+        val songUri = _lyricsState.value.songUri ?: return
+        viewModelScope.launch {
+            val imported = lyricsRepository.importLyrics(songUri, uri)
+            if (imported != null) {
+                _lyricsState.update { state ->
+                    if (state.songUri == songUri) {
+                        state.copy(content = imported, importFailed = false)
+                    } else {
+                        state
+                    }
+                }
+            } else {
+                _lyricsState.update { state ->
+                    if (state.songUri == songUri) {
+                        state.copy(importFailed = true)
+                    } else {
+                        state
+                    }
+                }
+            }
+        }
+    }
+
+    fun removeManualLyrics() {
+        val songUri = _lyricsState.value.songUri ?: return
+        viewModelScope.launch {
+            lyricsRepository.clearManualLyrics(songUri)
+            if (_lyricsState.value.songUri == songUri) {
+                loadLyrics(songUri, force = true)
+            }
+        }
+    }
+
+    fun clearLyricsImportFailure() {
+        _lyricsState.update { it.copy(importFailed = false) }
     }
 
     fun toggleShuffle() {
@@ -237,6 +357,8 @@ class PlayerViewModel @Inject constructor(
             if (duration > 0L) current.coerceAtMost(duration) else current
         }
         val playState = player.playbackState
+        val currentUri = player.currentMediaItem?.mediaId
+        loadLyrics(currentUri)
         _uiState.update { state ->
             state.copy(
                 isConnected = true,
@@ -251,6 +373,7 @@ class PlayerViewModel @Inject constructor(
                 hasNext = player.hasNextMediaItem(),
                 shuffleEnabled = player.shuffleModeEnabled,
                 repeatMode = player.repeatMode.toRepeatMode(),
+                isCurrentFavorite = currentUri != null && currentUri in favoriteUris,
             )
         }
     }
@@ -265,6 +388,32 @@ class PlayerViewModel @Inject constructor(
         RepeatMode.OFF -> Player.REPEAT_MODE_OFF
         RepeatMode.ALL -> Player.REPEAT_MODE_ALL
         RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+    }
+
+    private fun loadLyrics(uri: String?, force: Boolean = false) {
+        if (!force && uri == loadedLyricsUri) return
+        loadedLyricsUri = uri
+        lyricsLoadJob?.cancel()
+        if (uri == null) {
+            _lyricsState.update {
+                it.copy(songUri = null, content = null, isLoading = false, importFailed = false)
+            }
+            return
+        }
+        lyricsLoadJob = viewModelScope.launch {
+            _lyricsState.update {
+                it.copy(songUri = uri, content = null, isLoading = true, importFailed = false)
+            }
+            val song = libraryRepository.getSong(uri)
+            val content = song?.let { lyricsRepository.loadForSong(it) }
+            _lyricsState.update { state ->
+                if (state.songUri == uri) {
+                    state.copy(content = content, isLoading = false)
+                } else {
+                    state
+                }
+            }
+        }
     }
 
     private fun syncPosition(player: Player) {

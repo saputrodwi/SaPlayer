@@ -142,6 +142,64 @@
         <item quantity="other">%1$d tracks left</item>
     </plurals>
 
+    <!-- Lyrics, playlists, favorites (M5) -->
+    <string name="action_open_lyrics">Lyrics</string>
+    <string name="lyrics_title">Lyrics</string>
+    <string name="lyrics_loading">Loading lyrics…</string>
+    <string name="lyrics_empty_title">No lyrics for this song</string>
+    <string name="lyrics_empty_body">Import an .lrc or .txt file to show lyrics here.</string>
+    <string name="lyrics_import">Import lyrics</string>
+    <string name="lyrics_import_failed">Could not read lyrics from that file.</string>
+    <string name="lyrics_remove_manual">Remove imported lyrics</string>
+    <string name="lyrics_font_size">Font size</string>
+    <string name="lyrics_offset">Sync offset</string>
+    <string name="lyrics_font_decrease">Decrease font size</string>
+    <string name="lyrics_font_increase">Increase font size</string>
+    <string name="lyrics_offset_decrease">Lyrics earlier</string>
+    <string name="lyrics_offset_increase">Lyrics later</string>
+    <string name="lyrics_source_embedded">Embedded lyrics</string>
+    <string name="lyrics_source_sidecar">From .lrc file</string>
+    <string name="lyrics_source_manual">Imported lyrics</string>
+    <string name="action_favorite">Add to favorites</string>
+    <string name="action_unfavorite">Remove from favorites</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="playlists_auto_section">Auto playlists</string>
+    <string name="playlists_mine_section">Your playlists</string>
+    <string name="playlist_new">New playlist</string>
+    <string name="playlist_import">Import M3U</string>
+    <string name="playlist_import_default_name">Imported playlist</string>
+    <string name="playlist_rename">Rename playlist</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_name_label">Playlist name</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_more_options">More options</string>
+    <string name="playlist_create_action">Create</string>
+    <string name="playlist_save_action">Save</string>
+    <string name="playlist_delete_confirm_title">Delete playlist?</string>
+    <string name="playlist_delete_confirm_body">Delete “%1$s”? Songs stay in your library.</string>
+    <string name="playlist_delete_confirm_action">Delete</string>
+    <string name="playlist_empty_title">No playlists yet</string>
+    <string name="playlist_empty_body">Create a playlist or import an M3U file.</string>
+    <string name="playlist_screen_empty">No songs in this playlist yet.</string>
+    <string name="playlist_add_songs">Add songs</string>
+    <string name="playlist_add_songs_title">Add songs</string>
+    <string name="playlist_add_selected">Add (%1$d)</string>
+    <string name="playlist_remove_song">Remove from playlist</string>
+    <string name="playlist_move_up">Move up</string>
+    <string name="playlist_move_down">Move down</string>
+    <string name="playlist_play_all">Play all</string>
+    <string name="playlist_add_to">Add to playlist</string>
+    <string name="playlist_add_to_title">Add to playlist</string>
+    <string name="playlist_added_to">Added to %1$s</string>
+    <string name="playlist_no_playlists_body">Create a playlist first to add songs to it.</string>
+    <string name="playlist_export">Export M3U</string>
+    <string name="playlist_import_failed">Could not import that M3U file.</string>
+    <string name="playlist_export_failed">Could not export playlist.</string>
+    <string name="auto_favorites">Favorites</string>
+    <string name="auto_recently_added">Recently added</string>
+    <string name="auto_most_played">Most played</string>
+    <string name="auto_recently_played">Recently played</string>
+
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Play</string>
     <string name="media3_controls_pause_description">Pause</string>

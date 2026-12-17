@@ -78,13 +78,12 @@ fun PlayerRoute(
     onOpenSettings: (() -> Unit)? = null,
     onOpenAudioEffects: (() -> Unit)? = null,
 ) {
-    if (onBack != null) {
-        BackHandler(onBack = onBack)
-    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val sleepTimerState by viewModel.sleepTimerState.collectAsStateWithLifecycle()
+    val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
 
     val audioPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -119,6 +118,24 @@ fun PlayerRoute(
         }
     }
 
+    if (showLyrics) {
+        LyricsRoute(
+            playerState = state,
+            lyricsState = lyricsState,
+            onBack = { showLyrics = false },
+            onSeek = viewModel::seekToPosition,
+            onImportLyrics = viewModel::importLyrics,
+            onRemoveManualLyrics = viewModel::removeManualLyrics,
+            onSetFontPercent = viewModel::setLyricsFontPercent,
+            onSetOffsetMs = viewModel::setLyricsOffsetMs,
+            onClearImportFailure = viewModel::clearLyricsImportFailure,
+            modifier = modifier,
+        )
+        return
+    }
+    if (onBack != null) {
+        BackHandler(onBack = onBack)
+    }
     PlayerScreen(
         state = state,
         snackbarHostState = snackbarHostState,
@@ -134,6 +151,8 @@ fun PlayerRoute(
         onCycleRepeat = viewModel::cycleRepeatMode,
         onOpenSettings = onOpenSettings,
         onOpenAudioEffects = onOpenAudioEffects,
+        onToggleFavorite = viewModel::toggleFavorite,
+        onOpenLyrics = { showLyrics = true },
         sleepTimerState = sleepTimerState,
         onStartSleepTimer = viewModel::startSleepTimer,
         onStopAfterCurrentTrack = viewModel::stopAfterCurrentTrack,
@@ -159,6 +178,8 @@ fun PlayerScreen(
     onCycleRepeat: () -> Unit = {},
     onOpenSettings: (() -> Unit)? = null,
     onOpenAudioEffects: (() -> Unit)? = null,
+    onToggleFavorite: (() -> Unit)? = null,
+    onOpenLyrics: (() -> Unit)? = null,
     sleepTimerState: SleepTimerState = SleepTimerState(),
     onStartSleepTimer: (Int) -> Unit = {},
     onStopAfterCurrentTrack: () -> Unit = {},
@@ -196,6 +217,8 @@ fun PlayerScreen(
                 onBack = onBack,
                 onOpenSettings = onOpenSettings,
                 onOpenAudioEffects = onOpenAudioEffects,
+                onToggleFavorite = onToggleFavorite,
+                onOpenLyrics = onOpenLyrics,
                 sleepTimerState = sleepTimerState,
                 onStartSleepTimer = onStartSleepTimer,
                 onStopAfterCurrentTrack = onStopAfterCurrentTrack,
@@ -318,6 +341,8 @@ private fun PlayerContent(
     onBack: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
     onOpenAudioEffects: (() -> Unit)? = null,
+    onToggleFavorite: (() -> Unit)? = null,
+    onOpenLyrics: (() -> Unit)? = null,
     sleepTimerState: SleepTimerState = SleepTimerState(),
     onStartSleepTimer: (Int) -> Unit = {},
     onStopAfterCurrentTrack: () -> Unit = {},
@@ -386,6 +411,9 @@ private fun PlayerContent(
                     onCycleRepeat = onCycleRepeat,
                     sleepTimerState = sleepTimerState,
                     onOpenSleepTimer = { showSleepTimerSheet = true },
+                    isFavorite = state.isCurrentFavorite,
+                    onToggleFavorite = onToggleFavorite,
+                    onOpenLyrics = onOpenLyrics,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -504,6 +532,8 @@ private fun PlayerScreenPlayingPreview() {
             onQueueItemClick = {},
             onRemoveItem = {},
             onOpenSettings = {},
+            onToggleFavorite = {},
+            onOpenLyrics = {},
         )
     }
 }

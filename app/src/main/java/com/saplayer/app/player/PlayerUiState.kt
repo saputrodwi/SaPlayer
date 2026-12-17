@@ -1,6 +1,8 @@
 package com.saplayer.app.player
 
 import androidx.compose.runtime.Immutable
+import com.saplayer.app.domain.model.LyricsContent
+import com.saplayer.app.domain.model.LyricsSettings
 
 @Immutable
 data class QueueItem(
@@ -30,6 +32,15 @@ enum class PlayerFailure {
 }
 
 @Immutable
+data class LyricsUiState(
+    val songUri: String? = null,
+    val content: LyricsContent? = null,
+    val settings: LyricsSettings = LyricsSettings(),
+    val isLoading: Boolean = false,
+    val importFailed: Boolean = false,
+)
+
+@Immutable
 data class PlayerUiState(
     val isConnected: Boolean = false,
     val queue: List<QueueItem> = emptyList(),
@@ -42,6 +53,7 @@ data class PlayerUiState(
     val hasNext: Boolean = false,
     val shuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
+    val isCurrentFavorite: Boolean = false,
     val failure: PlayerFailure? = null,
 ) {
     val currentItem: QueueItem? get() = queue.getOrNull(currentIndex)

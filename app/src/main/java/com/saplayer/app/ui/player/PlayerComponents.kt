@@ -5,11 +5,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,12 +24,15 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -171,6 +176,9 @@ fun NowPlayingBody(
     onCycleRepeat: () -> Unit,
     sleepTimerState: SleepTimerState = SleepTimerState(),
     onOpenSleepTimer: (() -> Unit)? = null,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
+    onOpenLyrics: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
@@ -207,6 +215,63 @@ fun NowPlayingBody(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (onToggleFavorite != null || onOpenLyrics != null) {
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                if (onToggleFavorite != null) {
+                    IconToggleButton(
+                        checked = isFavorite,
+                        onCheckedChange = { onToggleFavorite() },
+                        modifier = Modifier.size(Spacing.touchTarget),
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) {
+                                Icons.Filled.Favorite
+                            } else {
+                                Icons.Filled.FavoriteBorder
+                            },
+                            contentDescription = stringResource(
+                                if (isFavorite) {
+                                    R.string.action_unfavorite
+                                } else {
+                                    R.string.action_favorite
+                                },
+                            ),
+                            modifier = Modifier.size(Sizes.iconMedium),
+                            tint = if (isFavorite) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+                if (onOpenLyrics != null) {
+                    FilledTonalButton(
+                        onClick = onOpenLyrics,
+                        contentPadding = PaddingValues(
+                            horizontal = Spacing.md,
+                            vertical = Spacing.xs,
+                        ),
+                        modifier = Modifier.heightIn(min = Spacing.touchTarget),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_lyrics),
+                            contentDescription = null,
+                            modifier = Modifier.size(Sizes.iconSmall),
+                        )
+                        Spacer(modifier = Modifier.width(Spacing.xs))
+                        Text(
+                            text = stringResource(R.string.action_open_lyrics),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
+        }
         if (sleepTimerState.isActive) {
             Spacer(modifier = Modifier.height(Spacing.sm))
             SleepTimerStatusChip(

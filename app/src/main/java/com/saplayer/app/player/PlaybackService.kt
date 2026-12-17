@@ -14,6 +14,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.saplayer.app.MainActivity
 import com.saplayer.app.R
+import com.saplayer.app.data.library.LibraryRepository
 import com.saplayer.app.data.settings.AudioSettingsRepository
 import com.saplayer.app.domain.CrossfadeRules
 import com.saplayer.app.domain.model.AudioSettings
@@ -42,6 +43,9 @@ class PlaybackService : MediaSessionService() {
     @Inject
     lateinit var audioSettingsRepository: AudioSettingsRepository
 
+    @Inject
+    lateinit var libraryRepository: LibraryRepository
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var mediaSession: MediaSession? = null
     private var exoPlayer: ExoPlayer? = null
@@ -53,6 +57,7 @@ class PlaybackService : MediaSessionService() {
     private var lastNotifiedSecond = -1L
     private var countdownRemainingMs = 0L
     private var pausedAtEndOfMediaItem = false
+    private var countedCurrentItem = false
 
     private val playerListener = object : Player.Listener {
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -80,10 +85,18 @@ class PlaybackService : MediaSessionService() {
             updateOutputVolume()
         }
 
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                recordCurrentPlayIfNeeded()
+            }
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             pausedAtEndOfMediaItem = false
+            countedCurrentItem = false
             gapJob?.cancel()
             gapJob = null
+            recordCurrentPlayIfNeeded()
             when (reason) {
                 Player.MEDIA_ITEM_TRANSITION_REASON_AUTO,
                 Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT,
@@ -411,6 +424,16 @@ class PlaybackService : MediaSessionService() {
         val gain = (sleepGain * crossfadeGain).coerceIn(0f, 1f)
         if (abs(player.volume - gain) > VOLUME_EPSILON) {
             player.volume = gain
+        }
+    }
+
+    private fun recordCurrentPlayIfNeeded() {
+        val player = exoPlayer ?: return
+        if (!player.isPlaying || countedCurrentItem) return
+        val mediaId = player.currentMediaItem?.mediaId?.takeIf { it.isNotBlank() } ?: return
+        countedCurrentItem = true
+        serviceScope.launch {
+            libraryRepository.recordPlayed(mediaId)
         }
     }
 

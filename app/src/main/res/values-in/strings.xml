@@ -140,6 +140,64 @@
         <item quantity="other">%1$d lagu lagi</item>
     </plurals>
 
+    <!-- Lirik, playlist, favorit (M5) -->
+    <string name="action_open_lyrics">Lirik</string>
+    <string name="lyrics_title">Lirik</string>
+    <string name="lyrics_loading">Memuat lirik…</string>
+    <string name="lyrics_empty_title">Belum ada lirik untuk lagu ini</string>
+    <string name="lyrics_empty_body">Impor file .lrc atau .txt untuk menampilkan lirik di sini.</string>
+    <string name="lyrics_import">Impor lirik</string>
+    <string name="lyrics_import_failed">Tidak dapat membaca lirik dari file tersebut.</string>
+    <string name="lyrics_remove_manual">Hapus lirik impor</string>
+    <string name="lyrics_font_size">Ukuran font</string>
+    <string name="lyrics_offset">Offset sinkron</string>
+    <string name="lyrics_font_decrease">Perkecil ukuran font</string>
+    <string name="lyrics_font_increase">Perbesar ukuran font</string>
+    <string name="lyrics_offset_decrease">Lirik lebih cepat</string>
+    <string name="lyrics_offset_increase">Lirik lebih lambat</string>
+    <string name="lyrics_source_embedded">Lirik tertanam</string>
+    <string name="lyrics_source_sidecar">Dari file .lrc</string>
+    <string name="lyrics_source_manual">Lirik impor</string>
+    <string name="action_favorite">Tambahkan ke favorit</string>
+    <string name="action_unfavorite">Hapus dari favorit</string>
+    <string name="tab_playlists">Playlist</string>
+    <string name="playlists_auto_section">Playlist otomatis</string>
+    <string name="playlists_mine_section">Playlist Anda</string>
+    <string name="playlist_new">Playlist baru</string>
+    <string name="playlist_import">Impor M3U</string>
+    <string name="playlist_import_default_name">Playlist impor</string>
+    <string name="playlist_rename">Ubah nama playlist</string>
+    <string name="playlist_delete">Hapus playlist</string>
+    <string name="playlist_name_label">Nama playlist</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_more_options">Opsi lainnya</string>
+    <string name="playlist_create_action">Buat</string>
+    <string name="playlist_save_action">Simpan</string>
+    <string name="playlist_delete_confirm_title">Hapus playlist?</string>
+    <string name="playlist_delete_confirm_body">Hapus “%1$s”? Lagu tetap ada di pustaka.</string>
+    <string name="playlist_delete_confirm_action">Hapus</string>
+    <string name="playlist_empty_title">Belum ada playlist</string>
+    <string name="playlist_empty_body">Buat playlist atau impor file M3U.</string>
+    <string name="playlist_screen_empty">Belum ada lagu di playlist ini.</string>
+    <string name="playlist_add_songs">Tambah lagu</string>
+    <string name="playlist_add_songs_title">Tambah lagu</string>
+    <string name="playlist_add_selected">Tambah (%1$d)</string>
+    <string name="playlist_remove_song">Hapus dari playlist</string>
+    <string name="playlist_move_up">Pindah ke atas</string>
+    <string name="playlist_move_down">Pindah ke bawah</string>
+    <string name="playlist_play_all">Putar semua</string>
+    <string name="playlist_add_to">Tambah ke playlist</string>
+    <string name="playlist_add_to_title">Tambah ke playlist</string>
+    <string name="playlist_added_to">Ditambahkan ke %1$s</string>
+    <string name="playlist_no_playlists_body">Buat playlist terlebih dahulu untuk menambahkan lagu.</string>
+    <string name="playlist_export">Ekspor M3U</string>
+    <string name="playlist_import_failed">Gagal mengimpor file M3U tersebut.</string>
+    <string name="playlist_export_failed">Gagal mengekspor playlist.</string>
+    <string name="auto_favorites">Favorit</string>
+    <string name="auto_recently_added">Terakhir ditambahkan</string>
+    <string name="auto_most_played">Paling sering diputar</string>
+    <string name="auto_recently_played">Terakhir diputar</string>
+
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Putar</string>
     <string name="media3_controls_pause_description">Jeda</string>
