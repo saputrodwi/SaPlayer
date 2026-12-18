@@ -200,7 +200,7 @@ class LyricsRepository @Inject constructor(
         )
     }
 
-    private fun loadLocal(song: Song): LyricsContent? {
+    private suspend fun loadLocal(song: Song): LyricsContent? {
         val override = overrideDao.get(song.uri)
         if (override != null) {
             val parsed = LrcParser.parse(override.content)
