@@ -1,23 +1,46 @@
 package com.saplayer.app.player
 
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import com.saplayer.app.MainActivity
 import com.saplayer.app.R
 import com.saplayer.app.data.library.LibraryRepository
 import com.saplayer.app.data.settings.AudioSettingsRepository
+import com.saplayer.app.data.settings.NotificationSettingsRepository
+import com.saplayer.app.data.settings.SettingsRepository
 import com.saplayer.app.domain.CrossfadeRules
+import com.saplayer.app.domain.NotificationPolicy
+import com.saplayer.app.domain.NotificationThemeRules
+import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AudioSettings
+import com.saplayer.app.domain.model.NotificationSettings
+import com.saplayer.app.domain.model.NotificationStyle
+import com.saplayer.app.widget.WidgetSnapshot
+import com.saplayer.app.widget.updateSaPlayerWidgets
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.math.abs
@@ -46,10 +69,28 @@ class PlaybackService : MediaSessionService() {
     @Inject
     lateinit var libraryRepository: LibraryRepository
 
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
+    @Inject
+    lateinit var notificationSettingsRepository: NotificationSettingsRepository
+
+    @Inject
+    lateinit var artworkLoader: NotificationArtworkLoader
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var mediaSession: MediaSession? = null
     private var exoPlayer: ExoPlayer? = null
     private var currentSettings = AudioSettings()
+    private var appSettings = AppSettings()
+    private var notificationSettings = NotificationSettings()
+    private var lastWidgetSnapshot: WidgetSnapshot? = null
+    private var widgetArtworkKey: String? = null
+    private var animationTickerJob: Job? = null
+    private var animationIntervalMs = 0L
+    private var widgetTickerJob: Job? = null
+    private var powerReceiverRegistered = false
+    private var stopping = false
     private var sleepTimerJob: Job? = null
     private var gapJob: Job? = null
     private var volumeTickerJob: Job? = null
@@ -67,6 +108,22 @@ class PlaybackService : MediaSessionService() {
         override fun onEvents(player: Player, events: Player.Events) {
             syncVolumeTicker()
             updateOutputVolume()
+            syncAnimationTicker()
+            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+                handlePlayerIdle()
+                return
+            }
+            stopping = false
+            syncWidgetProgressTicker()
+            if (events.containsAny(
+                    Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                    Player.EVENT_REPEAT_MODE_CHANGED,
+                    Player.EVENT_POSITION_DISCONTINUITY,
+                )
+            ) {
+                refreshNotification()
+            }
+            pushWidgetSnapshot()
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -131,9 +188,8 @@ class PlaybackService : MediaSessionService() {
                 context = this,
                 channelId = PLAYBACK_CHANNEL_ID,
                 channelNameRes = R.string.playback_channel_name,
-                sleepTimerTextProvider = {
-                    sleepTimerNotificationText(sleepTimerController.state.value)
-                },
+                artworkLoader = artworkLoader,
+                statusProvider = ::notificationStatus,
             ),
         )
         val player = ExoPlayer.Builder(this)
@@ -154,13 +210,96 @@ class PlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        mediaSession = MediaSession.Builder(this, player)
+        val session = MediaSession.Builder(this, player)
             .setSessionActivity(sessionActivityIntent)
+            .setCallback(sessionCallback)
             .build()
+        mediaSession = session
+        addSession(session)
         serviceScope.launch {
             audioSettingsRepository.audioSettings.collect { settings ->
                 onAudioSettingsChanged(settings)
             }
+        }
+        serviceScope.launch {
+            settingsRepository.settings.collect { settings ->
+                val previous = appSettings
+                appSettings = settings
+                if (previous.theme != settings.theme || previous.mode != settings.mode) {
+                    refreshNotification()
+                    pushWidgetSnapshot(force = true)
+                }
+            }
+        }
+        serviceScope.launch {
+            notificationSettingsRepository.settings.collect { settings ->
+                val previous = notificationSettings
+                notificationSettings = settings
+                if (previous != settings) {
+                    applyMediaButtonPreferences()
+                    syncAnimationTicker()
+                    refreshNotification()
+                }
+            }
+        }
+        ContextCompat.registerReceiver(
+            this,
+            powerSaveReceiver,
+            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        powerReceiverRegistered = true
+    }
+
+    private val sessionCallback = object : MediaSession.Callback {
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+                .buildUpon()
+                .add(SaPlayerNotificationProvider.TOGGLE_SHUFFLE_COMMAND)
+                .add(SaPlayerNotificationProvider.TOGGLE_REPEAT_COMMAND)
+                .build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(sessionCommands)
+                .setMediaButtonPreferences(mediaButtonPreferencesFor(this@PlaybackService))
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            val player = session.player
+            return when (customCommand.customAction) {
+                SaPlayerNotificationProvider.ACTION_TOGGLE_SHUFFLE -> {
+                    player.shuffleModeEnabled = !player.shuffleModeEnabled
+                    Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                SaPlayerNotificationProvider.ACTION_TOGGLE_REPEAT -> {
+                    player.repeatMode = when (player.repeatMode) {
+                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                        else -> Player.REPEAT_MODE_OFF
+                    }
+                    Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                else -> Futures.immediateFuture(
+                    SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED),
+                )
+            }
+        }
+    }
+
+    private val powerSaveReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) return
+            syncAnimationTicker()
+            syncWidgetProgressTicker()
+            refreshNotification()
         }
     }
 
@@ -173,6 +312,19 @@ class PlaybackService : MediaSessionService() {
         gapJob = null
         volumeTickerJob?.cancel()
         volumeTickerJob = null
+        animationTickerJob?.cancel()
+        animationTickerJob = null
+        animationIntervalMs = 0L
+        widgetTickerJob?.cancel()
+        widgetTickerJob = null
+        if (powerReceiverRegistered) {
+            powerReceiverRegistered = false
+            try {
+                unregisterReceiver(powerSaveReceiver)
+            } catch (e: IllegalArgumentException) {
+                // Already unregistered.
+            }
+        }
         serviceScope.cancel()
         sleepTimerController.reset()
         val player = exoPlayer
@@ -437,6 +589,205 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    private fun applyMediaButtonPreferences() {
+        val session = mediaSession ?: return
+        try {
+            session.setMediaButtonPreferences(mediaButtonPreferencesFor(this))
+        } catch (e: Exception) {
+            // Best-effort; onConnect still publishes the current preferences.
+        }
+    }
+
+    private fun mediaButtonPreferencesFor(context: Context): List<CommandButton> =
+        SaPlayerNotificationProvider.mediaButtonPreferences(
+            context = context,
+            style = notificationSettings.style,
+            showShuffle = notificationSettings.showShuffleButton,
+            showRepeat = notificationSettings.showRepeatButton,
+        )
+
+    private fun notificationStatus(): SaPlayerNotificationProvider.NotificationStatus {
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val accent = NotificationThemeRules.accentColor(appSettings.theme, appSettings.mode, isNight)
+        val gradient = NotificationThemeRules.coverGradient(appSettings.theme)
+        val player = exoPlayer
+        val isPlaying = player?.isPlaying == true
+        return SaPlayerNotificationProvider.NotificationStatus(
+            style = notificationSettings.style,
+            dynamicColor = notificationSettings.dynamicColor,
+            showOnLockScreen = notificationSettings.showOnLockScreen,
+            showShuffleButton = notificationSettings.showShuffleButton,
+            showRepeatButton = notificationSettings.showRepeatButton,
+            accentColor = accent,
+            gradientStart = gradient.first,
+            gradientEnd = gradient.second,
+            sleepTimerText = sleepTimerNotificationText(sleepTimerController.state.value),
+            isPlaying = isPlaying,
+            animateEqualizer = NotificationPolicy.shouldAnimateEqualizer(
+                notificationSettings.style,
+                isPlaying,
+                isPowerSaveMode(),
+            ),
+            shuffleEnabled = player?.shuffleModeEnabled == true,
+            repeatMode = when (player?.repeatMode) {
+                Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+                Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+                else -> RepeatMode.OFF
+            },
+        )
+    }
+
+    private fun isPowerSaveMode(): Boolean =
+        (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
+
+    /**
+     * Advances the rich notification equalizer every 500 ms while playing (FR-N4). In battery
+     * saver the animation stops and only a slow 5 s progress refresh remains; the standard style
+     * has no ticker at all.
+     */
+    private fun syncAnimationTicker() {
+        val style = notificationSettings.style
+        val isPlaying = exoPlayer?.isPlaying == true
+        val shouldRun = style == NotificationStyle.RICH && isPlaying
+        val animate = NotificationPolicy.shouldAnimateEqualizer(
+            style = style,
+            isPlaying = isPlaying,
+            powerSaveMode = isPowerSaveMode(),
+        )
+        val interval = if (animate) ANIMATION_TICK_MS else PROGRESS_TICK_MS
+        if (!shouldRun) {
+            animationTickerJob?.cancel()
+            animationTickerJob = null
+            animationIntervalMs = 0L
+            return
+        }
+        if (animationTickerJob?.isActive == true && animationIntervalMs == interval) return
+        animationTickerJob?.cancel()
+        animationIntervalMs = interval
+        animationTickerJob = serviceScope.launch {
+            while (isActive) {
+                delay(interval)
+                refreshNotification()
+            }
+        }
+    }
+
+    /** Refreshes home-screen widget progress every 5 s while playing, outside battery saver. */
+    private fun syncWidgetProgressTicker() {
+        val shouldRun = exoPlayer?.isPlaying == true && !isPowerSaveMode()
+        if (shouldRun) {
+            if (widgetTickerJob?.isActive != true) {
+                widgetTickerJob = serviceScope.launch {
+                    while (isActive) {
+                        delay(WIDGET_PROGRESS_TICK_MS)
+                        pushWidgetSnapshot()
+                    }
+                }
+            }
+        } else {
+            widgetTickerJob?.cancel()
+            widgetTickerJob = null
+        }
+    }
+
+    /**
+     * Stops the service cleanly after playback ends or the notification is dismissed (FR-N3),
+     * flushing an empty widget snapshot first so widget controls do not point at a dead session.
+     */
+    private fun handlePlayerIdle() {
+        if (stopping) return
+        stopping = true
+        cancelCountdown()
+        sleepTimerController.updateState(SleepTimerState())
+        syncPauseAtEnd()
+        syncAnimationTicker()
+        syncWidgetProgressTicker()
+        val player = exoPlayer
+        val snapshot = if (player != null) {
+            buildWidgetSnapshot(player)
+        } else {
+            WidgetSnapshot(
+                themeKey = appSettings.theme.storageKey,
+                modeName = appSettings.mode.name,
+            )
+        }
+        lastWidgetSnapshot = snapshot
+        val appContext = applicationContext
+        serviceScope.launch {
+            try {
+                updateSaPlayerWidgets(appContext, snapshot)
+            } catch (e: Exception) {
+                // Best-effort: stopping the service is more important than a widget refresh.
+            }
+            stopSelf()
+        }
+    }
+
+    private fun buildWidgetSnapshot(player: Player): WidgetSnapshot {
+        val active = player.playbackState != Player.STATE_IDLE && player.currentMediaItem != null
+        val metadata = player.mediaMetadata
+        val localUri = player.currentMediaItem?.localConfiguration?.uri
+        var artworkPath = ""
+        if (active) {
+            when (val lookup = artworkLoader.lookup(metadata, localUri)) {
+                is NotificationArtworkLoader.Lookup.Ready ->
+                    artworkPath = lookup.artwork.cachePath
+                NotificationArtworkLoader.Lookup.NotLoaded ->
+                    requestWidgetArtwork(metadata, localUri)
+                NotificationArtworkLoader.Lookup.Missing -> Unit
+            }
+        }
+        return WidgetSnapshot(
+            hasTrack = active,
+            title = if (active) metadata.title?.toString().orEmpty() else "",
+            artist = if (active) metadata.artist?.toString().orEmpty() else "",
+            album = if (active) metadata.albumTitle?.toString().orEmpty() else "",
+            isPlaying = active && player.isPlaying,
+            positionMs = if (active) player.currentPosition.coerceAtLeast(0L) else 0L,
+            durationMs = if (active) player.duration.coerceAtLeast(0L) else 0L,
+            shuffleEnabled = if (active) player.shuffleModeEnabled else false,
+            repeatOrdinal = if (active) {
+                when (player.repeatMode) {
+                    Player.REPEAT_MODE_ALL -> 1
+                    Player.REPEAT_MODE_ONE -> 2
+                    else -> 0
+                }
+            } else {
+                0
+            },
+            themeKey = appSettings.theme.storageKey,
+            modeName = appSettings.mode.name,
+            artworkPath = artworkPath,
+        )
+    }
+
+    /** Pushes the current track/theme snapshot to every placed home-screen widget (FR-10.3). */
+    private fun pushWidgetSnapshot(force: Boolean = false) {
+        val player = exoPlayer ?: return
+        val snapshot = buildWidgetSnapshot(player)
+        if (!force && snapshot == lastWidgetSnapshot) return
+        lastWidgetSnapshot = snapshot
+        val appContext = applicationContext
+        serviceScope.launch {
+            try {
+                updateSaPlayerWidgets(appContext, snapshot)
+            } catch (e: Exception) {
+                // Best-effort: the next player/settings event pushes the snapshot again.
+            }
+        }
+    }
+
+    private fun requestWidgetArtwork(metadata: MediaMetadata, localUri: Uri?) {
+        val key = artworkLoader.sourceKey(metadata, localUri) ?: return
+        if (widgetArtworkKey == key) return
+        widgetArtworkKey = key
+        artworkLoader.load(metadata, localUri) { artwork ->
+            if (widgetArtworkKey == key) widgetArtworkKey = null
+            if (artwork != null) pushWidgetSnapshot(force = true)
+        }
+    }
+
     private fun refreshNotification() {
         val session = mediaSession ?: return
         val player = exoPlayer ?: return
@@ -474,6 +825,9 @@ class PlaybackService : MediaSessionService() {
         private const val NON_GAPLESS_GAP_MS = 250L
         private const val VOLUME_TICK_MS = 100L
         private const val VOLUME_EPSILON = 0.001f
+        private const val ANIMATION_TICK_MS = 500L
+        private const val PROGRESS_TICK_MS = 5_000L
+        private const val WIDGET_PROGRESS_TICK_MS = 5_000L
 
         private val AUDIO_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)

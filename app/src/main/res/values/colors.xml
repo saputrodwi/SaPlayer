@@ -1,4 +1,9 @@
 <resources>
     <!-- Matches LightBackground in ui/theme/Color.kt; used for the cold-start window. -->
     <color name="window_background">#FAF8FF</color>
+    <!-- Notification custom RemoteViews: white text stays AA on the dark rich background. -->
+    <color name="notification_on_background">#FFFFFFFF</color>
+    <color name="notification_on_background_secondary">#CCFFFFFF</color>
+    <color name="notification_on_background_tertiary">#99FFFFFF</color>
+    <color name="notification_progress_track">#40FFFFFF</color>
 </resources>
