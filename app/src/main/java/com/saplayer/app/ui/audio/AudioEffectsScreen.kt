@@ -51,6 +51,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.saplayer.app.R
 import com.saplayer.app.domain.CrossfadeRules
 import com.saplayer.app.domain.EqualizerCurves
+import com.saplayer.app.domain.PlaybackSpeedRules
 import com.saplayer.app.domain.model.AudioSettings
 import com.saplayer.app.domain.model.EFFECT_STRENGTH_MAX
 import com.saplayer.app.domain.model.EqualizerPreset
@@ -80,6 +81,8 @@ fun AudioEffectsRoute(
         onVirtualizerChange = viewModel::setVirtualizer,
         onGaplessChange = viewModel::setGaplessEnabled,
         onCrossfadeChange = viewModel::setCrossfadeSeconds,
+        onPlaybackSpeedChange = viewModel::setPlaybackSpeedPercent,
+        onPlaybackPitchChange = viewModel::setPlaybackPitchPercent,
         onOpenSystemPanel = { viewModel.openSystemPanel(context) },
         modifier = modifier,
     )
@@ -98,6 +101,8 @@ fun AudioEffectsScreen(
     onCrossfadeChange: (Int) -> Unit,
     onOpenSystemPanel: () -> Unit,
     modifier: Modifier = Modifier,
+    onPlaybackSpeedChange: (Int) -> Unit = {},
+    onPlaybackPitchChange: (Int) -> Unit = {},
 ) {
     val settings = state.settings
     val capabilities = state.capabilities
@@ -203,6 +208,20 @@ fun AudioEffectsScreen(
                     CrossfadeControl(
                         seconds = settings.crossfadeSeconds,
                         onCommit = onCrossfadeChange,
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.md))
+                    PlaybackRateSlider(
+                        title = stringResource(R.string.audio_speed_title),
+                        description = stringResource(R.string.audio_speed_desc),
+                        percent = settings.playbackSpeedPercent,
+                        onCommit = onPlaybackSpeedChange,
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.md))
+                    PlaybackRateSlider(
+                        title = stringResource(R.string.audio_pitch_title),
+                        description = stringResource(R.string.audio_pitch_desc),
+                        percent = settings.playbackPitchPercent,
+                        onCommit = onPlaybackPitchChange,
                     )
                 }
             }
@@ -538,11 +557,73 @@ private fun CrossfadeControl(
 }
 
 @Composable
+private fun PlaybackRateSlider(
+    title: String,
+    description: String,
+    percent: Int,
+    onCommit: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var dragPercent by remember { mutableStateOf<Float?>(null) }
+    val minPercent = PlaybackSpeedRules.MIN_PERCENT.toFloat()
+    val maxPercent = PlaybackSpeedRules.MAX_PERCENT.toFloat()
+    val currentValue = (dragPercent ?: percent.toFloat()).coerceIn(minPercent, maxPercent)
+    val shownPercent = PlaybackSpeedRules.snapPercent(currentValue.roundToInt())
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(
+                    R.string.audio_rate_value,
+                    PlaybackSpeedRules.factor(shownPercent),
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Slider(
+            value = currentValue,
+            onValueChange = { dragPercent = it },
+            onValueChangeFinished = {
+                val committed = PlaybackSpeedRules.snapPercent(
+                    (dragPercent ?: percent.toFloat()).roundToInt(),
+                )
+                dragPercent = null
+                onCommit(committed)
+            },
+            valueRange = minPercent..maxPercent,
+            steps = RATE_SLIDER_STEPS,
+            colors = sliderColors(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = title },
+        )
+    }
+}
+
+@Composable
 private fun sliderColors() = SliderDefaults.colors(
     thumbColor = MaterialTheme.colorScheme.primary,
     activeTrackColor = MaterialTheme.colorScheme.primary,
     inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
 )
+
+private const val RATE_SLIDER_STEPS: Int =
+    (PlaybackSpeedRules.MAX_PERCENT - PlaybackSpeedRules.MIN_PERCENT) /
+        PlaybackSpeedRules.STEP_PERCENT - 1
 
 @StringRes
 private fun EqualizerPreset.labelRes(): Int = when (this) {

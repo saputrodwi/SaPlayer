@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.saplayer.app.domain.CrossfadeRules
 import com.saplayer.app.domain.EqualizerCurves
+import com.saplayer.app.domain.PlaybackSpeedRules
 import com.saplayer.app.domain.model.AudioSettings
 import com.saplayer.app.domain.model.EFFECT_STRENGTH_MAX
 import com.saplayer.app.domain.model.EqualizerPreset
@@ -42,6 +43,12 @@ class AudioSettingsRepository @Inject constructor(
                 virtualizer = (preferences[KEY_VIRTUALIZER] ?: 0).coerceIn(0, EFFECT_STRENGTH_MAX),
                 gaplessEnabled = preferences[KEY_GAPLESS_ENABLED] ?: true,
                 crossfadeSeconds = CrossfadeRules.clampSeconds(preferences[KEY_CROSSFADE_SECONDS] ?: 0),
+                playbackSpeedPercent = PlaybackSpeedRules.clampPercent(
+                    preferences[KEY_PLAYBACK_SPEED_PERCENT] ?: PlaybackSpeedRules.DEFAULT_PERCENT,
+                ),
+                playbackPitchPercent = PlaybackSpeedRules.clampPercent(
+                    preferences[KEY_PLAYBACK_PITCH_PERCENT] ?: PlaybackSpeedRules.DEFAULT_PERCENT,
+                ),
             )
         }
 
@@ -89,6 +96,18 @@ class AudioSettingsRepository @Inject constructor(
         }
     }
 
+    suspend fun setPlaybackSpeedPercent(percent: Int) {
+        dataStore.edit { preferences ->
+            preferences[KEY_PLAYBACK_SPEED_PERCENT] = PlaybackSpeedRules.clampPercent(percent)
+        }
+    }
+
+    suspend fun setPlaybackPitchPercent(percent: Int) {
+        dataStore.edit { preferences ->
+            preferences[KEY_PLAYBACK_PITCH_PERCENT] = PlaybackSpeedRules.clampPercent(percent)
+        }
+    }
+
     private companion object {
         val KEY_EFFECTS_ENABLED = booleanPreferencesKey("audio_effects_enabled")
         val KEY_PRESET = stringPreferencesKey("audio_eq_preset")
@@ -97,5 +116,7 @@ class AudioSettingsRepository @Inject constructor(
         val KEY_VIRTUALIZER = intPreferencesKey("audio_virtualizer")
         val KEY_GAPLESS_ENABLED = booleanPreferencesKey("audio_gapless_enabled")
         val KEY_CROSSFADE_SECONDS = intPreferencesKey("audio_crossfade_seconds")
+        val KEY_PLAYBACK_SPEED_PERCENT = intPreferencesKey("audio_playback_speed_percent")
+        val KEY_PLAYBACK_PITCH_PERCENT = intPreferencesKey("audio_playback_pitch_percent")
     }
 }

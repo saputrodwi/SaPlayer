@@ -30,5 +30,9 @@ class AudioEffectsViewModel @Inject constructor(
 
     fun setCrossfadeSeconds(seconds: Int) = controller.setCrossfadeSeconds(seconds)
 
+    fun setPlaybackSpeedPercent(percent: Int) = controller.setPlaybackSpeedPercent(percent)
+
+    fun setPlaybackPitchPercent(percent: Int) = controller.setPlaybackPitchPercent(percent)
+
     fun openSystemPanel(context: Context): Boolean = controller.openSystemPanel(context)
 }

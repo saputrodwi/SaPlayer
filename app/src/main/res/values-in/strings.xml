@@ -109,6 +109,11 @@
     <string name="audio_crossfade_desc">Transisi antar lagu, 0–12 detik</string>
     <string name="audio_crossfade_off">Mati</string>
     <string name="audio_crossfade_seconds">%1$d dtk</string>
+    <string name="audio_speed_title">Kecepatan putar</string>
+    <string name="audio_speed_desc">Atur kecepatan 0,5x sampai 2x</string>
+    <string name="audio_pitch_title">Pitch</string>
+    <string name="audio_pitch_desc">Atur pitch 0,5x sampai 2x</string>
+    <string name="audio_rate_value">%1$.2fx</string>
     <string name="audio_percent">%1$d%%</string>
     <string name="preset_normal">Normal</string>
     <string name="preset_pop">Pop</string>

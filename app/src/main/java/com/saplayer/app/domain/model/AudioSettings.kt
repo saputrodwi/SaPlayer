@@ -26,6 +26,8 @@ data class AudioSettings(
     val virtualizer: Int = 0,
     val gaplessEnabled: Boolean = true,
     val crossfadeSeconds: Int = 0,
+    val playbackSpeedPercent: Int = 100,
+    val playbackPitchPercent: Int = 100,
 )
 
 /** Bass boost and virtualizer strength range used by Android's AudioEffect strength scale. */

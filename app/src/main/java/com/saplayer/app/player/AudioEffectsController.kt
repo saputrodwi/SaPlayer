@@ -146,6 +146,14 @@ class AudioEffectsController @Inject constructor(
         scope.launch { repository.setCrossfadeSeconds(seconds) }
     }
 
+    fun setPlaybackSpeedPercent(percent: Int) {
+        scope.launch { repository.setPlaybackSpeedPercent(percent) }
+    }
+
+    fun setPlaybackPitchPercent(percent: Int) {
+        scope.launch { repository.setPlaybackPitchPercent(percent) }
+    }
+
     /** Opens the device equalizer panel if an activity handles the standard effect panel intent. */
     fun openSystemPanel(context: Context): Boolean {
         val activeSession = synchronized(lock) { sessionId }
