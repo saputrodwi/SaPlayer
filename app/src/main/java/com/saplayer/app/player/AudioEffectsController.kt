@@ -154,6 +154,10 @@ class AudioEffectsController @Inject constructor(
         scope.launch { repository.setPlaybackPitchPercent(percent) }
     }
 
+    fun setResumeOnHeadsetReconnect(enabled: Boolean) {
+        scope.launch { repository.setResumeOnHeadsetReconnect(enabled) }
+    }
+
     /** Opens the device equalizer panel if an activity handles the standard effect panel intent. */
     fun openSystemPanel(context: Context): Boolean {
         val activeSession = synchronized(lock) { sessionId }

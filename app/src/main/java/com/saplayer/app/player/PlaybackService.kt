@@ -1,13 +1,20 @@
 package com.saplayer.app.player
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.OptIn
@@ -35,12 +42,12 @@ import com.saplayer.app.data.settings.AudioSettingsRepository
 import com.saplayer.app.data.settings.NotificationSettingsRepository
 import com.saplayer.app.data.settings.SettingsRepository
 import com.saplayer.app.domain.CrossfadeRules
+import com.saplayer.app.domain.HeadsetReconnectRules
 import com.saplayer.app.domain.NotificationPolicy
 import com.saplayer.app.domain.NotificationThemeRules
-import com.saplayer.app.domain.model.AppSettings
-import com.saplayer.app.domain.CrossfadeRules
 import com.saplayer.app.domain.PlaybackSkipRules
 import com.saplayer.app.domain.PlaybackSpeedRules
+import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AudioSettings
 import com.saplayer.app.domain.model.NotificationSettings
 import com.saplayer.app.domain.model.NotificationStyle
@@ -104,6 +111,8 @@ class PlaybackService : MediaSessionService() {
     private var countdownRemainingMs = 0L
     private var pausedAtEndOfMediaItem = false
     private var countedCurrentItem = false
+    private var pausedByAudioBecomingNoisy = false
+    private var audioDeviceCallbackRegistered = false
     private val sessionUnplayableMediaIds = HashSet<String>()
 
     private val playerListener = object : Player.Listener {
@@ -143,6 +152,13 @@ class PlaybackService : MediaSessionService() {
             } else {
                 gapJob?.cancel()
                 gapJob = null
+            }
+            if (!playWhenReady &&
+                reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+            ) {
+                pausedByAudioBecomingNoisy = true
+            } else if (playWhenReady) {
+                pausedByAudioBecomingNoisy = false
             }
             syncVolumeTicker()
             updateOutputVolume()
@@ -285,6 +301,14 @@ class PlaybackService : MediaSessionService() {
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         powerReceiverRegistered = true
+        val audioManager = getSystemService(AudioManager::class.java)
+        if (audioManager != null) {
+            audioManager.registerAudioDeviceCallback(
+                audioDeviceCallback,
+                Handler(Looper.getMainLooper()),
+            )
+            audioDeviceCallbackRegistered = true
+        }
     }
 
     private val sessionCallback = object : MediaSession.Callback {
@@ -339,6 +363,50 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    private val audioDeviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+            if (addedDevices.isNullOrEmpty()) return
+            if (addedDevices.none { isHeadsetOutput(it) }) return
+            if (pausedByAudioBecomingNoisy && !currentSettings.resumeOnHeadsetReconnect) {
+                pausedByAudioBecomingNoisy = false
+                return
+            }
+            val player = exoPlayer ?: return
+            val shouldResume = HeadsetReconnectRules.shouldResume(
+                enabled = currentSettings.resumeOnHeadsetReconnect,
+                pausedByDisconnect = pausedByAudioBecomingNoisy,
+                hasPlayableQueue = player.mediaItemCount > 0 &&
+                    player.playbackState != Player.STATE_IDLE &&
+                    player.playbackState != Player.STATE_ENDED,
+                alreadyPlaying = player.playWhenReady,
+            )
+            if (!shouldResume) return
+            pausedByAudioBecomingNoisy = false
+            player.play()
+        }
+    }
+
+    @SuppressLint("InlinedApi")
+    private fun isHeadsetOutput(device: AudioDeviceInfo): Boolean {
+        if (!device.isSink) return false
+        return when (device.type) {
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            -> true
+
+            AudioDeviceInfo.TYPE_HEARING_AID ->
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+
+            AudioDeviceInfo.TYPE_BLE_HEADSET ->
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+            else -> false
+        }
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
@@ -360,6 +428,11 @@ class PlaybackService : MediaSessionService() {
             } catch (e: IllegalArgumentException) {
                 // Already unregistered.
             }
+        }
+        if (audioDeviceCallbackRegistered) {
+            audioDeviceCallbackRegistered = false
+            getSystemService(AudioManager::class.java)
+                ?.unregisterAudioDeviceCallback(audioDeviceCallback)
         }
         serviceScope.cancel()
         sleepTimerController.reset()

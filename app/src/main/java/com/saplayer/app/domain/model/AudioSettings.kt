@@ -28,6 +28,7 @@ data class AudioSettings(
     val crossfadeSeconds: Int = 0,
     val playbackSpeedPercent: Int = 100,
     val playbackPitchPercent: Int = 100,
+    val resumeOnHeadsetReconnect: Boolean = false,
 )
 
 /** Bass boost and virtualizer strength range used by Android's AudioEffect strength scale. */

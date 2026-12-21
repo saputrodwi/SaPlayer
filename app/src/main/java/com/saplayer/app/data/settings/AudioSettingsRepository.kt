@@ -49,6 +49,7 @@ class AudioSettingsRepository @Inject constructor(
                 playbackPitchPercent = PlaybackSpeedRules.clampPercent(
                     preferences[KEY_PLAYBACK_PITCH_PERCENT] ?: PlaybackSpeedRules.DEFAULT_PERCENT,
                 ),
+                resumeOnHeadsetReconnect = preferences[KEY_RESUME_ON_RECONNECT] ?: false,
             )
         }
 
@@ -108,6 +109,12 @@ class AudioSettingsRepository @Inject constructor(
         }
     }
 
+    suspend fun setResumeOnHeadsetReconnect(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[KEY_RESUME_ON_RECONNECT] = enabled
+        }
+    }
+
     private companion object {
         val KEY_EFFECTS_ENABLED = booleanPreferencesKey("audio_effects_enabled")
         val KEY_PRESET = stringPreferencesKey("audio_eq_preset")
@@ -118,5 +125,6 @@ class AudioSettingsRepository @Inject constructor(
         val KEY_CROSSFADE_SECONDS = intPreferencesKey("audio_crossfade_seconds")
         val KEY_PLAYBACK_SPEED_PERCENT = intPreferencesKey("audio_playback_speed_percent")
         val KEY_PLAYBACK_PITCH_PERCENT = intPreferencesKey("audio_playback_pitch_percent")
+        val KEY_RESUME_ON_RECONNECT = booleanPreferencesKey("audio_resume_on_headset_reconnect")
     }
 }

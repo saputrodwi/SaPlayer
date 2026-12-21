@@ -113,6 +113,8 @@
     <string name="audio_speed_desc">Atur kecepatan 0,5x sampai 2x</string>
     <string name="audio_pitch_title">Pitch</string>
     <string name="audio_pitch_desc">Atur pitch 0,5x sampai 2x</string>
+    <string name="audio_resume_reconnect_title">Lanjut saat tersambung kembali</string>
+    <string name="audio_resume_reconnect_desc">Lanjut otomatis saat headset atau Bluetooth tersambung kembali</string>
     <string name="audio_rate_value">%1$.2fx</string>
     <string name="audio_percent">%1$d%%</string>
     <string name="preset_normal">Normal</string>

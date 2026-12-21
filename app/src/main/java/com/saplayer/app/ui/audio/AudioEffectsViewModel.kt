@@ -34,5 +34,8 @@ class AudioEffectsViewModel @Inject constructor(
 
     fun setPlaybackPitchPercent(percent: Int) = controller.setPlaybackPitchPercent(percent)
 
+    fun setResumeOnHeadsetReconnect(enabled: Boolean) =
+        controller.setResumeOnHeadsetReconnect(enabled)
+
     fun openSystemPanel(context: Context): Boolean = controller.openSystemPanel(context)
 }

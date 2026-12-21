@@ -83,6 +83,7 @@ fun AudioEffectsRoute(
         onCrossfadeChange = viewModel::setCrossfadeSeconds,
         onPlaybackSpeedChange = viewModel::setPlaybackSpeedPercent,
         onPlaybackPitchChange = viewModel::setPlaybackPitchPercent,
+        onResumeOnHeadsetReconnectChange = viewModel::setResumeOnHeadsetReconnect,
         onOpenSystemPanel = { viewModel.openSystemPanel(context) },
         modifier = modifier,
     )
@@ -103,6 +104,7 @@ fun AudioEffectsScreen(
     modifier: Modifier = Modifier,
     onPlaybackSpeedChange: (Int) -> Unit = {},
     onPlaybackPitchChange: (Int) -> Unit = {},
+    onResumeOnHeadsetReconnectChange: (Boolean) -> Unit = {},
 ) {
     val settings = state.settings
     val capabilities = state.capabilities
@@ -222,6 +224,13 @@ fun AudioEffectsScreen(
                         description = stringResource(R.string.audio_pitch_desc),
                         percent = settings.playbackPitchPercent,
                         onCommit = onPlaybackPitchChange,
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.md))
+                    SwitchRow(
+                        title = stringResource(R.string.audio_resume_reconnect_title),
+                        description = stringResource(R.string.audio_resume_reconnect_desc),
+                        checked = settings.resumeOnHeadsetReconnect,
+                        onCheckedChange = onResumeOnHeadsetReconnectChange,
                     )
                 }
             }
