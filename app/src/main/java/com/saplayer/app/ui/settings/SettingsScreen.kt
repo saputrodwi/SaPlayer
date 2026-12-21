@@ -56,6 +56,8 @@ import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AppTheme
 import com.saplayer.app.domain.model.GradientIntensity
 import com.saplayer.app.domain.model.LyricsSettings
+import com.saplayer.app.domain.model.NotificationSettings
+import com.saplayer.app.domain.model.NotificationStyle
 import com.saplayer.app.domain.model.ThemeMode
 import com.saplayer.app.ui.theme.LocalGradientColors
 import com.saplayer.app.ui.theme.SaPlayerTheme
@@ -72,9 +74,11 @@ fun SettingsRoute(
     BackHandler(onBack = onBack)
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val lyricsSettings by viewModel.lyricsSettings.collectAsStateWithLifecycle()
+    val notificationSettings by viewModel.notificationSettings.collectAsStateWithLifecycle()
     SettingsScreen(
         settings = settings,
         lyricsSettings = lyricsSettings,
+        notificationSettings = notificationSettings,
         onThemeSelected = viewModel::setTheme,
         onModeSelected = viewModel::setThemeMode,
         onIntensitySelected = viewModel::setGradientIntensity,
@@ -82,6 +86,11 @@ fun SettingsRoute(
         onSetWifiOnly = viewModel::setLyricsWifiOnly,
         onSetAutoSearch = viewModel::setLyricsAutoSearch,
         onAcknowledgeOnlinePrivacy = viewModel::acknowledgeOnlineLyricsPrivacy,
+        onNotificationStyleSelected = viewModel::setNotificationStyle,
+        onSetNotificationDynamicColor = viewModel::setNotificationDynamicColor,
+        onSetNotificationLockScreen = viewModel::setNotificationLockScreen,
+        onSetNotificationShuffleButton = viewModel::setNotificationShuffleButton,
+        onSetNotificationRepeatButton = viewModel::setNotificationRepeatButton,
         onBack = onBack,
         modifier = modifier,
     )
@@ -91,6 +100,7 @@ fun SettingsRoute(
 fun SettingsScreen(
     settings: AppSettings,
     lyricsSettings: LyricsSettings,
+    notificationSettings: NotificationSettings,
     onThemeSelected: (AppTheme) -> Unit,
     onModeSelected: (ThemeMode) -> Unit,
     onIntensitySelected: (GradientIntensity) -> Unit,
@@ -98,6 +108,11 @@ fun SettingsScreen(
     onSetWifiOnly: (Boolean) -> Unit,
     onSetAutoSearch: (Boolean) -> Unit,
     onAcknowledgeOnlinePrivacy: () -> Unit,
+    onNotificationStyleSelected: (NotificationStyle) -> Unit,
+    onSetNotificationDynamicColor: (Boolean) -> Unit,
+    onSetNotificationLockScreen: (Boolean) -> Unit,
+    onSetNotificationShuffleButton: (Boolean) -> Unit,
+    onSetNotificationRepeatButton: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -157,6 +172,58 @@ fun SettingsScreen(
                             onClick = { onIntensitySelected(intensity) },
                         )
                     }
+                }
+                SettingsSection(title = stringResource(R.string.settings_section_notification)) {
+                    Text(
+                        text = stringResource(R.string.notification_style_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(
+                            horizontal = Spacing.xs,
+                            vertical = Spacing.sm,
+                        ),
+                    )
+                    NotificationStyle.entries.forEach { style ->
+                        ChoiceOptionRow(
+                            label = stringResource(style.labelRes()),
+                            description = stringResource(style.descriptionRes()),
+                            selected = notificationSettings.style == style,
+                            onClick = { onNotificationStyleSelected(style) },
+                        )
+                    }
+                    SwitchOptionRow(
+                        label = stringResource(R.string.notification_dynamic_color),
+                        description = stringResource(R.string.notification_dynamic_color_desc),
+                        checked = notificationSettings.dynamicColor,
+                        onCheckedChange = onSetNotificationDynamicColor,
+                    )
+                    SwitchOptionRow(
+                        label = stringResource(R.string.notification_lock_screen),
+                        description = stringResource(R.string.notification_lock_screen_desc),
+                        checked = notificationSettings.showOnLockScreen,
+                        onCheckedChange = onSetNotificationLockScreen,
+                    )
+                    Text(
+                        text = stringResource(R.string.notification_buttons_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(
+                            horizontal = Spacing.xs,
+                            vertical = Spacing.sm,
+                        ),
+                    )
+                    SwitchOptionRow(
+                        label = stringResource(R.string.notification_button_shuffle),
+                        description = stringResource(R.string.notification_button_shuffle_desc),
+                        checked = notificationSettings.showShuffleButton,
+                        onCheckedChange = onSetNotificationShuffleButton,
+                    )
+                    SwitchOptionRow(
+                        label = stringResource(R.string.notification_button_repeat),
+                        description = stringResource(R.string.notification_button_repeat_desc),
+                        checked = notificationSettings.showRepeatButton,
+                        onCheckedChange = onSetNotificationRepeatButton,
+                    )
                 }
                 SettingsSection(title = stringResource(R.string.settings_section_lyrics)) {
                     SwitchOptionRow(
@@ -506,6 +573,18 @@ private fun GradientIntensity.descriptionRes(): Int = when (this) {
     GradientIntensity.FULL -> R.string.gradient_full_desc
 }
 
+@StringRes
+private fun NotificationStyle.labelRes(): Int = when (this) {
+    NotificationStyle.STANDARD -> R.string.notification_style_standard
+    NotificationStyle.RICH -> R.string.notification_style_rich
+}
+
+@StringRes
+private fun NotificationStyle.descriptionRes(): Int = when (this) {
+    NotificationStyle.STANDARD -> R.string.notification_style_standard_desc
+    NotificationStyle.RICH -> R.string.notification_style_rich_desc
+}
+
 @Preview(name = "Settings Light", showBackground = true)
 @Preview(name = "Settings Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Settings Font 1.3", showBackground = true, fontScale = 1.3f)
@@ -526,6 +605,12 @@ private fun SettingsScreenPreview() {
             onSetWifiOnly = {},
             onSetAutoSearch = {},
             onAcknowledgeOnlinePrivacy = {},
+            notificationSettings = NotificationSettings(),
+            onNotificationStyleSelected = {},
+            onSetNotificationDynamicColor = {},
+            onSetNotificationLockScreen = {},
+            onSetNotificationShuffleButton = {},
+            onSetNotificationRepeatButton = {},
             onBack = {},
         )
     }
@@ -557,6 +642,14 @@ private fun SettingsScreenAmoledPreview() {
             onSetWifiOnly = {},
             onSetAutoSearch = {},
             onAcknowledgeOnlinePrivacy = {},
+            notificationSettings = NotificationSettings(
+                style = NotificationStyle.RICH,
+            ),
+            onNotificationStyleSelected = {},
+            onSetNotificationDynamicColor = {},
+            onSetNotificationLockScreen = {},
+            onSetNotificationShuffleButton = {},
+            onSetNotificationRepeatButton = {},
             onBack = {},
         )
     }

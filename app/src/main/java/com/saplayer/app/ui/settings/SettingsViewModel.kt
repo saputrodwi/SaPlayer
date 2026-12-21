@@ -3,11 +3,14 @@ package com.saplayer.app.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saplayer.app.data.settings.LyricsSettingsRepository
+import com.saplayer.app.data.settings.NotificationSettingsRepository
 import com.saplayer.app.data.settings.SettingsRepository
 import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AppTheme
 import com.saplayer.app.domain.model.GradientIntensity
 import com.saplayer.app.domain.model.LyricsSettings
+import com.saplayer.app.domain.model.NotificationSettings
+import com.saplayer.app.domain.model.NotificationStyle
 import com.saplayer.app.domain.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -20,6 +23,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val lyricsSettingsRepository: LyricsSettingsRepository,
+    private val notificationSettingsRepository: NotificationSettingsRepository,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = repository.settings.stateIn(
@@ -33,6 +37,13 @@ class SettingsViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
         initialValue = LyricsSettings(),
     )
+
+    val notificationSettings: StateFlow<NotificationSettings> =
+        notificationSettingsRepository.settings.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            initialValue = NotificationSettings(),
+        )
 
     fun setTheme(theme: AppTheme) {
         viewModelScope.launch { repository.setTheme(theme) }
@@ -60,6 +71,26 @@ class SettingsViewModel @Inject constructor(
 
     fun acknowledgeOnlineLyricsPrivacy() {
         viewModelScope.launch { lyricsSettingsRepository.acknowledgeOnlinePrivacy() }
+    }
+
+    fun setNotificationStyle(style: NotificationStyle) {
+        viewModelScope.launch { notificationSettingsRepository.setStyle(style) }
+    }
+
+    fun setNotificationDynamicColor(enabled: Boolean) {
+        viewModelScope.launch { notificationSettingsRepository.setDynamicColor(enabled) }
+    }
+
+    fun setNotificationLockScreen(enabled: Boolean) {
+        viewModelScope.launch { notificationSettingsRepository.setShowOnLockScreen(enabled) }
+    }
+
+    fun setNotificationShuffleButton(enabled: Boolean) {
+        viewModelScope.launch { notificationSettingsRepository.setShuffleButton(enabled) }
+    }
+
+    fun setNotificationRepeatButton(enabled: Boolean) {
+        viewModelScope.launch { notificationSettingsRepository.setRepeatButton(enabled) }
     }
 
     private companion object {

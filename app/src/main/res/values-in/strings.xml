@@ -220,6 +220,33 @@
     <string name="lyrics_online_missing_metadata">Lagu ini perlu judul, artis, album, dan durasi untuk mencari lirik online.</string>
     <string name="lyrics_source_online">Dari LRCLIB</string>
 
+    <!-- Notifikasi dan widget (M6) -->
+    <string name="action_repeat">Ulangi</string>
+    <string name="notification_equalizer_desc">Animasi sedang diputar</string>
+    <string name="settings_section_notification">Notifikasi</string>
+    <string name="notification_style_label">Gaya</string>
+    <string name="notification_style_standard">Standar</string>
+    <string name="notification_style_standard_desc">Kontrol media sistem dengan sebelumnya, putar/jeda, dan berikutnya.</string>
+    <string name="notification_style_rich">Kaya animasi</string>
+    <string name="notification_style_rich_desc">Kartu diperluas dengan sampul, bilah progres, hingga lima kontrol, dan equalizer bergerak.</string>
+    <string name="notification_dynamic_color">Warna dinamis</string>
+    <string name="notification_dynamic_color_desc">Warnai notifikasi mengikuti tema aktif dan warna sampul.</string>
+    <string name="notification_lock_screen">Tampilkan di layar kunci</string>
+    <string name="notification_lock_screen_desc">Saat mati, isi notifikasi disembunyikan di layar kunci.</string>
+    <string name="notification_buttons_label">Tombol notifikasi</string>
+    <string name="notification_button_shuffle">Tombol acak</string>
+    <string name="notification_button_shuffle_desc">Tampilkan acak di notifikasi kaya dan kontrol media sistem yang kompatibel.</string>
+    <string name="notification_button_repeat">Tombol ulangi</string>
+    <string name="notification_button_repeat_desc">Tampilkan ulangi di notifikasi kaya dan kontrol media sistem yang kompatibel.</string>
+    <string name="widget_small_label">SaPlayer ringkas</string>
+    <string name="widget_medium_label">SaPlayer sedang</string>
+    <string name="widget_large_label">SaPlayer besar</string>
+    <string name="widget_description">Info lagu yang diputar dan kontrol pemutaran.</string>
+    <string name="widget_empty_title">Belum ada yang diputar</string>
+    <string name="widget_empty_body">Buka SaPlayer untuk mulai memutar.</string>
+    <string name="widget_open_app">Buka SaPlayer</string>
+    <string name="widget_unknown_artist">Artis tidak diketahui</string>
+
     <!-- Overrides for Media3 default notification action labels -->
     <string name="media3_controls_play_description">Putar</string>
     <string name="media3_controls_pause_description">Jeda</string>
