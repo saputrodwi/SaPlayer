@@ -71,12 +71,12 @@ Pemutaran melalui ExoPlayer, dengan format yang didukung:
 
 - **Umum:** MP3, AAC/M4A, OGG (Vorbis), OPUS, WAV
 - **Lossless:** FLAC, ALAC, AIFF
-- **Lainnya:** WMA (bila didukung perangkat), AMR, MIDI/MID, 3GP, MKA, WEBM audio, APE/WV (opsional, perlu ekstensi decoder)
+- **Lainnya (P2):** WMA (bila didukung perangkat), AMR, MIDI/MID, 3GP, MKA, WEBM audio, APE/WV (opsional, perlu ekstensi decoder)
 
 Kebutuhan:
 - FR-1.1: Aplikasi mengenali format dari ekstensi dan MIME type.
 - FR-1.2: File yang tidak bisa diputar ditandai dan dilewati otomatis, dengan pesan jelas.
-- FR-1.3: Mendukung sample rate tinggi (hingga 192 kHz) dan 24-bit selama didukung perangkat.
+- FR-1.3: Mendukung sample rate tinggi (hingga 192 kHz) dan 24-bit selama didukung perangkat. **(Dipindah ke milestone M6b — Audio Hi-Res)**
 - FR-1.4: Pengaturan format yang disertakan atau dikecualikan saat pemindaian.
 
 ### 3.2 Pelacakan File Musik (P0)
@@ -84,7 +84,7 @@ Kebutuhan:
 - FR-2.2: Pemindaian manual lewat **Storage Access Framework** (pilih folder) untuk folder yang tidak terindeks MediaStore, dengan izin persisten (`takePersistableUriPermission`).
 - FR-2.3: Pemindaian otomatis saat aplikasi dibuka, dan terjadwal di latar belakang lewat WorkManager.
 - FR-2.4: Mendeteksi file baru, dihapus, atau dipindahkan secara inkremental (tidak memindai ulang semuanya).
-- FR-2.5: Mendeteksi pemasangan dan pencabutan kartu memori; lagu dari media yang dicabut ditandai tidak tersedia.
+- FR-2.5: Mendeteksi pemasangan dan pencabutan kartu memori; lagu dari media yang dicabut ditandai tidak tersedia. **(Ditunda)**
 - FR-2.6: Pengaturan **sertakan/kecualikan folder**, abaikan file lebih pendek dari N detik (default 30 detik), abaikan folder seperti rekaman suara atau nada dering.
 - FR-2.7: Indikator progres pemindaian dan tombol **Pindai ulang**.
 - FR-2.8: Penelusuran folder (tampilan pohon folder).
@@ -407,6 +407,7 @@ jobs:
 | **M5 — Lirik, playlist, favorit** | Lirik sinkron, playlist, playlist otomatis, M3U | Fitur personalisasi |
 | **M5b — Lirik online (opsional)** | Lirik online dari LRCLIB (default mati), opsi hanya Wi-Fi, cache Room termasuk hasil kosong, izin `INTERNET` + `ACCESS_NETWORK_STATE` | Lirik online opsional dapat dipakai offline setelah di-cache |
 | **M6 — Notifikasi kaya dan widget** | Notifikasi berekspansi dan beranimasi, widget 3 ukuran | Fitur khas SaPlayer |
+| **M6b — Audio Hi-Res** | Dukungan output high-res 192 kHz/24-bit (FR-1.3) | Audio resolusi tinggi selama didukung perangkat |
 | **M7 — Tag editor dan pelengkap** | Tag editor, statistik, nada dering, berbagi, pintasan | Fitur P1 selesai |
 | **M8 — Penyelesaian** | Optimasi, aksesibilitas, lokalisasi, uji perangkat, rilis | Rilis v1.0 |
 
