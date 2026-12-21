@@ -1,6 +1,7 @@
 package com.saplayer.app.ui.theme
 
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 // Component size tokens that are not spacing (icons, brand art, controls, swatches).
 object Sizes {
@@ -17,4 +18,31 @@ object Sizes {
     val artworkGlyph = 72.dp
     val miniProgressHeight = 2.dp
     val dialogListMaxHeight = 320.dp
+}
+
+/** Glance home-screen widget dimensions (M6) not covered by the shared spacing grid. */
+object WidgetSizes {
+    val minWidth = 250.dp
+    val compactHeight = 48.dp
+    val mediumHeight = 110.dp
+    val largeHeight = 250.dp
+    val compactMaxHeight = 72.dp
+    val mediumMaxHeight = 160.dp
+    val coverCompact = 34.dp
+    val coverMedium = 44.dp
+    val coverLarge = 104.dp
+    val progressHeight = 4.dp
+}
+
+/** Glance text sizes for the three responsive widget layouts (M6). */
+object WidgetTextSizes {
+    val compactTitle = 12.sp
+    val compactSubtitle = 10.sp
+    val mediumTitle = 13.sp
+    val mediumSubtitle = 11.sp
+    val mediumAction = 12.sp
+    val largeTitle = 16.sp
+    val largeSubtitle = 13.sp
+    val largeAlbum = 12.sp
+    val largeAction = 14.sp
 }

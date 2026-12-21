@@ -48,6 +48,41 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+
+        <!-- Home-screen widgets (M6): compact 4x1, medium 4x2, large 4x4. -->
+        <receiver
+            android:name=".widget.SaPlayerWidgetSmallReceiver"
+            android:exported="true"
+            android:label="@string/widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/saplayer_widget_small_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.SaPlayerWidgetMediumReceiver"
+            android:exported="true"
+            android:label="@string/widget_medium_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/saplayer_widget_medium_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.SaPlayerWidgetLargeReceiver"
+            android:exported="true"
+            android:label="@string/widget_large_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/saplayer_widget_large_info" />
+        </receiver>
     </application>
 
 </manifest>
