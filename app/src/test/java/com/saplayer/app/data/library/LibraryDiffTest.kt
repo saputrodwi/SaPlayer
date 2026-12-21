@@ -12,6 +12,7 @@ class LibraryDiffTest {
         title: String = "Song",
         lastModifiedMs: Long = 100L,
         isAvailable: Boolean = true,
+        isPlayable: Boolean = true,
         scannedAtMs: Long = 1_000L,
     ) = SongEntity(
         uri = uri,
@@ -31,6 +32,7 @@ class LibraryDiffTest {
         lastPlayedAtMs = null,
         isAvailable = isAvailable,
         scannedAtMs = scannedAtMs,
+        isPlayable = isPlayable,
     )
 
     @Test
@@ -98,5 +100,25 @@ class LibraryDiffTest {
         assertEquals(1, diff.addedCount)
         assertEquals(1, diff.toUpsert.size)
         assertFalse(diff.missingUris.contains("content://song/1"))
+    }
+
+    @Test
+    fun compute_preservesUnplayableFlagForUnchangedContent() {
+        val old = entity(isPlayable = false, scannedAtMs = 1_000L)
+        val fresh = entity(isPlayable = true, scannedAtMs = 2_000L)
+
+        val diff = LibraryDiff.compute(listOf(old), listOf(fresh))
+        assertTrue(diff.toUpsert.isEmpty())
+        assertEquals(0, diff.updatedCount)
+    }
+
+    @Test
+    fun compute_retriesUnplayableSongWhenFileChanges() {
+        val old = entity(isPlayable = false, lastModifiedMs = 100L, scannedAtMs = 1_000L)
+        val fresh = entity(isPlayable = true, lastModifiedMs = 200L, scannedAtMs = 2_000L)
+
+        val diff = LibraryDiff.compute(listOf(old), listOf(fresh))
+        assertEquals(1, diff.updatedCount)
+        assertTrue(diff.toUpsert.single().isPlayable)
     }
 }

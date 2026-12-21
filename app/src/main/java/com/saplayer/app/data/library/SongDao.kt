@@ -9,13 +9,13 @@ import kotlinx.coroutines.flow.Flow
 interface SongDao {
 
     @Query(
-        "SELECT * FROM songs WHERE isAvailable = 1 " +
+        "SELECT * FROM songs WHERE isAvailable = 1 AND isPlayable = 1 " +
             "ORDER BY title COLLATE NOCASE ASC, artist COLLATE NOCASE ASC",
     )
     fun observeAvailableSongs(): Flow<List<SongEntity>>
 
     @Query(
-        "SELECT * FROM songs WHERE isAvailable = 1 " +
+        "SELECT * FROM songs WHERE isAvailable = 1 AND isPlayable = 1 " +
             "ORDER BY title COLLATE NOCASE ASC, artist COLLATE NOCASE ASC",
     )
     suspend fun getAvailableSongs(): List<SongEntity>
@@ -31,6 +31,9 @@ interface SongDao {
 
     @Query("UPDATE songs SET isAvailable = 0 WHERE uri IN (:uris)")
     suspend fun markUnavailable(uris: List<String>)
+
+    @Query("UPDATE songs SET isPlayable = 0 WHERE uri = :uri")
+    suspend fun markUnplayable(uri: String)
 
     @Query("UPDATE songs SET isFavorite = :isFavorite WHERE uri = :uri")
     suspend fun setFavorite(uri: String, isFavorite: Boolean)

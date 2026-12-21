@@ -22,7 +22,11 @@ fun SongEntity.toDomain(): Song = Song(
     isFavorite = isFavorite,
 )
 
-fun Song.toEntity(isAvailable: Boolean, scannedAtMs: Long): SongEntity = SongEntity(
+fun Song.toEntity(
+    isAvailable: Boolean,
+    scannedAtMs: Long,
+    isPlayable: Boolean = true,
+): SongEntity = SongEntity(
     uri = uri,
     source = source.name,
     title = title,
@@ -41,4 +45,5 @@ fun Song.toEntity(isAvailable: Boolean, scannedAtMs: Long): SongEntity = SongEnt
     isAvailable = isAvailable,
     scannedAtMs = scannedAtMs,
     isFavorite = isFavorite,
+    isPlayable = isPlayable,
 )

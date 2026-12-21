@@ -47,6 +47,10 @@ class LibraryRepository @Inject constructor(
         dao.recordPlayed(uri, playedAtMs)
     }
 
+    suspend fun markUnplayable(uri: String) {
+        dao.markUnplayable(uri)
+    }
+
     suspend fun persistTreeUri(treeUri: Uri): Boolean = safScanner.persistTreePermission(treeUri)
 
     suspend fun scanAll(): LibraryScanSummary = scanMutex.withLock {

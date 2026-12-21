@@ -16,10 +16,10 @@
     <string name="action_next">Lagu berikutnya</string>
     <string name="action_remove_from_queue">Hapus dari antrean</string>
     <string name="playback_error_connection">Layanan pemutar belum siap. Coba lagi.</string>
-    <string name="playback_error_file_not_found">File tidak ditemukan atau sudah tidak tersedia.</string>
-    <string name="playback_error_no_permission">Tidak dapat membaca file ini. Periksa izin penyimpanan.</string>
-    <string name="playback_error_unsupported_format">Format audio ini tidak didukung di perangkat ini.</string>
-    <string name="playback_error_unknown">Tidak dapat memutar file ini.</string>
+    <string name="playback_error_file_not_found">File tidak ditemukan atau sudah tidak tersedia. Dilewati.</string>
+    <string name="playback_error_no_permission">Tidak dapat membaca file ini (periksa izin penyimpanan). Dilewati.</string>
+    <string name="playback_error_unsupported_format">Format audio ini tidak didukung di perangkat ini. Dilewati.</string>
+    <string name="playback_error_unknown">Tidak dapat memutar file ini. Dilewati.</string>
 
     <!-- Library (M2) -->
     <string name="library_title">Pustaka</string>

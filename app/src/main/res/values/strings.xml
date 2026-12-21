@@ -16,10 +16,10 @@
     <string name="action_next">Next track</string>
     <string name="action_remove_from_queue">Remove from queue</string>
     <string name="playback_error_connection">Player service is not ready. Try again.</string>
-    <string name="playback_error_file_not_found">File not found or no longer available.</string>
-    <string name="playback_error_no_permission">Cannot read this file. Check storage permission.</string>
-    <string name="playback_error_unsupported_format">This audio format is not supported on this device.</string>
-    <string name="playback_error_unknown">Could not play this file.</string>
+    <string name="playback_error_file_not_found">File not found or no longer available. Skipped.</string>
+    <string name="playback_error_no_permission">Cannot read this file (check storage permission). Skipped.</string>
+    <string name="playback_error_unsupported_format">This audio format is not supported on this device. Skipped.</string>
+    <string name="playback_error_unknown">Could not play this file. Skipped.</string>
 
     <!-- Library (M2) -->
     <string name="library_title">Library</string>

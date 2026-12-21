@@ -29,15 +29,18 @@ object LibraryDiff {
                 playCount = old?.playCount ?: song.playCount,
                 lastPlayedAtMs = old?.lastPlayedAtMs ?: song.lastPlayedAtMs,
                 isFavorite = old?.isFavorite ?: song.isFavorite,
+                isPlayable = old?.isPlayable ?: song.isPlayable,
             )
+            val contentChanged = old != null && !sameContent(old, normalized)
+            val candidate = if (contentChanged) normalized.copy(isPlayable = true) else normalized
             when {
                 old == null -> {
-                    toUpsert.add(normalized)
+                    toUpsert.add(candidate)
                     added += 1
                 }
 
-                !old.isAvailable || !sameContent(old, normalized) -> {
-                    toUpsert.add(normalized)
+                !old.isAvailable || !sameContent(old, candidate) -> {
+                    toUpsert.add(candidate)
                     updated += 1
                 }
             }

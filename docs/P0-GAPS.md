@@ -12,7 +12,7 @@ Keputusan cakupan:
 - [x] 1. **FR-4.8** — kecepatan putar 0,5x–2x, pitch, dan preferensi kecepatan default belum ada. **(selesai)**
 - [x] 2. **§8 / FR-5.1–5.2** — izin `MODIFY_AUDIO_SETTINGS` untuk efek audio belum dideklarasikan di manifest. **(selesai)**
 - [ ] 3. **FR-2.5** — deteksi pemasangan/pencabutan kartu memori (receiver mount/unmount) belum ada; lagu hilang baru ditandai saat scan berikutnya. **(ditunda)**
-- [ ] 4. **FR-1.2** — file gagal diputar belum ditandai dan belum dilewati otomatis; saat ini hanya menampilkan snackbar galat.
+- [x] 4. **FR-1.2** — file gagal diputar belum ditandai dan belum dilewati otomatis; saat ini hanya menampilkan snackbar galat. **(selesai)**
 - [ ] 5. **FR-1.3** — belum ada konfigurasi audio sink untuk output high-res 192 kHz/24-bit (float output); perlu konfigurasi dan verifikasi perangkat. **(dipindah ke M6b — Audio Hi-Res)**
 - [ ] 6. **FR-1.4** — pengaturan format audio yang disertakan/dikecualikan saat pemindaian belum ada.
 - [ ] 7. **FR-3.2** — scroll cepat berindeks huruf A–Z belum ada.

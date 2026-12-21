@@ -15,7 +15,7 @@ import com.saplayer.app.data.lyrics.LyricsOverrideEntity
         LyricsOverrideEntity::class,
         LyricsCacheEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class LibraryDatabase : RoomDatabase() {
