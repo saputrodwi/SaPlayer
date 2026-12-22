@@ -130,6 +130,66 @@ class AudioEffectsController @Inject constructor(
         scope.launch { repository.setCustomPreset(levelsMb) }
     }
 
+    /**
+     * Applies band gains to the live equalizer while a slider is dragged. Nothing is written to
+     * DataStore until the drag ends, so rapid pointer events stay smooth and leak-free.
+     */
+    fun previewCustomLevels(levelsMb: List<Int>) {
+        synchronized(lock) {
+            if (sessionId <= 0 || !currentSettings.effectsEnabled) return
+            val effect = equalizer ?: return
+            val bandFrequencies = capabilities.bandFrequenciesHz
+            if (bandFrequencies.isEmpty()) return
+            val low = capabilities.bandLevelMinMb
+            val high = capabilities.bandLevelMaxMb
+            try {
+                val count = minOf(bandFrequencies.size, levelsMb.size)
+                for (index in 0 until count) {
+                    val level = levelsMb[index].coerceIn(low, high)
+                    effect.setBandLevel(index.toShort(), level.toShort())
+                }
+                effect.setEnabled(true)
+            } catch (e: Exception) {
+                releaseEqualizerLocked()
+                capabilities = capabilities.copy(
+                    equalizerSupported = false,
+                    bandFrequenciesHz = emptyList(),
+                )
+                publishLocked()
+            }
+        }
+    }
+
+    fun previewBassBoost(strength: Int) {
+        synchronized(lock) {
+            if (sessionId <= 0 || !currentSettings.effectsEnabled) return
+            val effect = bassBoost ?: return
+            try {
+                effect.setStrength(strength.coerceIn(0, EFFECT_STRENGTH_MAX).toShort())
+                effect.setEnabled(true)
+            } catch (e: Exception) {
+                releaseBassBoostLocked()
+                capabilities = capabilities.copy(bassBoostSupported = false)
+                publishLocked()
+            }
+        }
+    }
+
+    fun previewVirtualizer(strength: Int) {
+        synchronized(lock) {
+            if (sessionId <= 0 || !currentSettings.effectsEnabled) return
+            val effect = virtualizer ?: return
+            try {
+                effect.setStrength(strength.coerceIn(0, EFFECT_STRENGTH_MAX).toShort())
+                effect.setEnabled(true)
+            } catch (e: Exception) {
+                releaseVirtualizerLocked()
+                capabilities = capabilities.copy(virtualizerSupported = false)
+                publishLocked()
+            }
+        }
+    }
+
     fun setBassBoost(strength: Int) {
         scope.launch { repository.setBassBoost(strength) }
     }

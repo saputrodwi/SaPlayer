@@ -32,6 +32,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +86,9 @@ fun AudioEffectsRoute(
         onPlaybackPitchChange = viewModel::setPlaybackPitchPercent,
         onResumeOnHeadsetReconnectChange = viewModel::setResumeOnHeadsetReconnect,
         onOpenSystemPanel = { viewModel.openSystemPanel(context) },
+        onPreviewCustomLevels = viewModel::previewCustomLevels,
+        onPreviewBassBoost = viewModel::previewBassBoost,
+        onPreviewVirtualizer = viewModel::previewVirtualizer,
         modifier = modifier,
     )
 }
@@ -105,6 +109,9 @@ fun AudioEffectsScreen(
     onPlaybackSpeedChange: (Int) -> Unit = {},
     onPlaybackPitchChange: (Int) -> Unit = {},
     onResumeOnHeadsetReconnectChange: (Boolean) -> Unit = {},
+    onPreviewCustomLevels: (List<Int>) -> Unit = {},
+    onPreviewBassBoost: (Int) -> Unit = {},
+    onPreviewVirtualizer: (Int) -> Unit = {},
 ) {
     val settings = state.settings
     val capabilities = state.capabilities
@@ -151,6 +158,7 @@ fun AudioEffectsScreen(
                         EqualizerBands(
                             settings = settings,
                             capabilities = capabilities,
+                            onPreviewLevels = onPreviewCustomLevels,
                             onCustomLevelsSaved = onCustomLevelsSaved,
                         )
                     }
@@ -162,6 +170,7 @@ fun AudioEffectsScreen(
                         StrengthSlider(
                             label = stringResource(R.string.audio_section_bass_boost),
                             strength = settings.bassBoost,
+                            onPreview = onPreviewBassBoost,
                             onCommit = onBassBoostChange,
                         )
                     }
@@ -173,6 +182,7 @@ fun AudioEffectsScreen(
                         StrengthSlider(
                             label = stringResource(R.string.audio_section_virtualizer),
                             strength = settings.virtualizer,
+                            onPreview = onPreviewVirtualizer,
                             onCommit = onVirtualizerChange,
                         )
                     }
@@ -403,6 +413,7 @@ private fun PresetChips(
 private fun EqualizerBands(
     settings: AudioSettings,
     capabilities: AudioEffectCapabilities,
+    onPreviewLevels: (List<Int>) -> Unit,
     onCustomLevelsSaved: (List<Int>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -423,18 +434,20 @@ private fun EqualizerBands(
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         frequencies.forEachIndexed { index, frequencyHz ->
+            val levelsWith = { newLevelMb: Int ->
+                effectiveLevels.toMutableList().also { updated ->
+                    if (index in updated.indices) {
+                        updated[index] = newLevelMb
+                    }
+                }
+            }
             BandSliderRow(
                 frequencyHz = frequencyHz,
                 levelMb = effectiveLevels.getOrElse(index) { 0 },
                 minMb = capabilities.bandLevelMinMb,
                 maxMb = capabilities.bandLevelMaxMb,
-                onCommit = { newLevelMb ->
-                    val updated = effectiveLevels.toMutableList()
-                    if (index in updated.indices) {
-                        updated[index] = newLevelMb
-                    }
-                    onCustomLevelsSaved(updated)
-                },
+                onPreview = { newLevelMb -> onPreviewLevels(levelsWith(newLevelMb)) },
+                onCommit = { newLevelMb -> onCustomLevelsSaved(levelsWith(newLevelMb)) },
             )
         }
     }
@@ -446,13 +459,17 @@ private fun BandSliderRow(
     levelMb: Int,
     minMb: Int,
     maxMb: Int,
+    onPreview: (Int) -> Unit,
     onCommit: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var dragValue by remember(frequencyHz) { mutableStateOf<Float?>(null) }
+    var pendingCommit by remember(frequencyHz) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(levelMb) { pendingCommit = null }
     val low = minMb.toFloat()
     val high = maxMb.toFloat()
-    val currentValue = (dragValue ?: levelMb.toFloat()).coerceIn(low, high)
+    val baseLevelMb = pendingCommit ?: levelMb
+    val currentValue = (dragValue ?: baseLevelMb.toFloat()).coerceIn(low, high)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -473,18 +490,24 @@ private fun BandSliderRow(
         val label = EqualizerCurves.formatBandFrequency(frequencyHz)
         Slider(
             value = currentValue,
-            onValueChange = { dragValue = it },
+            onValueChange = { raw ->
+                dragValue = raw
+                onPreview(raw.roundToInt().coerceIn(minMb, maxMb))
+            },
             onValueChangeFinished = {
                 val committed = (dragValue ?: levelMb.toFloat())
                     .roundToInt()
                     .coerceIn(minMb, maxMb)
                 dragValue = null
+                pendingCommit = committed
+                onPreview(committed)
                 onCommit(committed)
             },
             valueRange = low..high,
             colors = sliderColors(),
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = Spacing.touchTarget)
                 .semantics { contentDescription = label },
         )
     }
@@ -494,12 +517,16 @@ private fun BandSliderRow(
 private fun StrengthSlider(
     label: String,
     strength: Int,
+    onPreview: (Int) -> Unit,
     onCommit: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var dragValue by remember { mutableStateOf<Float?>(null) }
+    var pendingCommit by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(strength) { pendingCommit = null }
     val maxStrength = EFFECT_STRENGTH_MAX.toFloat()
-    val currentValue = (dragValue ?: strength.toFloat()).coerceIn(0f, maxStrength)
+    val baseStrength = pendingCommit ?: strength
+    val currentValue = (dragValue ?: baseStrength.toFloat()).coerceIn(0f, maxStrength)
     val percent = (currentValue / maxStrength * 100f).roundToInt().coerceIn(0, 100)
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
@@ -510,18 +537,24 @@ private fun StrengthSlider(
         )
         Slider(
             value = currentValue,
-            onValueChange = { dragValue = it },
+            onValueChange = { raw ->
+                dragValue = raw
+                onPreview(raw.roundToInt().coerceIn(0, EFFECT_STRENGTH_MAX))
+            },
             onValueChangeFinished = {
                 val committed = (dragValue ?: strength.toFloat())
                     .roundToInt()
                     .coerceIn(0, EFFECT_STRENGTH_MAX)
                 dragValue = null
+                pendingCommit = committed
+                onPreview(committed)
                 onCommit(committed)
             },
             valueRange = 0f..maxStrength,
             colors = sliderColors(),
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = Spacing.touchTarget)
                 .semantics { contentDescription = label },
         )
     }
@@ -534,8 +567,11 @@ private fun CrossfadeControl(
     modifier: Modifier = Modifier,
 ) {
     var dragValue by remember { mutableStateOf<Float?>(null) }
+    var pendingCommit by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(seconds) { pendingCommit = null }
     val maxSeconds = CrossfadeRules.MAX_SECONDS.toFloat()
-    val currentValue = (dragValue ?: seconds.toFloat()).coerceIn(0f, maxSeconds)
+    val baseSeconds = pendingCommit ?: seconds
+    val currentValue = (dragValue ?: baseSeconds.toFloat()).coerceIn(0f, maxSeconds)
     val rounded = currentValue.roundToInt().coerceIn(0, CrossfadeRules.MAX_SECONDS)
     val label = stringResource(R.string.audio_crossfade_title)
     Column(modifier = modifier.fillMaxWidth()) {
@@ -572,13 +608,14 @@ private fun CrossfadeControl(
                     .roundToInt()
                     .coerceIn(0, CrossfadeRules.MAX_SECONDS)
                 dragValue = null
+                pendingCommit = committed
                 onCommit(committed)
             },
             valueRange = 0f..maxSeconds,
-            steps = CrossfadeRules.MAX_SECONDS - 1,
             colors = sliderColors(),
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = Spacing.touchTarget)
                 .semantics { contentDescription = label },
         )
     }
@@ -597,9 +634,12 @@ private fun PlaybackRateSlider(
     modifier: Modifier = Modifier,
 ) {
     var dragPercent by remember { mutableStateOf<Float?>(null) }
+    var pendingCommit by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(percent) { pendingCommit = null }
     val minValue = minPercent.toFloat()
     val maxValue = maxPercent.toFloat()
-    val currentValue = (dragPercent ?: percent.toFloat()).coerceIn(minValue, maxValue)
+    val basePercent = pendingCommit ?: percent
+    val currentValue = (dragPercent ?: basePercent.toFloat()).coerceIn(minValue, maxValue)
     val shownPercent = snapPercent(currentValue.roundToInt())
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -634,14 +674,14 @@ private fun PlaybackRateSlider(
                     (dragPercent ?: percent.toFloat()).roundToInt(),
                 )
                 dragPercent = null
+                pendingCommit = committed
                 onCommit(committed)
             },
             valueRange = minValue..maxValue,
-            steps = ((maxPercent - minPercent) / PlaybackSpeedRules.STEP_PERCENT - 1)
-                .coerceAtLeast(0),
             colors = sliderColors(),
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = Spacing.touchTarget)
                 .semantics { contentDescription = title },
         )
     }

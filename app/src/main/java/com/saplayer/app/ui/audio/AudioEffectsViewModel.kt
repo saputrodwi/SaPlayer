@@ -22,6 +22,12 @@ class AudioEffectsViewModel @Inject constructor(
 
     fun saveCustomPreset(levelsMb: List<Int>) = controller.saveCustomPreset(levelsMb)
 
+    fun previewCustomLevels(levelsMb: List<Int>) = controller.previewCustomLevels(levelsMb)
+
+    fun previewBassBoost(strength: Int) = controller.previewBassBoost(strength)
+
+    fun previewVirtualizer(strength: Int) = controller.previewVirtualizer(strength)
+
     fun setBassBoost(strength: Int) = controller.setBassBoost(strength)
 
     fun setVirtualizer(strength: Int) = controller.setVirtualizer(strength)
