@@ -55,7 +55,11 @@ import com.saplayer.app.domain.model.AlbumSummary
 import com.saplayer.app.domain.model.ArtistSummary
 import com.saplayer.app.domain.model.FolderNode
 import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.toArtworkRef
 import com.saplayer.app.player.formatDuration
+import com.saplayer.app.ui.artwork.AlbumArtwork
+import com.saplayer.app.ui.artwork.AlbumPlaceholder
+import com.saplayer.app.ui.artwork.MusicNotePlaceholder
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
 
@@ -366,6 +370,13 @@ fun SongRow(
             .padding(vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        AlbumArtwork(
+            ref = song.toArtworkRef(),
+            modifier = Modifier.size(Sizes.artworkList),
+            placeholder = { MusicNotePlaceholder(glyphSize = Sizes.iconSmall) },
+            shape = MaterialTheme.shapes.small,
+        )
+        Spacer(modifier = Modifier.width(Spacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = song.title,
@@ -474,6 +485,13 @@ fun AlbumRow(
             .padding(vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        AlbumArtwork(
+            ref = album.artworkRef,
+            modifier = Modifier.size(Sizes.artworkList),
+            placeholder = { AlbumPlaceholder(glyphSize = Sizes.iconSmall) },
+            shape = MaterialTheme.shapes.small,
+        )
+        Spacer(modifier = Modifier.width(Spacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,

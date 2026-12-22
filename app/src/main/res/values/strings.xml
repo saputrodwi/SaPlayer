@@ -55,6 +55,7 @@
     </plurals>
 
     <!-- Theme and settings (M3) -->
+    <string name="album_artwork">Album cover</string>
     <string name="action_open_settings">Open settings</string>
     <string name="action_show_queue">Show queue</string>
     <string name="action_show_player">Show now playing</string>

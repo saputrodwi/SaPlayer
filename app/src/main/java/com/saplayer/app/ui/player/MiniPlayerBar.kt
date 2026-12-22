@@ -27,6 +27,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.saplayer.app.R
+import com.saplayer.app.domain.model.ArtworkRef
+import com.saplayer.app.ui.artwork.AlbumArtwork
+import com.saplayer.app.ui.artwork.MusicNotePlaceholder
 import com.saplayer.app.ui.theme.LocalGradientColors
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
@@ -39,6 +42,7 @@ fun MiniPlayerBar(
     onTogglePlay: () -> Unit,
     onOpen: () -> Unit,
     progress: Float = 0f,
+    artworkRef: ArtworkRef? = null,
     modifier: Modifier = Modifier,
 ) {
     val gradient = LocalGradientColors.current
@@ -78,24 +82,12 @@ fun MiniPlayerBar(
                 ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(Sizes.swatch)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(
-                            brush = Brush.linearGradient(
-                                colors = listOf(gradient.brandStart, gradient.brandEnd),
-                            ),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_music_note),
-                        contentDescription = null,
-                        modifier = Modifier.size(Sizes.iconMedium),
-                        tint = gradient.onHero,
-                    )
-                }
+                AlbumArtwork(
+                    ref = artworkRef,
+                    modifier = Modifier.size(Sizes.swatch),
+                    placeholder = { MusicNotePlaceholder(glyphSize = Sizes.iconMedium) },
+                    shape = MaterialTheme.shapes.small,
+                )
                 Spacer(modifier = Modifier.width(Spacing.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

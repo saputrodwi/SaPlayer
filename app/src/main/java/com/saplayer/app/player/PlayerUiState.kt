@@ -1,6 +1,7 @@
 package com.saplayer.app.player
 
 import androidx.compose.runtime.Immutable
+import com.saplayer.app.domain.model.ArtworkRef
 import com.saplayer.app.domain.model.LyricsContent
 import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.OnlineLyricsOutcome
@@ -57,6 +58,7 @@ data class PlayerUiState(
     val shuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val isCurrentFavorite: Boolean = false,
+    val artworkRef: ArtworkRef? = null,
     val failure: PlayerFailure? = null,
 ) {
     val currentItem: QueueItem? get() = queue.getOrNull(currentIndex)

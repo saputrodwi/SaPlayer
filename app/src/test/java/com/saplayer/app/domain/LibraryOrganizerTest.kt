@@ -64,12 +64,14 @@ class LibraryOrganizerTest {
         assertEquals("North", daily.artist)
         assertEquals(2, daily.songCount)
         assertEquals(150_000L, daily.durationMs)
+        assertEquals("1", daily.artworkRef?.uri)
         val unknown = albums.first { it.key.isEmpty() }
         assertEquals("", unknown.title)
         assertEquals(1, unknown.songCount)
         val mix = albums.first { it.key == "mix" }
         assertEquals(null, mix.artist)
         assertEquals(2, mix.songCount)
+        assertEquals("4", mix.artworkRef?.uri)
     }
 
     @Test

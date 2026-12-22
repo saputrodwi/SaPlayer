@@ -295,6 +295,7 @@ fun LibraryScreen(
                         onTogglePlay = onTogglePlay,
                         onOpen = onOpenPlayer,
                         progress = playerState.progress,
+                        artworkRef = playerState.artworkRef,
                     )
                 }
                 NavigationBar {

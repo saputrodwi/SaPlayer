@@ -24,6 +24,7 @@ import com.saplayer.app.domain.model.LyricsLoadResult
 import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.OnlineLyricsOutcome
 import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.toArtworkRef
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -66,7 +67,7 @@ class PlayerViewModel @Inject constructor(
     private var lyricsSettingsCollector: Job? = null
     private var connectStarted = false
     private var favoriteUris: Set<String> = emptySet()
-    private var libraryUris: Set<String> = emptySet()
+    private var librarySongsByUri: Map<String, Song> = emptyMap()
     private var lyricsLoadJob: Job? = null
     private var lyricsSearchJob: Job? = null
     private var loadedLyricsUri: String? = null
@@ -122,22 +123,25 @@ class PlayerViewModel @Inject constructor(
         libraryCollector = viewModelScope.launch {
             libraryRepository.songs
                 .map { songs ->
-                    val uris = HashSet<String>(songs.size)
+                    val songsByUri = HashMap<String, Song>(songs.size)
                     val favorites = HashSet<String>()
                     for (song in songs) {
-                        uris.add(song.uri)
+                        songsByUri[song.uri] = song
                         if (song.isFavorite) favorites.add(song.uri)
                     }
-                    uris to favorites
+                    songsByUri to favorites
                 }
                 .flowOn(Dispatchers.Default)
-                .collect { (uris, favorites) ->
-                    libraryUris = uris
+                .collect { (songsByUri, favorites) ->
+                    librarySongsByUri = songsByUri
                     favoriteUris = favorites
                     _uiState.update { state ->
                         val currentUri = state.currentItem?.mediaId
                         state.copy(
                             isCurrentFavorite = currentUri != null && currentUri in favorites,
+                            artworkRef = currentUri?.let {
+                                songsByUri[it]?.toArtworkRef()
+                            },
                         )
                     }
                 }
@@ -312,7 +316,7 @@ class PlayerViewModel @Inject constructor(
 
     fun toggleFavorite() = withController { activeController ->
         val uri = activeController.currentMediaItem?.mediaId ?: return@withController
-        if (uri !in libraryUris) return@withController
+        if (uri !in librarySongsByUri) return@withController
         val target = !_uiState.value.isCurrentFavorite
         _uiState.update { it.copy(isCurrentFavorite = target) }
         viewModelScope.launch {
@@ -472,6 +476,7 @@ class PlayerViewModel @Inject constructor(
         }
         val playState = player.playbackState
         val currentUri = player.currentMediaItem?.mediaId
+        val artworkRef = currentUri?.let { librarySongsByUri[it]?.toArtworkRef() }
         loadLyrics(currentUri)
         _uiState.update { state ->
             state.copy(
@@ -488,6 +493,7 @@ class PlayerViewModel @Inject constructor(
                 shuffleEnabled = player.shuffleModeEnabled,
                 repeatMode = player.repeatMode.toRepeatMode(),
                 isCurrentFavorite = currentUri != null && currentUri in favoriteUris,
+                artworkRef = artworkRef,
             )
         }
     }

@@ -14,6 +14,7 @@ object Sizes {
     val playButton = 64.dp
     val progressStroke = 2.dp
     val swatch = 40.dp
+    val artworkList = 40.dp
     val artworkMax = 320.dp
     val artworkGlyph = 72.dp
     val miniProgressHeight = 2.dp

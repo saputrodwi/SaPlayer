@@ -63,9 +63,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saplayer.app.R
+import com.saplayer.app.domain.model.ArtworkRef
 import com.saplayer.app.player.RepeatMode
 import com.saplayer.app.player.SleepTimerState
 import com.saplayer.app.player.formatDuration
+import com.saplayer.app.ui.artwork.AlbumArtwork
+import com.saplayer.app.ui.artwork.MusicNotePlaceholder
 import com.saplayer.app.ui.theme.LocalGradientColors
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
@@ -185,6 +188,7 @@ fun NowPlayingBody(
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
     onOpenLyrics: (() -> Unit)? = null,
+    artworkRef: ArtworkRef? = null,
     modifier: Modifier = Modifier,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
@@ -201,7 +205,7 @@ fun NowPlayingBody(
             .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ArtworkTile()
+        ArtworkTile(artworkRef = artworkRef)
         Spacer(modifier = Modifier.height(Spacing.xl))
         Text(
             text = title,
@@ -338,28 +342,20 @@ fun NowPlayingBody(
 }
 
 @Composable
-private fun ArtworkTile(modifier: Modifier = Modifier) {
-    val gradient = LocalGradientColors.current
-    Box(
+private fun ArtworkTile(
+    artworkRef: ArtworkRef?,
+    modifier: Modifier = Modifier,
+) {
+    AlbumArtwork(
+        ref = artworkRef,
         modifier = modifier
             .widthIn(max = Sizes.artworkMax)
             .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(gradient.brandStart, gradient.brandEnd),
-                ),
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_music_note),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.artworkGlyph),
-            tint = gradient.onHero,
-        )
-    }
+            .aspectRatio(1f),
+        placeholder = { MusicNotePlaceholder(glyphSize = Sizes.artworkGlyph) },
+        shape = MaterialTheme.shapes.extraLarge,
+        contentDescription = stringResource(R.string.album_artwork),
+    )
 }
 
 @Composable

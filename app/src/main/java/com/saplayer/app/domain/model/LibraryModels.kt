@@ -9,6 +9,7 @@ data class AlbumSummary(
     val artist: String?,
     val songCount: Int,
     val durationMs: Long,
+    val artworkRef: ArtworkRef? = null,
 )
 
 @Immutable

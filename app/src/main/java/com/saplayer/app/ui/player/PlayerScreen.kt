@@ -415,6 +415,7 @@ private fun PlayerContent(
                     isFavorite = state.isCurrentFavorite,
                     onToggleFavorite = onToggleFavorite,
                     onOpenLyrics = onOpenLyrics,
+                    artworkRef = state.artworkRef,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),

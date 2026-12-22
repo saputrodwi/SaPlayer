@@ -2,6 +2,7 @@ package com.saplayer.app.domain
 
 import com.saplayer.app.domain.model.AlbumSummary
 import com.saplayer.app.domain.model.ArtistSummary
+import com.saplayer.app.domain.model.toArtworkRef
 import com.saplayer.app.domain.model.FolderNode
 import com.saplayer.app.domain.model.Song
 import java.util.Locale
@@ -35,6 +36,9 @@ object LibraryOrganizer {
                 artist = distinctArtists.singleOrNull(),
                 songCount = group.size,
                 durationMs = group.sumOf { it.durationMs },
+                artworkRef = group.firstOrNull { song ->
+                    song.album?.isNotBlank() == true
+                }?.toArtworkRef() ?: group.firstOrNull()?.toArtworkRef(),
             )
         }.sortedWith(
             compareBy<AlbumSummary> { it.title.lowercase(Locale.ROOT) }
