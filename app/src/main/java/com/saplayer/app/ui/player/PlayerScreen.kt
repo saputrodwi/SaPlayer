@@ -44,7 +44,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,16 +80,17 @@ private const val AUDIO_MIME_TYPE = "audio/*"
 fun PlayerRoute(
     modifier: Modifier = Modifier,
     viewModel: PlayerViewModel = viewModel(),
+    showQueue: Boolean = false,
     onBack: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
     onOpenAudioEffects: (() -> Unit)? = null,
+    onOpenLyrics: (() -> Unit)? = null,
+    onOpenQueue: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val sleepTimerState by viewModel.sleepTimerState.collectAsStateWithLifecycle()
-    val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    var showLyrics by rememberSaveable { mutableStateOf(false) }
 
     val audioPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -125,22 +125,6 @@ fun PlayerRoute(
         }
     }
 
-    if (showLyrics) {
-        LyricsRoute(
-            playerState = state,
-            lyricsState = lyricsState,
-            onBack = { showLyrics = false },
-            onSeek = viewModel::seekToPosition,
-            onImportLyrics = viewModel::importLyrics,
-            onRemoveManualLyrics = viewModel::removeManualLyrics,
-            onSetFontPercent = viewModel::setLyricsFontPercent,
-            onSetOffsetMs = viewModel::setLyricsOffsetMs,
-            onClearImportFailure = viewModel::clearLyricsImportFailure,
-            onSearchOnline = viewModel::searchOnlineLyrics,
-            modifier = modifier,
-        )
-        return
-    }
     if (onBack != null) {
         BackHandler(onBack = onBack)
     }
@@ -161,7 +145,9 @@ fun PlayerRoute(
         onOpenSettings = onOpenSettings,
         onOpenAudioEffects = onOpenAudioEffects,
         onToggleFavorite = viewModel::toggleFavorite,
-        onOpenLyrics = { showLyrics = true },
+        onOpenLyrics = onOpenLyrics,
+        showQueue = showQueue,
+        onOpenQueue = onOpenQueue,
         sleepTimerState = sleepTimerState,
         onStartSleepTimer = viewModel::startSleepTimer,
         onStopAfterCurrentTrack = viewModel::stopAfterCurrentTrack,
@@ -190,6 +176,8 @@ fun PlayerScreen(
     onOpenAudioEffects: (() -> Unit)? = null,
     onToggleFavorite: (() -> Unit)? = null,
     onOpenLyrics: (() -> Unit)? = null,
+    showQueue: Boolean = false,
+    onOpenQueue: (() -> Unit)? = null,
     sleepTimerState: SleepTimerState = SleepTimerState(),
     onStartSleepTimer: (Int) -> Unit = {},
     onStopAfterCurrentTrack: () -> Unit = {},
@@ -230,6 +218,8 @@ fun PlayerScreen(
                 onOpenAudioEffects = onOpenAudioEffects,
                 onToggleFavorite = onToggleFavorite,
                 onOpenLyrics = onOpenLyrics,
+                showQueue = showQueue,
+                onOpenQueue = onOpenQueue,
                 sleepTimerState = sleepTimerState,
                 onStartSleepTimer = onStartSleepTimer,
                 onStopAfterCurrentTrack = onStopAfterCurrentTrack,
@@ -355,6 +345,8 @@ private fun PlayerContent(
     onOpenAudioEffects: (() -> Unit)? = null,
     onToggleFavorite: (() -> Unit)? = null,
     onOpenLyrics: (() -> Unit)? = null,
+    showQueue: Boolean = false,
+    onOpenQueue: (() -> Unit)? = null,
     sleepTimerState: SleepTimerState = SleepTimerState(),
     onStartSleepTimer: (Int) -> Unit = {},
     onStopAfterCurrentTrack: () -> Unit = {},
@@ -364,11 +356,7 @@ private fun PlayerContent(
 ) {
     val currentItem = state.currentItem
     val unknownTitle = stringResource(R.string.unknown_title)
-    var showQueue by rememberSaveable { mutableStateOf(false) }
-    var showSleepTimerSheet by rememberSaveable { mutableStateOf(false) }
-    if (showQueue) {
-        BackHandler { showQueue = false }
-    }
+    var showSleepTimerSheet by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
@@ -386,7 +374,7 @@ private fun PlayerContent(
             PlayerTopBar(
                 showQueue = showQueue,
                 onBack = onBack,
-                onToggleQueue = { showQueue = !showQueue },
+                onToggleQueue = { onOpenQueue?.invoke() },
                 onOpenSettings = onOpenSettings,
                 onOpenAudioEffects = onOpenAudioEffects,
                 onOpenSleepTimer = { showSleepTimerSheet = true },

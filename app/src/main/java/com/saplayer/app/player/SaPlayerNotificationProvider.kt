@@ -3,6 +3,7 @@ package com.saplayer.app.player
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -228,7 +229,9 @@ class SaPlayerNotificationProvider(
     ): StyleAndViews {
         if (rich) {
             try {
+                val contentIntent = mediaSession.sessionActivity
                 val compact = buildCompactView(
+                    contentIntent = contentIntent,
                     buttons = buttons,
                     actions = actions,
                     status = status,
@@ -238,6 +241,7 @@ class SaPlayerNotificationProvider(
                     artwork = artwork,
                 )
                 val expanded = buildExpandedView(
+                    contentIntent = contentIntent,
                     buttons = buttons,
                     actions = actions,
                     status = status,
@@ -261,6 +265,7 @@ class SaPlayerNotificationProvider(
     }
 
     private fun buildCompactView(
+        contentIntent: PendingIntent?,
         buttons: List<NotificationButton>,
         actions: List<NotificationCompat.Action>,
         status: NotificationStatus,
@@ -270,6 +275,7 @@ class SaPlayerNotificationProvider(
         artwork: NotificationArtworkLoader.Artwork?,
     ): RemoteViews {
         val views = RemoteViews(appContext.packageName, R.layout.notification_compact)
+        contentIntent?.let { views.setOnClickPendingIntent(R.id.notif_compact_root, it) }
         views.setInt(R.id.notif_compact_root, "setBackgroundColor", background.toInt())
         views.setImageViewBitmap(
             R.id.notif_compact_cover,
@@ -285,6 +291,7 @@ class SaPlayerNotificationProvider(
     }
 
     private fun buildExpandedView(
+        contentIntent: PendingIntent?,
         buttons: List<NotificationButton>,
         actions: List<NotificationCompat.Action>,
         status: NotificationStatus,
@@ -296,6 +303,7 @@ class SaPlayerNotificationProvider(
         artwork: NotificationArtworkLoader.Artwork?,
     ): RemoteViews {
         val views = RemoteViews(appContext.packageName, R.layout.notification_expanded)
+        contentIntent?.let { views.setOnClickPendingIntent(R.id.notif_expanded_root, it) }
         views.setInt(R.id.notif_expanded_root, "setBackgroundColor", background.toInt())
         views.setImageViewBitmap(
             R.id.notif_cover,

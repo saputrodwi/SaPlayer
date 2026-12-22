@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -90,6 +91,10 @@ fun LibraryRoute(
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = viewModel(),
     playerViewModel: PlayerViewModel = viewModel(),
+    detail: LibraryDetail? = null,
+    selectedTab: LibraryTab = LibraryTab.SONGS,
+    onTabSelected: (LibraryTab) -> Unit = {},
+    onDetailSelected: (LibraryDetail?) -> Unit = {},
     onOpenPlayer: () -> Unit,
     onOpenSettings: () -> Unit = {},
 ) {
@@ -154,11 +159,8 @@ fun LibraryRoute(
         }
     }
 
-    var selectedTab by rememberSaveable { mutableStateOf(LibraryTab.SONGS) }
-    var detail by remember { mutableStateOf<LibraryDetail?>(null) }
-
     if (detail != null) {
-        BackHandler { detail = null }
+        BackHandler { onDetailSelected(null) }
     }
 
     LibraryScreen(
@@ -169,11 +171,8 @@ fun LibraryRoute(
         detail = detail,
         snackbarHostState = snackbarHostState,
         onQueryChange = viewModel::setQuery,
-        onTabSelected = { tab ->
-            detail = null
-            selectedTab = tab
-        },
-        onDetailSelected = { detail = it },
+        onTabSelected = onTabSelected,
+        onDetailSelected = onDetailSelected,
         onRequestPermission = { permissionLauncher.launch(audioPermission) },
         onScan = viewModel::scanNow,
         onAddFolder = { folderPicker.launch(null) },
@@ -260,6 +259,7 @@ fun LibraryScreen(
     var deleteTarget by remember { mutableStateOf<Playlist?>(null) }
     var addSongsTarget by remember { mutableStateOf<Playlist?>(null) }
     var addToPlaylistSong by remember { mutableStateOf<Song?>(null) }
+    val tabStateHolder = rememberSaveableStateHolder()
 
     val currentDetail = detail
     val manualPlaylist = (currentDetail as? LibraryDetail.Playlist)?.let { playlistDetail ->
@@ -496,57 +496,55 @@ fun LibraryScreen(
                         ),
                     )
                 }
-                when (selectedTab) {
-                    LibraryTab.SONGS -> SongsTab(
-                        state = state,
-                        hasAudioPermission = hasAudioPermission,
-                        onRequestPermission = onRequestPermission,
-                        onScan = onScan,
-                        onAddFolder = onAddFolder,
-                        onPlaySongs = onPlaySongs,
-                        onToggleFavorite = onToggleFavorite,
-                        onAddToPlaylist = { addToPlaylistSong = it },
-                        onPlayNext = enqueueNext,
-                        onAddToQueue = enqueueEnd,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) {
+                    tabStateHolder.SaveableStateProvider(selectedTab.name) {
+                        when (selectedTab) {
+                            LibraryTab.SONGS -> SongsTab(
+                                state = state,
+                                hasAudioPermission = hasAudioPermission,
+                                onRequestPermission = onRequestPermission,
+                                onScan = onScan,
+                                onAddFolder = onAddFolder,
+                                onPlaySongs = onPlaySongs,
+                                onToggleFavorite = onToggleFavorite,
+                                onAddToPlaylist = { addToPlaylistSong = it },
+                                onPlayNext = enqueueNext,
+                                onAddToQueue = enqueueEnd,
+                                modifier = Modifier.fillMaxSize(),
+                            )
 
-                    LibraryTab.ALBUMS -> AlbumsTab(
-                        state = state,
-                        onDetailSelected = onDetailSelected,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                    )
+                            LibraryTab.ALBUMS -> AlbumsTab(
+                                state = state,
+                                onDetailSelected = onDetailSelected,
+                                modifier = Modifier.fillMaxSize(),
+                            )
 
-                    LibraryTab.ARTISTS -> ArtistsTab(
-                        state = state,
-                        onDetailSelected = onDetailSelected,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                    )
+                            LibraryTab.ARTISTS -> ArtistsTab(
+                                state = state,
+                                onDetailSelected = onDetailSelected,
+                                modifier = Modifier.fillMaxSize(),
+                            )
 
-                    LibraryTab.PLAYLISTS -> PlaylistsTab(
-                        state = state,
-                        onOpenDetail = onDetailSelected,
-                        onNewPlaylist = { showCreateDialog = true },
-                        onImportM3u = onRequestImportPlaylist,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                    )
+                            LibraryTab.PLAYLISTS -> PlaylistsTab(
+                                state = state,
+                                onOpenDetail = onDetailSelected,
+                                onNewPlaylist = { showCreateDialog = true },
+                                onImportM3u = onRequestImportPlaylist,
+                                modifier = Modifier.fillMaxSize(),
+                            )
 
-                    LibraryTab.FOLDERS -> FoldersTab(
-                        state = state,
-                        onDetailSelected = onDetailSelected,
-                        onAddFolder = onAddFolder,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                    )
+                            LibraryTab.FOLDERS -> FoldersTab(
+                                state = state,
+                                onDetailSelected = onDetailSelected,
+                                onAddFolder = onAddFolder,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -36,7 +36,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,8 +119,8 @@ fun SleepTimerSheet(
     onCancel: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var customMinutes by rememberSaveable { mutableStateOf("") }
-    var songCount by rememberSaveable { mutableStateOf("1") }
+    var customMinutes by remember { mutableStateOf("") }
+    var songCount by remember { mutableStateOf("1") }
     val parsedCustomMinutes = SleepTimerRules.parseMinutesInput(customMinutes)
     val parsedSongCount = SleepTimerRules.parseSongCountInput(songCount)
     ModalBottomSheet(

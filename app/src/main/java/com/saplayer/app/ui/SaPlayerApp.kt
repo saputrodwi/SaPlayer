@@ -1,9 +1,11 @@
 package com.saplayer.app.ui
 
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -11,21 +13,70 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.saplayer.app.domain.model.AutoPlaylist
 import com.saplayer.app.library.LibraryViewModel
 import com.saplayer.app.player.PlayerViewModel
 import com.saplayer.app.ui.audio.AudioEffectsRoute
+import com.saplayer.app.ui.audio.AudioEffectsViewModel
+import com.saplayer.app.ui.library.LibraryDetail
 import com.saplayer.app.ui.library.LibraryRoute
+import com.saplayer.app.ui.library.LibraryTab
+import com.saplayer.app.ui.player.LyricsRoute
 import com.saplayer.app.ui.player.PlayerRoute
 import com.saplayer.app.ui.settings.SettingsRoute
 import com.saplayer.app.ui.settings.SettingsViewModel
 import com.saplayer.app.ui.theme.SaPlayerTheme
 
+private object SaPlayerRoutes {
+    const val LIBRARY = "library"
+    const val PLAYER = "player"
+    const val QUEUE = "queue"
+    const val LYRICS = "lyrics"
+    const val SETTINGS = "settings"
+    const val AUDIO_EFFECTS = "audio_effects"
+
+    const val ALBUM = "detail/album/{key}?title={title}"
+    const val ARTIST = "detail/artist/{key}?name={name}"
+    const val FOLDER = "detail/folder/{path}?name={name}"
+    const val PLAYLIST = "detail/playlist/{playlistId}"
+    const val AUTO = "detail/auto/{type}"
+
+    fun detail(detail: LibraryDetail): String = when (detail) {
+        is LibraryDetail.Album -> album(detail.key, detail.title)
+        is LibraryDetail.Artist -> artist(detail.key, detail.name)
+        is LibraryDetail.Folder -> folder(detail.path, detail.name)
+        is LibraryDetail.Playlist -> "detail/playlist/${detail.id}"
+        is LibraryDetail.Auto -> "detail/auto/${detail.type.name}"
+    }
+
+    fun album(key: String, title: String): String =
+        "detail/album/${Uri.encode(key)}${query("title", title)}"
+
+    fun artist(key: String, name: String): String =
+        "detail/artist/${Uri.encode(key)}${query("name", name)}"
+
+    fun folder(path: String, name: String): String =
+        "detail/folder/${Uri.encode(path)}${query("name", name)}"
+
+    private fun query(name: String, value: String): String =
+        if (value.isBlank()) "" else "?$name=${Uri.encode(value)}"
+}
+
 /**
- * Root of the SaPlayer UI. Applies the persisted theme live and switches between the
- * library, the full Now Playing screen, the audio effects overlay, and the appearance settings.
+ * Root of the SaPlayer UI. Applies the persisted theme live and hosts every screen as its own
+ * navigation destination so back navigation and saveable screen state survive recreation.
  */
 @Composable
-fun SaPlayerApp(settingsViewModel: SettingsViewModel = viewModel()) {
+fun SaPlayerApp(
+    openPlayerRequest: Int = 0,
+    settingsViewModel: SettingsViewModel = viewModel(),
+) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     SaPlayerTheme(
         themeMode = settings.mode,
@@ -36,7 +87,10 @@ fun SaPlayerApp(settingsViewModel: SettingsViewModel = viewModel()) {
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            SaPlayerRoot(settingsViewModel = settingsViewModel)
+            SaPlayerRoot(
+                settingsViewModel = settingsViewModel,
+                openPlayerRequest = openPlayerRequest,
+            )
         }
     }
 }
@@ -44,34 +98,260 @@ fun SaPlayerApp(settingsViewModel: SettingsViewModel = viewModel()) {
 @Composable
 private fun SaPlayerRoot(
     settingsViewModel: SettingsViewModel,
+    openPlayerRequest: Int,
     playerViewModel: PlayerViewModel = viewModel(),
     libraryViewModel: LibraryViewModel = viewModel(),
+    audioEffectsViewModel: AudioEffectsViewModel = viewModel(),
 ) {
-    var showPlayer by rememberSaveable { mutableStateOf(false) }
-    var showSettings by rememberSaveable { mutableStateOf(false) }
-    var showAudioEffects by rememberSaveable { mutableStateOf(false) }
-    when {
-        showAudioEffects -> AudioEffectsRoute(
-            onBack = { showAudioEffects = false },
-        )
+    val navController = rememberNavController()
+    var selectedTab by rememberSaveable { mutableStateOf(LibraryTab.SONGS) }
 
-        showSettings -> SettingsRoute(
-            viewModel = settingsViewModel,
-            onBack = { showSettings = false },
-        )
-
-        showPlayer -> PlayerRoute(
-            viewModel = playerViewModel,
-            onBack = { showPlayer = false },
-            onOpenSettings = { showSettings = true },
-            onOpenAudioEffects = { showAudioEffects = true },
-        )
-
-        else -> LibraryRoute(
-            viewModel = libraryViewModel,
-            playerViewModel = playerViewModel,
-            onOpenPlayer = { showPlayer = true },
-            onOpenSettings = { showSettings = true },
-        )
+    NavHost(
+        navController = navController,
+        startDestination = SaPlayerRoutes.LIBRARY,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        composable(SaPlayerRoutes.LIBRARY) {
+            LibraryDestination(
+                navController = navController,
+                libraryViewModel = libraryViewModel,
+                playerViewModel = playerViewModel,
+                detail = null,
+                selectedTab = selectedTab,
+                onSelectedTabChange = { selectedTab = it },
+            )
+        }
+        composable(
+            route = SaPlayerRoutes.ALBUM,
+            arguments = listOf(
+                navArgument("key") { type = NavType.StringType },
+                navArgument("title") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { entry ->
+            LibraryDestination(
+                navController = navController,
+                libraryViewModel = libraryViewModel,
+                playerViewModel = playerViewModel,
+                detail = LibraryDetail.Album(
+                    key = entry.arguments?.getString("key").orEmpty(),
+                    title = entry.arguments?.getString("title").orEmpty(),
+                ),
+                selectedTab = selectedTab,
+                onSelectedTabChange = { selectedTab = it },
+            )
+        }
+        composable(
+            route = SaPlayerRoutes.ARTIST,
+            arguments = listOf(
+                navArgument("key") { type = NavType.StringType },
+                navArgument("name") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { entry ->
+            LibraryDestination(
+                navController = navController,
+                libraryViewModel = libraryViewModel,
+                playerViewModel = playerViewModel,
+                detail = LibraryDetail.Artist(
+                    key = entry.arguments?.getString("key").orEmpty(),
+                    name = entry.arguments?.getString("name").orEmpty(),
+                ),
+                selectedTab = selectedTab,
+                onSelectedTabChange = { selectedTab = it },
+            )
+        }
+        composable(
+            route = SaPlayerRoutes.FOLDER,
+            arguments = listOf(
+                navArgument("path") { type = NavType.StringType },
+                navArgument("name") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { entry ->
+            LibraryDestination(
+                navController = navController,
+                libraryViewModel = libraryViewModel,
+                playerViewModel = playerViewModel,
+                detail = LibraryDetail.Folder(
+                    path = entry.arguments?.getString("path").orEmpty(),
+                    name = entry.arguments?.getString("name").orEmpty(),
+                ),
+                selectedTab = selectedTab,
+                onSelectedTabChange = { selectedTab = it },
+            )
+        }
+        composable(
+            route = SaPlayerRoutes.PLAYLIST,
+            arguments = listOf(
+                navArgument("playlistId") { type = NavType.LongType },
+            ),
+        ) { entry ->
+            LibraryDestination(
+                navController = navController,
+                libraryViewModel = libraryViewModel,
+                playerViewModel = playerViewModel,
+                detail = LibraryDetail.Playlist(
+                    id = entry.arguments?.getLong("playlistId") ?: 0L,
+                ),
+                selectedTab = selectedTab,
+                onSelectedTabChange = { selectedTab = it },
+            )
+        }
+        composable(
+            route = SaPlayerRoutes.AUTO,
+            arguments = listOf(
+                navArgument("type") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            val typeName = entry.arguments?.getString("type")
+            val autoType = AutoPlaylist.entries.firstOrNull { it.name == typeName }
+            if (autoType != null) {
+                LibraryDestination(
+                    navController = navController,
+                    libraryViewModel = libraryViewModel,
+                    playerViewModel = playerViewModel,
+                    detail = LibraryDetail.Auto(autoType),
+                    selectedTab = selectedTab,
+                    onSelectedTabChange = { selectedTab = it },
+                )
+            } else {
+                LaunchedEffect(Unit) {
+                    navController.popBackStack()
+                }
+            }
+        }
+        composable(SaPlayerRoutes.PLAYER) {
+            PlayerRoute(
+                modifier = Modifier.fillMaxSize(),
+                viewModel = playerViewModel,
+                onBack = { navController.popBackStack() },
+                onOpenSettings = {
+                    navController.navigate(SaPlayerRoutes.SETTINGS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenAudioEffects = {
+                    navController.navigate(SaPlayerRoutes.AUDIO_EFFECTS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenLyrics = {
+                    navController.navigate(SaPlayerRoutes.LYRICS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenQueue = {
+                    navController.navigate(SaPlayerRoutes.QUEUE) {
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+        composable(SaPlayerRoutes.QUEUE) {
+            PlayerRoute(
+                modifier = Modifier.fillMaxSize(),
+                viewModel = playerViewModel,
+                showQueue = true,
+                onBack = { navController.popBackStack() },
+                onOpenSettings = {
+                    navController.navigate(SaPlayerRoutes.SETTINGS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenAudioEffects = {
+                    navController.navigate(SaPlayerRoutes.AUDIO_EFFECTS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenLyrics = {
+                    navController.navigate(SaPlayerRoutes.LYRICS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenQueue = { navController.popBackStack() },
+            )
+        }
+        composable(SaPlayerRoutes.LYRICS) {
+            LyricsRoute(
+                modifier = Modifier.fillMaxSize(),
+                viewModel = playerViewModel,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(SaPlayerRoutes.SETTINGS) {
+            SettingsRoute(
+                modifier = Modifier.fillMaxSize(),
+                viewModel = settingsViewModel,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(SaPlayerRoutes.AUDIO_EFFECTS) {
+            AudioEffectsRoute(
+                modifier = Modifier.fillMaxSize(),
+                viewModel = audioEffectsViewModel,
+                onBack = { navController.popBackStack() },
+            )
+        }
     }
+
+    LaunchedEffect(openPlayerRequest) {
+        if (openPlayerRequest > 0 &&
+            navController.currentDestination?.route != SaPlayerRoutes.PLAYER
+        ) {
+            navController.navigate(SaPlayerRoutes.PLAYER) {
+                popUpTo(SaPlayerRoutes.LIBRARY) { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryDestination(
+    navController: NavController,
+    libraryViewModel: LibraryViewModel,
+    playerViewModel: PlayerViewModel,
+    detail: LibraryDetail?,
+    selectedTab: LibraryTab,
+    onSelectedTabChange: (LibraryTab) -> Unit,
+) {
+    LibraryRoute(
+        modifier = Modifier.fillMaxSize(),
+        viewModel = libraryViewModel,
+        playerViewModel = playerViewModel,
+        detail = detail,
+        selectedTab = selectedTab,
+        onTabSelected = { tab ->
+            onSelectedTabChange(tab)
+            if (detail != null) {
+                navController.popBackStack()
+            }
+        },
+        onDetailSelected = { target ->
+            if (target == null) {
+                if (detail != null) navController.popBackStack()
+            } else {
+                navController.navigate(SaPlayerRoutes.detail(target)) {
+                    launchSingleTop = true
+                }
+            }
+        },
+        onOpenPlayer = {
+            navController.navigate(SaPlayerRoutes.PLAYER) {
+                launchSingleTop = true
+            }
+        },
+        onOpenSettings = {
+            navController.navigate(SaPlayerRoutes.SETTINGS) {
+                launchSingleTop = true
+            }
+        },
+    )
 }

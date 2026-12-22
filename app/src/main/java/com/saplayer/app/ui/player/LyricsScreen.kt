@@ -1,7 +1,6 @@
 package com.saplayer.app.ui.player
 
 import android.content.res.Configuration
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,6 +53,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.saplayer.app.R
 import com.saplayer.app.domain.LrcParser
 import com.saplayer.app.domain.LyricsRules
@@ -65,6 +66,7 @@ import com.saplayer.app.domain.model.LyricsSource
 import com.saplayer.app.domain.model.OnlineLyricsOutcome
 import com.saplayer.app.player.LyricsUiState
 import com.saplayer.app.player.PlayerUiState
+import com.saplayer.app.player.PlayerViewModel
 import com.saplayer.app.player.QueueItem
 import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
@@ -72,30 +74,24 @@ import com.saplayer.app.ui.theme.Spacing
 
 @Composable
 fun LyricsRoute(
-    playerState: PlayerUiState,
-    lyricsState: LyricsUiState,
     onBack: () -> Unit,
-    onSeek: (Long) -> Unit,
-    onImportLyrics: (Uri) -> Unit,
-    onRemoveManualLyrics: () -> Unit,
-    onSetFontPercent: (Int) -> Unit,
-    onSetOffsetMs: (Int) -> Unit,
-    onClearImportFailure: () -> Unit,
-    onSearchOnline: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: PlayerViewModel = viewModel(),
 ) {
     BackHandler(onBack = onBack)
+    val playerState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val importFailedText = stringResource(R.string.lyrics_import_failed)
     val lyricsPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri != null) onImportLyrics(uri)
+        if (uri != null) viewModel.importLyrics(uri)
     }
     LaunchedEffect(lyricsState.importFailed) {
         if (lyricsState.importFailed) {
             snackbarHostState.showSnackbar(importFailedText)
-            onClearImportFailure()
+            viewModel.clearLyricsImportFailure()
         }
     }
     LyricsScreen(
@@ -103,12 +99,12 @@ fun LyricsRoute(
         lyricsState = lyricsState,
         snackbarHostState = snackbarHostState,
         onBack = onBack,
-        onSeek = onSeek,
+        onSeek = viewModel::seekToPosition,
         onPickLyricsFile = { lyricsPicker.launch(arrayOf("*/*")) },
-        onRemoveManualLyrics = onRemoveManualLyrics,
-        onSetFontPercent = onSetFontPercent,
-        onSetOffsetMs = onSetOffsetMs,
-        onSearchOnline = onSearchOnline,
+        onRemoveManualLyrics = viewModel::removeManualLyrics,
+        onSetFontPercent = viewModel::setLyricsFontPercent,
+        onSetOffsetMs = viewModel::setLyricsOffsetMs,
+        onSearchOnline = viewModel::searchOnlineLyrics,
         modifier = modifier,
     )
 }
