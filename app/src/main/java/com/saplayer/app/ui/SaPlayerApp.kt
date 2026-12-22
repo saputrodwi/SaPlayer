@@ -93,6 +93,7 @@ fun SaPlayerApp(
                 openPlayerRequest = openPlayerRequest,
             )
         }
+        DebugCrashDialog()
     }
 }
 

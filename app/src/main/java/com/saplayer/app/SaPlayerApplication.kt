@@ -9,4 +9,9 @@ class SaPlayerApplication : Application(), Configuration.Provider {
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
+
+    override fun onCreate() {
+        super.onCreate()
+        DebugCrashReporter.install(this)
+    }
 }

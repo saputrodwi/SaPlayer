@@ -268,4 +268,9 @@
     <string name="media3_controls_pause_description">Pause</string>
     <string name="media3_controls_seek_to_previous_description">Previous track</string>
     <string name="media3_controls_seek_to_next_description">Next track</string>
+
+    <!-- Debug crash report (debug builds only) -->
+    <string name="debug_crash_title">Crash detected</string>
+    <string name="debug_crash_copy">Copy</string>
+    <string name="debug_crash_close">Close</string>
 </resources>

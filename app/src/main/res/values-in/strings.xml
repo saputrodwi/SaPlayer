@@ -266,4 +266,9 @@
     <string name="media3_controls_pause_description">Jeda</string>
     <string name="media3_controls_seek_to_previous_description">Lagu sebelumnya</string>
     <string name="media3_controls_seek_to_next_description">Lagu berikutnya</string>
+
+    <!-- Debug crash report (debug builds only) -->
+    <string name="debug_crash_title">Crash terdeteksi</string>
+    <string name="debug_crash_copy">Salin</string>
+    <string name="debug_crash_close">Tutup</string>
 </resources>
