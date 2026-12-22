@@ -97,7 +97,7 @@
     <string name="audio_title">Equalizer &amp; audio</string>
     <string name="audio_effects_title">Efek suara</string>
     <string name="audio_effects_desc">Terapkan equalizer, bass boost, dan virtualizer</string>
-    <string name="audio_effects_unsupported">Efek suara tidak didukung di perangkat ini.</string>
+    <string name="audio_effects_unsupported">Efek tidak didukung di perangkat ini.</string>
     <string name="audio_section_equalizer">Equalizer</string>
     <string name="audio_equalizer_unsupported">Equalizer tidak didukung di perangkat ini.</string>
     <string name="audio_section_bass_boost">Bass boost</string>

@@ -33,8 +33,13 @@ data class AudioEffectCapabilities(
     val bandLevelMinMb: Int = EqualizerCurves.DEFAULT_MIN_MB,
     val bandLevelMaxMb: Int = EqualizerCurves.DEFAULT_MAX_MB,
 ) {
+    val equalizerReady: Boolean
+        get() = equalizerSupported &&
+            bandFrequenciesHz.isNotEmpty() &&
+            bandLevelMinMb < bandLevelMaxMb
+
     val anySupported: Boolean
-        get() = equalizerSupported || bassBoostSupported || virtualizerSupported
+        get() = equalizerReady || bassBoostSupported || virtualizerSupported
 }
 
 @Immutable
@@ -74,7 +79,12 @@ class AudioEffectsController @Inject constructor(
             repository.audioSettings.collect { settings ->
                 synchronized(lock) {
                     currentSettings = settings
-                    applySettingsLocked(settings)
+                    try {
+                        applySettingsLocked(settings)
+                    } catch (e: Throwable) {
+                        releaseEffectsLocked()
+                        capabilities = AudioEffectCapabilities()
+                    }
                     publishLocked()
                 }
             }
@@ -90,9 +100,18 @@ class AudioEffectsController @Inject constructor(
             previousSession = sessionId
             releaseEffectsLocked()
             sessionId = newSessionId
-            capabilities = probeCapabilitiesLocked(newSessionId)
+            capabilities = try {
+                probeCapabilitiesLocked(newSessionId)
+            } catch (e: Throwable) {
+                AudioEffectCapabilities()
+            }
             systemPanelAvailable = hasSystemPanel(newSessionId)
-            applySettingsLocked(currentSettings)
+            try {
+                applySettingsLocked(currentSettings)
+            } catch (e: Throwable) {
+                releaseEffectsLocked()
+                capabilities = AudioEffectCapabilities()
+            }
             publishLocked()
         }
         if (previousSession > 0) {
@@ -139,17 +158,18 @@ class AudioEffectsController @Inject constructor(
             if (sessionId <= 0 || !currentSettings.effectsEnabled) return
             val effect = equalizer ?: return
             val bandFrequencies = capabilities.bandFrequenciesHz
-            if (bandFrequencies.isEmpty()) return
-            val low = capabilities.bandLevelMinMb
-            val high = capabilities.bandLevelMaxMb
+            if (bandFrequencies.isEmpty() || levelsMb.isEmpty()) return
+            val low = minOf(capabilities.bandLevelMinMb, capabilities.bandLevelMaxMb)
+            val high = maxOf(capabilities.bandLevelMinMb, capabilities.bandLevelMaxMb)
             try {
                 val count = minOf(bandFrequencies.size, levelsMb.size)
+                if (count <= 0) return
                 for (index in 0 until count) {
                     val level = levelsMb[index].coerceIn(low, high)
                     effect.setBandLevel(index.toShort(), level.toShort())
                 }
                 effect.setEnabled(true)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 releaseEqualizerLocked()
                 capabilities = capabilities.copy(
                     equalizerSupported = false,
@@ -167,7 +187,7 @@ class AudioEffectsController @Inject constructor(
             try {
                 effect.setStrength(strength.coerceIn(0, EFFECT_STRENGTH_MAX).toShort())
                 effect.setEnabled(true)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 releaseBassBoostLocked()
                 capabilities = capabilities.copy(bassBoostSupported = false)
                 publishLocked()
@@ -182,7 +202,7 @@ class AudioEffectsController @Inject constructor(
             try {
                 effect.setStrength(strength.coerceIn(0, EFFECT_STRENGTH_MAX).toShort())
                 effect.setEnabled(true)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 releaseVirtualizerLocked()
                 capabilities = capabilities.copy(virtualizerSupported = false)
                 publishLocked()
@@ -225,7 +245,7 @@ class AudioEffectsController @Inject constructor(
         val intent = panelIntent(activeSession)
         val resolved = try {
             intent.resolveActivity(context.packageManager)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             null
         }
         if (resolved == null) return false
@@ -235,7 +255,7 @@ class AudioEffectsController @Inject constructor(
         return try {
             context.startActivity(intent)
             true
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             false
         }
     }
@@ -263,7 +283,7 @@ class AudioEffectsController @Inject constructor(
                     }
                 }
                 effect.setEnabled(true)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 releaseEqualizerLocked()
                 capabilities = capabilities.copy(
                     equalizerSupported = false,
@@ -277,7 +297,7 @@ class AudioEffectsController @Inject constructor(
                     settings.bassBoost.coerceIn(0, EFFECT_STRENGTH_MAX).toShort(),
                 )
                 effect.setEnabled(true)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 releaseBassBoostLocked()
                 capabilities = capabilities.copy(bassBoostSupported = false)
             }
@@ -288,7 +308,7 @@ class AudioEffectsController @Inject constructor(
                     settings.virtualizer.coerceIn(0, EFFECT_STRENGTH_MAX).toShort(),
                 )
                 effect.setEnabled(true)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 releaseVirtualizerLocked()
                 capabilities = capabilities.copy(virtualizerSupported = false)
             }
@@ -296,42 +316,67 @@ class AudioEffectsController @Inject constructor(
     }
 
     private fun ensureEffectsLocked() {
+        if (sessionId <= 0) return
         if (equalizer == null && capabilities.equalizerSupported) {
-            equalizer = try {
-                Equalizer(0, sessionId)
-            } catch (e: Exception) {
+            val effect = createEqualizer(sessionId)
+            if (effect != null) {
+                equalizer = effect
+            } else {
                 capabilities = capabilities.copy(
                     equalizerSupported = false,
                     bandFrequenciesHz = emptyList(),
                 )
-                null
             }
         }
         if (bassBoost == null && capabilities.bassBoostSupported) {
-            bassBoost = try {
-                BassBoost(0, sessionId)
-            } catch (e: Exception) {
+            val effect = createBassBoost(sessionId)
+            if (effect != null) {
+                bassBoost = effect
+            } else {
                 capabilities = capabilities.copy(bassBoostSupported = false)
-                null
             }
         }
         if (virtualizer == null && capabilities.virtualizerSupported) {
-            virtualizer = try {
-                Virtualizer(0, sessionId)
-            } catch (e: Exception) {
+            val effect = createVirtualizer(sessionId)
+            if (effect != null) {
+                virtualizer = effect
+            } else {
                 capabilities = capabilities.copy(virtualizerSupported = false)
-                null
             }
         }
     }
 
-    private fun probeCapabilitiesLocked(id: Int): AudioEffectCapabilities {
-        var result = AudioEffectCapabilities()
-        val probeEqualizer = try {
-            Equalizer(0, id)
-        } catch (e: Exception) {
+    private fun createEqualizer(targetSessionId: Int): Equalizer? {
+        if (targetSessionId <= 0) return null
+        return try {
+            Equalizer(0, targetSessionId)
+        } catch (e: Throwable) {
             null
         }
+    }
+
+    private fun createBassBoost(targetSessionId: Int): BassBoost? {
+        if (targetSessionId <= 0) return null
+        return try {
+            BassBoost(0, targetSessionId)
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
+    private fun createVirtualizer(targetSessionId: Int): Virtualizer? {
+        if (targetSessionId <= 0) return null
+        return try {
+            Virtualizer(0, targetSessionId)
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
+    private fun probeCapabilitiesLocked(id: Int): AudioEffectCapabilities {
+        if (id <= 0) return AudioEffectCapabilities()
+        var result = AudioEffectCapabilities()
+        val probeEqualizer = createEqualizer(id)
         if (probeEqualizer != null) {
             try {
                 val bandCount = probeEqualizer.getNumberOfBands().toInt().coerceIn(0, MAX_BANDS)
@@ -347,39 +392,55 @@ class AudioEffectsController @Inject constructor(
                     EqualizerCurves.DEFAULT_MAX_MB
                 }
                 val validRange = rangeMin < rangeMax
-                val frequencies = (0 until bandCount).map { index ->
-                    val centerMilliHz = probeEqualizer.getCenterFreq(index.toShort())
-                    if (centerMilliHz > 0) {
-                        (centerMilliHz / 1_000).coerceAtLeast(1)
-                    } else {
-                        EqualizerCurves.anchorFrequenciesHz.getOrElse(index) { 1_000 }
+                val frequencies = if (bandCount > 0) {
+                    (0 until bandCount).map { index ->
+                        val centerMilliHz = probeEqualizer.getCenterFreq(index.toShort())
+                        if (centerMilliHz > 0) {
+                            (centerMilliHz / 1_000).coerceAtLeast(1)
+                        } else {
+                            EqualizerCurves.anchorFrequenciesHz.getOrElse(index) { 1_000 }
+                        }
                     }
+                } else {
+                    emptyList()
                 }
+                val supported = bandCount > 0 && frequencies.isNotEmpty()
                 result = result.copy(
-                    equalizerSupported = bandCount > 0,
-                    bandFrequenciesHz = frequencies,
-                    bandLevelMinMb = if (validRange) rangeMin else EqualizerCurves.DEFAULT_MIN_MB,
-                    bandLevelMaxMb = if (validRange) rangeMax else EqualizerCurves.DEFAULT_MAX_MB,
+                    equalizerSupported = supported,
+                    bandFrequenciesHz = if (supported) frequencies else emptyList(),
+                    bandLevelMinMb = if (supported && validRange) {
+                        rangeMin
+                    } else {
+                        EqualizerCurves.DEFAULT_MIN_MB
+                    },
+                    bandLevelMaxMb = if (supported && validRange) {
+                        rangeMax
+                    } else {
+                        EqualizerCurves.DEFAULT_MAX_MB
+                    },
                 )
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 // Treat as unsupported; controls will be disabled with an explanation in UI.
+                result = AudioEffectCapabilities()
             } finally {
                 safeRelease(probeEqualizer)
             }
         }
         result = result.copy(
-            bassBoostSupported = probeEffect { BassBoost(0, id) },
-            virtualizerSupported = probeEffect { Virtualizer(0, id) },
+            bassBoostSupported = probeEffect { createBassBoost(id) },
+            virtualizerSupported = probeEffect { createVirtualizer(id) },
         )
         return result
     }
 
-    private fun probeEffect(create: () -> AudioEffect): Boolean = try {
-        val effect = create()
+    private fun probeEffect(create: () -> AudioEffect?): Boolean {
+        val effect = try {
+            create()
+        } catch (e: Throwable) {
+            null
+        } ?: return false
         safeRelease(effect)
-        true
-    } catch (e: Exception) {
-        false
+        return true
     }
 
     private fun releaseEffectsLocked() {
@@ -407,7 +468,7 @@ class AudioEffectsController @Inject constructor(
         if (effect == null) return
         try {
             effect.release()
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             // Already released or controller lost; nothing else to clean up.
         }
     }
@@ -430,7 +491,7 @@ class AudioEffectsController @Inject constructor(
 
     private fun hasSystemPanel(targetSessionId: Int): Boolean = try {
         panelIntent(targetSessionId).resolveActivity(context.packageManager) != null
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         false
     }
 
@@ -450,7 +511,7 @@ class AudioEffectsController @Inject constructor(
                 putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
             }
             context.sendBroadcast(intent)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             // External equalizer announcements are best-effort and never block playback.
         }
     }

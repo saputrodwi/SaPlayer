@@ -147,7 +147,7 @@ fun AudioEffectsScreen(
                     }
                 }
                 AudioSection(title = stringResource(R.string.audio_section_equalizer)) {
-                    if (!capabilities.equalizerSupported) {
+                    if (!capabilities.equalizerReady) {
                         UnsupportedNote(stringResource(R.string.audio_equalizer_unsupported))
                     } else {
                         PresetChips(
@@ -418,17 +418,23 @@ private fun EqualizerBands(
     modifier: Modifier = Modifier,
 ) {
     val frequencies = capabilities.bandFrequenciesHz
-    if (frequencies.isEmpty()) {
+    val minMb = capabilities.bandLevelMinMb
+    val maxMb = capabilities.bandLevelMaxMb
+    if (frequencies.isEmpty() || minMb >= maxMb) {
         UnsupportedNote(stringResource(R.string.audio_equalizer_unsupported), modifier)
         return
     }
     val effectiveLevels = EqualizerCurves.levelsFor(
         preset = settings.preset,
         bandFrequenciesHz = frequencies,
-        minMb = capabilities.bandLevelMinMb,
-        maxMb = capabilities.bandLevelMaxMb,
+        minMb = minMb,
+        maxMb = maxMb,
         customLevelsMb = settings.customBandLevelsMb,
     )
+    if (effectiveLevels.isEmpty()) {
+        UnsupportedNote(stringResource(R.string.audio_equalizer_unsupported), modifier)
+        return
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -444,8 +450,8 @@ private fun EqualizerBands(
             BandSliderRow(
                 frequencyHz = frequencyHz,
                 levelMb = effectiveLevels.getOrElse(index) { 0 },
-                minMb = capabilities.bandLevelMinMb,
-                maxMb = capabilities.bandLevelMaxMb,
+                minMb = minMb,
+                maxMb = maxMb,
                 onPreview = { newLevelMb -> onPreviewLevels(levelsWith(newLevelMb)) },
                 onCommit = { newLevelMb -> onCustomLevelsSaved(levelsWith(newLevelMb)) },
             )
@@ -463,13 +469,20 @@ private fun BandSliderRow(
     onCommit: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val minLevel = minOf(minMb, maxMb)
+    val maxLevel = maxOf(minMb, maxMb)
+    val low = minLevel.toFloat()
+    val high = maxLevel.toFloat()
+    val hasRange = low < high
     var dragValue by remember(frequencyHz) { mutableStateOf<Float?>(null) }
     var pendingCommit by remember(frequencyHz) { mutableStateOf<Int?>(null) }
     LaunchedEffect(levelMb) { pendingCommit = null }
-    val low = minMb.toFloat()
-    val high = maxMb.toFloat()
-    val baseLevelMb = pendingCommit ?: levelMb
-    val currentValue = (dragValue ?: baseLevelMb.toFloat()).coerceIn(low, high)
+    val baseLevelMb = (pendingCommit ?: levelMb).coerceIn(minLevel, maxLevel)
+    val currentValue = if (hasRange) {
+        (dragValue ?: baseLevelMb.toFloat()).coerceIn(low, high)
+    } else {
+        low
+    }
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -487,29 +500,31 @@ private fun BandSliderRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val label = EqualizerCurves.formatBandFrequency(frequencyHz)
-        Slider(
-            value = currentValue,
-            onValueChange = { raw ->
-                dragValue = raw
-                onPreview(raw.roundToInt().coerceIn(minMb, maxMb))
-            },
-            onValueChangeFinished = {
-                val committed = (dragValue ?: levelMb.toFloat())
-                    .roundToInt()
-                    .coerceIn(minMb, maxMb)
-                dragValue = null
-                pendingCommit = committed
-                onPreview(committed)
-                onCommit(committed)
-            },
-            valueRange = low..high,
-            colors = sliderColors(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = Spacing.touchTarget)
-                .semantics { contentDescription = label },
-        )
+        if (hasRange) {
+            val label = EqualizerCurves.formatBandFrequency(frequencyHz)
+            Slider(
+                value = currentValue,
+                onValueChange = { raw ->
+                    dragValue = raw
+                    onPreview(raw.roundToInt().coerceIn(minLevel, maxLevel))
+                },
+                onValueChangeFinished = {
+                    val committed = (dragValue ?: levelMb.toFloat())
+                        .roundToInt()
+                        .coerceIn(minLevel, maxLevel)
+                    dragValue = null
+                    pendingCommit = committed
+                    onPreview(committed)
+                    onCommit(committed)
+                },
+                valueRange = low..high,
+                colors = sliderColors(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = Spacing.touchTarget)
+                    .semantics { contentDescription = label },
+            )
+        }
     }
 }
 
