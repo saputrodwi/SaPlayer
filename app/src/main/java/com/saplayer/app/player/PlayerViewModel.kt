@@ -27,12 +27,15 @@ import com.saplayer.app.domain.model.Song
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -56,8 +59,12 @@ class PlayerViewModel @Inject constructor(
     val sleepTimerState: StateFlow<SleepTimerState> = sleepTimerController.state
 
     private var controller: MediaController? = null
-    private val controllerFuture: ListenableFuture<MediaController>
-    private val positionTicker: Job
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private val controllerReady = CompletableDeferred<MediaController?>()
+    private var positionTicker: Job? = null
+    private var libraryCollector: Job? = null
+    private var lyricsSettingsCollector: Job? = null
+    private var connectStarted = false
     private var favoriteUris: Set<String> = emptySet()
     private var libraryUris: Set<String> = emptySet()
     private var lyricsLoadJob: Job? = null
@@ -74,20 +81,30 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    init {
+    /**
+     * Connects to [PlaybackService] on demand. The root UI calls this after its first frame so
+     * binding the media session and creating ExoPlayer never delays the library screen.
+     */
+    fun connect() {
+        if (connectStarted) return
+        connectStarted = true
         val sessionToken = SessionToken(
             appContext,
             ComponentName(appContext, PlaybackService::class.java),
         )
-        controllerFuture = MediaController.Builder(appContext, sessionToken).buildAsync()
-        controllerFuture.addListener(
+        val future = MediaController.Builder(appContext, sessionToken).buildAsync()
+        controllerFuture = future
+        future.addListener(
             {
+                if (controllerFuture !== future) return@addListener
                 try {
-                    val connectedController = controllerFuture.get()
+                    val connectedController = future.get()
                     controller = connectedController
                     connectedController.addListener(playerListener)
                     syncState(connectedController)
+                    controllerReady.complete(connectedController)
                 } catch (e: Exception) {
+                    controllerReady.complete(null)
                     _uiState.update { it.copy(failure = PlayerFailure.CONNECTION) }
                 }
             },
@@ -102,19 +119,30 @@ class PlayerViewModel @Inject constructor(
                 delay(POSITION_TICK_MS)
             }
         }
-        viewModelScope.launch {
-            libraryRepository.songs.collect { songs ->
-                libraryUris = songs.map { it.uri }.toSet()
-                favoriteUris = songs.filter { it.isFavorite }.map { it.uri }.toSet()
-                _uiState.update { state ->
-                    val currentUri = state.currentItem?.mediaId
-                    state.copy(
-                        isCurrentFavorite = currentUri != null && currentUri in favoriteUris,
-                    )
+        libraryCollector = viewModelScope.launch {
+            libraryRepository.songs
+                .map { songs ->
+                    val uris = HashSet<String>(songs.size)
+                    val favorites = HashSet<String>()
+                    for (song in songs) {
+                        uris.add(song.uri)
+                        if (song.isFavorite) favorites.add(song.uri)
+                    }
+                    uris to favorites
                 }
-            }
+                .flowOn(Dispatchers.Default)
+                .collect { (uris, favorites) ->
+                    libraryUris = uris
+                    favoriteUris = favorites
+                    _uiState.update { state ->
+                        val currentUri = state.currentItem?.mediaId
+                        state.copy(
+                            isCurrentFavorite = currentUri != null && currentUri in favorites,
+                        )
+                    }
+                }
         }
-        viewModelScope.launch {
+        lyricsSettingsCollector = viewModelScope.launch {
             var previousSettings: LyricsSettings? = null
             lyricsSettingsRepository.settings.collect { settings ->
                 val previous = previousSettings
@@ -133,10 +161,33 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    private suspend fun awaitController(): MediaController? {
+        connect()
+        return controllerReady.await()
+    }
+
+    /**
+     * Runs [action] on the controller once available so taps made during the brief deferred
+     * connection still play instead of being dropped.
+     */
+    private fun withController(action: (MediaController) -> Unit) {
+        val activeController = controller
+        if (activeController != null) {
+            action(activeController)
+            return
+        }
+        connect()
+        viewModelScope.launch {
+            val connected = controllerReady.await() ?: return@launch
+            action(connected)
+        }
+    }
+
     fun addAudio(uri: Uri) {
+        connect()
         viewModelScope.launch {
             val item = withContext(Dispatchers.IO) { createMediaItem(uri) }
-            val activeController = controller
+            val activeController = awaitController()
             if (activeController == null) {
                 _uiState.update { it.copy(failure = PlayerFailure.CONNECTION) }
                 return@launch
@@ -158,13 +209,10 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun enqueueSong(song: Song, playNext: Boolean) {
-        val activeController = controller
-        if (activeController == null) {
-            _uiState.update { it.copy(failure = PlayerFailure.CONNECTION) }
-            return
-        }
+        connect()
         viewModelScope.launch {
             val item = withContext(Dispatchers.Default) { song.toQueueMediaItem() }
+            val activeController = awaitController() ?: return@launch
             val index = if (playNext) {
                 QueueRules.playNextIndex(
                     itemCount = activeController.mediaItemCount,
@@ -188,15 +236,12 @@ class PlayerViewModel @Inject constructor(
 
     private fun playQueue(songs: List<Song>, startIndex: Int, enableShuffle: Boolean?) {
         if (startIndex !in songs.indices) return
+        connect()
         viewModelScope.launch {
             val items = withContext(Dispatchers.Default) {
                 songs.map { it.toQueueMediaItem() }
             }
-            val activeController = controller
-            if (activeController == null) {
-                _uiState.update { it.copy(failure = PlayerFailure.CONNECTION) }
-                return@launch
-            }
+            val activeController = awaitController() ?: return@launch
             if (enableShuffle != null) {
                 activeController.shuffleModeEnabled = enableShuffle
             }
@@ -206,14 +251,13 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun togglePlayPause() {
-        val activeController = controller ?: return
+    fun togglePlayPause() = withController { activeController ->
         val state = activeController.playbackState
         if (state == Player.STATE_IDLE || state == Player.STATE_ENDED) {
             activeController.seekTo(0L)
             activeController.prepare()
             activeController.play()
-            return
+            return@withController
         }
         if (activeController.playWhenReady) {
             activeController.pause()
@@ -222,39 +266,31 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun skipPrevious() {
-        controller?.seekToPreviousMediaItem()
-    }
+    fun skipPrevious() = withController { it.seekToPreviousMediaItem() }
 
-    fun skipNext() {
-        controller?.seekToNextMediaItem()
-    }
+    fun skipNext() = withController { it.seekToNextMediaItem() }
 
-    fun playAt(index: Int) {
-        val activeController = controller ?: return
-        if (index !in 0 until activeController.mediaItemCount) return
+    fun playAt(index: Int) = withController { activeController ->
+        if (index !in 0 until activeController.mediaItemCount) return@withController
         activeController.seekTo(index, 0L)
         activeController.prepare()
         activeController.play()
     }
 
-    fun removeAt(index: Int) {
-        val activeController = controller ?: return
-        if (index !in 0 until activeController.mediaItemCount) return
+    fun removeAt(index: Int) = withController { activeController ->
+        if (index !in 0 until activeController.mediaItemCount) return@withController
         activeController.removeMediaItem(index)
     }
 
-    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
-        val activeController = controller ?: return
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) = withController { activeController ->
         val count = activeController.mediaItemCount
         if (fromIndex !in 0 until count || toIndex !in 0 until count || fromIndex == toIndex) {
-            return
+            return@withController
         }
         activeController.moveMediaItem(fromIndex, toIndex)
     }
 
-    fun seekToFraction(fraction: Float) {
-        val activeController = controller ?: return
+    fun seekToFraction(fraction: Float) = withController { activeController ->
         val duration = activeController.duration
         if (duration > 0L) {
             val target = (duration.toFloat() * fraction.coerceIn(0f, 1f)).toLong()
@@ -263,8 +299,7 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun seekToPosition(positionMs: Long) {
-        val activeController = controller ?: return
+    fun seekToPosition(positionMs: Long) = withController { activeController ->
         val duration = activeController.duration
         val target = if (duration > 0L) {
             positionMs.coerceIn(0L, duration)
@@ -275,10 +310,9 @@ class PlayerViewModel @Inject constructor(
         syncPosition(activeController)
     }
 
-    fun toggleFavorite() {
-        val activeController = controller ?: return
-        val uri = activeController.currentMediaItem?.mediaId ?: return
-        if (uri !in libraryUris) return
+    fun toggleFavorite() = withController { activeController ->
+        val uri = activeController.currentMediaItem?.mediaId ?: return@withController
+        if (uri !in libraryUris) return@withController
         val target = !_uiState.value.isCurrentFavorite
         _uiState.update { it.copy(isCurrentFavorite = target) }
         viewModelScope.launch {
@@ -373,14 +407,12 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun toggleShuffle() {
-        val activeController = controller ?: return
+    fun toggleShuffle() = withController { activeController ->
         activeController.setShuffleModeEnabled(!activeController.shuffleModeEnabled)
         syncState(activeController)
     }
 
-    fun cycleRepeatMode() {
-        val activeController = controller ?: return
+    fun cycleRepeatMode() = withController { activeController ->
         val nextMode = activeController.repeatMode.toRepeatMode().next()
         activeController.setRepeatMode(nextMode.toPlayerRepeatMode())
         syncState(activeController)
@@ -407,10 +439,17 @@ class PlayerViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        positionTicker.cancel()
+        positionTicker?.cancel()
+        positionTicker = null
+        libraryCollector?.cancel()
+        libraryCollector = null
+        lyricsSettingsCollector?.cancel()
+        lyricsSettingsCollector = null
         controller?.removeListener(playerListener)
         controller = null
-        MediaController.releaseFuture(controllerFuture)
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
+        controllerReady.complete(null)
         super.onCleared()
     }
 

@@ -8,6 +8,12 @@ data class LibraryDiffResult(
     val removedCount: Int,
 )
 
+data class LibraryBatchDiff(
+    val toUpsert: List<SongEntity>,
+    val addedCount: Int,
+    val updatedCount: Int,
+)
+
 /**
  * Compares a fresh scan against the stored rows for one source so unchanged tracks are not
  * rewritten and tracks that disappeared are only flagged unavailable.
@@ -16,6 +22,33 @@ object LibraryDiff {
 
     fun compute(existing: List<SongEntity>, scanned: List<SongEntity>): LibraryDiffResult {
         val existingByUri = existing.associateBy { it.uri }
+        val batch = computeBatch(existingByUri, scanned)
+        val seenUris = HashSet<String>(scanned.size)
+        for (song in scanned) {
+            seenUris.add(song.uri)
+        }
+
+        val missing = existing
+            .filter { it.isAvailable && it.uri !in seenUris }
+            .map { it.uri }
+
+        return LibraryDiffResult(
+            toUpsert = batch.toUpsert,
+            missingUris = missing,
+            addedCount = batch.addedCount,
+            updatedCount = batch.updatedCount,
+            removedCount = missing.size,
+        )
+    }
+
+    /**
+     * Compares one scanned batch against stored rows keyed by URI so a long scan can stream rows
+     * into Room without waiting for every source and every metadata read to finish.
+     */
+    fun computeBatch(
+        existingByUri: Map<String, SongEntity>,
+        scanned: List<SongEntity>,
+    ): LibraryBatchDiff {
         val seenUris = HashSet<String>(scanned.size)
         val toUpsert = ArrayList<SongEntity>()
         var added = 0
@@ -46,16 +79,10 @@ object LibraryDiff {
             }
         }
 
-        val missing = existing
-            .filter { it.isAvailable && it.uri !in seenUris }
-            .map { it.uri }
-
-        return LibraryDiffResult(
+        return LibraryBatchDiff(
             toUpsert = toUpsert,
-            missingUris = missing,
             addedCount = added,
             updatedCount = updated,
-            removedCount = missing.size,
         )
     }
 

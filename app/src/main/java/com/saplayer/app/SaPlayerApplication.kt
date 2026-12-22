@@ -1,7 +1,12 @@
 package com.saplayer.app
 
 import android.app.Application
+import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
-class SaPlayerApplication : Application()
+class SaPlayerApplication : Application(), Configuration.Provider {
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
+}

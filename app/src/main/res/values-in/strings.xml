@@ -33,7 +33,7 @@
     <string name="action_clear_search">Hapus pencarian</string>
     <string name="add_folder">Tambah folder</string>
     <string name="search_placeholder">Cari di pustaka</string>
-    <string name="library_scanning">Memindai pustaka…</string>
+    <string name="library_scanning">Memindai lagu…</string>
     <string name="tab_songs">Lagu</string>
     <string name="tab_albums">Album</string>
     <string name="tab_artists">Artis</string>

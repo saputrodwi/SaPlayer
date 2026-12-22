@@ -16,11 +16,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -39,6 +41,7 @@ class LibraryViewModel @Inject constructor(
     private var pendingRescan = false
     private var lastPermissionGranted: Boolean? = null
     private var hasScannedOnOpen = false
+    private var periodicScanScheduled = false
 
     val uiState: StateFlow<LibraryUiState> = combine(
         repository.songs,
@@ -64,15 +67,11 @@ class LibraryViewModel @Inject constructor(
             isScanning = isScanning,
             failure = currentFailure,
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STATE_TTL_MS),
         initialValue = LibraryUiState(),
     )
-
-    init {
-        scheduler.schedulePeriodic()
-    }
 
     fun setQuery(value: String) {
         query.value = value
@@ -84,6 +83,16 @@ class LibraryViewModel @Inject constructor(
      * when permission is granted so MediaStore tracks show up immediately.
      */
     fun onLibraryStarted(hasAudioPermission: Boolean) {
+        if (!periodicScanScheduled) {
+            periodicScanScheduled = true
+            viewModelScope.launch(Dispatchers.IO) {
+                try {
+                    scheduler.schedulePeriodic()
+                } catch (e: Exception) {
+                    // Periodic background scans are optional; the manual scan still works.
+                }
+            }
+        }
         val permissionChanged = lastPermissionGranted != hasAudioPermission
         lastPermissionGranted = hasAudioPermission
         if (permissionChanged || !hasScannedOnOpen) {

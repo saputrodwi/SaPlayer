@@ -33,7 +33,7 @@
     <string name="action_clear_search">Clear search</string>
     <string name="add_folder">Add folder</string>
     <string name="search_placeholder">Search library</string>
-    <string name="library_scanning">Scanning library…</string>
+    <string name="library_scanning">Scanning songs…</string>
     <string name="tab_songs">Songs</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_artists">Artists</string>

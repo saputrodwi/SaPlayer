@@ -215,6 +215,7 @@ fun LibraryEmptyState(
     onAddFolder: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scanningLabel = stringResource(R.string.library_scanning)
     val primaryLabel = if (hasAudioPermission) {
         stringResource(R.string.action_scan_library)
     } else {
@@ -233,20 +234,32 @@ fun LibraryEmptyState(
             modifier = Modifier.size(Sizes.brandMarkSmall),
         )
         Spacer(modifier = Modifier.height(Spacing.lg))
+        if (isScanning) {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .size(Sizes.iconMedium)
+                    .semantics { contentDescription = scanningLabel },
+                color = MaterialTheme.colorScheme.primary,
+                strokeWidth = Sizes.progressStroke,
+            )
+            Spacer(modifier = Modifier.height(Spacing.md))
+        }
         Text(
-            text = stringResource(R.string.library_empty_title),
+            text = if (isScanning) scanningLabel else stringResource(R.string.library_empty_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        Spacer(modifier = Modifier.height(Spacing.xs))
-        Text(
-            text = stringResource(R.string.library_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        if (!isScanning) {
+            Spacer(modifier = Modifier.height(Spacing.xs))
+            Text(
+                text = stringResource(R.string.library_empty_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
         Spacer(modifier = Modifier.height(Spacing.lg))
         Button(
             onClick = if (hasAudioPermission) onScan else onRequestPermission,

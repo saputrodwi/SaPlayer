@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,7 +24,6 @@ import com.saplayer.app.domain.model.AutoPlaylist
 import com.saplayer.app.library.LibraryViewModel
 import com.saplayer.app.player.PlayerViewModel
 import com.saplayer.app.ui.audio.AudioEffectsRoute
-import com.saplayer.app.ui.audio.AudioEffectsViewModel
 import com.saplayer.app.ui.library.LibraryDetail
 import com.saplayer.app.ui.library.LibraryRoute
 import com.saplayer.app.ui.library.LibraryTab
@@ -32,6 +32,7 @@ import com.saplayer.app.ui.player.PlayerRoute
 import com.saplayer.app.ui.settings.SettingsRoute
 import com.saplayer.app.ui.settings.SettingsViewModel
 import com.saplayer.app.ui.theme.SaPlayerTheme
+import kotlinx.coroutines.delay
 
 private object SaPlayerRoutes {
     const val LIBRARY = "library"
@@ -101,10 +102,15 @@ private fun SaPlayerRoot(
     openPlayerRequest: Int,
     playerViewModel: PlayerViewModel = viewModel(),
     libraryViewModel: LibraryViewModel = viewModel(),
-    audioEffectsViewModel: AudioEffectsViewModel = viewModel(),
 ) {
     val navController = rememberNavController()
     var selectedTab by rememberSaveable { mutableStateOf(LibraryTab.SONGS) }
+
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        delay(INITIAL_CONNECT_DELAY_MS)
+        playerViewModel.connect()
+    }
 
     NavHost(
         navController = navController,
@@ -295,7 +301,6 @@ private fun SaPlayerRoot(
         composable(SaPlayerRoutes.AUDIO_EFFECTS) {
             AudioEffectsRoute(
                 modifier = Modifier.fillMaxSize(),
-                viewModel = audioEffectsViewModel,
                 onBack = { navController.popBackStack() },
             )
         }
@@ -355,3 +360,5 @@ private fun LibraryDestination(
         },
     )
 }
+
+private const val INITIAL_CONNECT_DELAY_MS = 150L
