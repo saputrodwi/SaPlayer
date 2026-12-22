@@ -158,6 +158,7 @@
     <string name="action_open_lyrics">Lyrics</string>
     <string name="lyrics_title">Lyrics</string>
     <string name="lyrics_loading">Loading lyrics…</string>
+    <string name="lyrics_more_actions">More options</string>
     <string name="lyrics_empty_title">No lyrics for this song</string>
     <string name="lyrics_empty_body">Import an .lrc or .txt file to show lyrics here.</string>
     <string name="lyrics_import">Import lyrics</string>

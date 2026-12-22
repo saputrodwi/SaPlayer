@@ -156,6 +156,7 @@
     <string name="action_open_lyrics">Lirik</string>
     <string name="lyrics_title">Lirik</string>
     <string name="lyrics_loading">Memuat lirik…</string>
+    <string name="lyrics_more_actions">Opsi lainnya</string>
     <string name="lyrics_empty_title">Belum ada lirik untuk lagu ini</string>
     <string name="lyrics_empty_body">Impor file .lrc atau .txt untuk menampilkan lirik di sini.</string>
     <string name="lyrics_import">Impor lirik</string>

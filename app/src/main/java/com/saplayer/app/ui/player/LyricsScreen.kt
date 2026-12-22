@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,9 +27,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +43,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -130,6 +135,7 @@ fun LyricsScreen(
     val sourceLabel = if (content != null) lyricsSourceLabel(content.source) else null
     val subtitle = listOfNotNull(songTitle, sourceLabel).joinToString(" · ")
     val settings = lyricsState.settings
+    var showMoreMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -179,16 +185,6 @@ fun LyricsScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                IconButton(
-                    onClick = onPickLyricsFile,
-                    modifier = Modifier.size(Spacing.touchTarget),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_import),
-                        contentDescription = stringResource(R.string.lyrics_import),
-                        modifier = Modifier.size(Sizes.iconMedium),
-                    )
-                }
                 if (content?.source == LyricsSource.MANUAL) {
                     IconButton(
                         onClick = onRemoveManualLyrics,
@@ -201,13 +197,89 @@ fun LyricsScreen(
                         )
                     }
                 }
-            }
-            if (content != null && !content.parsed.isEmpty) {
-                LyricsControls(
-                    settings = settings,
-                    onSetFontPercent = onSetFontPercent,
-                    onSetOffsetMs = onSetOffsetMs,
-                )
+                Box {
+                    IconButton(
+                        onClick = { showMoreMenu = true },
+                        modifier = Modifier.size(Spacing.touchTarget),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.lyrics_more_actions),
+                            modifier = Modifier.size(Sizes.iconMedium),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showMoreMenu,
+                        onDismissRequest = { showMoreMenu = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.lyrics_import),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_import),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(Sizes.iconMedium),
+                                )
+                            },
+                            onClick = {
+                                showMoreMenu = false
+                                onPickLyricsFile()
+                            },
+                        )
+                        LyricsMenuStepper(
+                            title = stringResource(R.string.lyrics_font_size),
+                            value = stringResource(
+                                R.string.audio_percent,
+                                settings.fontPercent,
+                            ),
+                            decreaseDescription = stringResource(
+                                R.string.lyrics_font_decrease,
+                            ),
+                            increaseDescription = stringResource(
+                                R.string.lyrics_font_increase,
+                            ),
+                            canDecrease = settings.fontPercent > LyricsRules.MIN_FONT_PERCENT,
+                            canIncrease = settings.fontPercent < LyricsRules.MAX_FONT_PERCENT,
+                            onDecrease = {
+                                onSetFontPercent(
+                                    LyricsRules.stepFontPercent(settings.fontPercent, -1),
+                                )
+                            },
+                            onIncrease = {
+                                onSetFontPercent(
+                                    LyricsRules.stepFontPercent(settings.fontPercent, 1),
+                                )
+                            },
+                        )
+                        LyricsMenuStepper(
+                            title = stringResource(R.string.lyrics_offset),
+                            value = LyricsRules.formatOffsetSeconds(settings.offsetMs),
+                            decreaseDescription = stringResource(
+                                R.string.lyrics_offset_decrease,
+                            ),
+                            increaseDescription = stringResource(
+                                R.string.lyrics_offset_increase,
+                            ),
+                            canDecrease = settings.offsetMs > LyricsRules.MIN_OFFSET_MS,
+                            canIncrease = settings.offsetMs < LyricsRules.MAX_OFFSET_MS,
+                            onDecrease = {
+                                onSetOffsetMs(
+                                    LyricsRules.stepOffsetMs(settings.offsetMs, -1),
+                                )
+                            },
+                            onIncrease = {
+                                onSetOffsetMs(
+                                    LyricsRules.stepOffsetMs(settings.offsetMs, 1),
+                                )
+                            },
+                        )
+                    }
+                }
             }
             Box(
                 modifier = Modifier
@@ -266,103 +338,59 @@ fun LyricsScreen(
 }
 
 @Composable
-private fun LyricsControls(
-    settings: LyricsSettings,
-    onSetFontPercent: (Int) -> Unit,
-    onSetOffsetMs: (Int) -> Unit,
+private fun LyricsMenuStepper(
+    title: String,
+    value: String,
+    decreaseDescription: String,
+    increaseDescription: String,
+    canDecrease: Boolean,
+    canIncrease: Boolean,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg, vertical = Spacing.xxs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
     ) {
         Text(
-            text = stringResource(R.string.lyrics_font_size),
+            text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
-        IconButton(
-            onClick = {
-                onSetFontPercent(
-                    LyricsRules.stepFontPercent(settings.fontPercent, -1),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            IconButton(
+                onClick = onDecrease,
+                enabled = canDecrease,
+                modifier = Modifier.size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_minus),
+                    contentDescription = decreaseDescription,
+                    modifier = Modifier.size(Sizes.iconSmall),
                 )
-            },
-            enabled = settings.fontPercent > LyricsRules.MIN_FONT_PERCENT,
-            modifier = Modifier.size(Spacing.touchTarget),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_minus),
-                contentDescription = stringResource(R.string.lyrics_font_decrease),
-                modifier = Modifier.size(Sizes.iconSmall),
+            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier.defaultMinSize(minWidth = Spacing.huge),
             )
-        }
-        Text(
-            text = stringResource(R.string.audio_percent, settings.fontPercent),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            modifier = Modifier.defaultMinSize(minWidth = Spacing.huge),
-            textAlign = TextAlign.Center,
-        )
-        IconButton(
-            onClick = {
-                onSetFontPercent(
-                    LyricsRules.stepFontPercent(settings.fontPercent, 1),
+            IconButton(
+                onClick = onIncrease,
+                enabled = canIncrease,
+                modifier = Modifier.size(Spacing.touchTarget),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = increaseDescription,
+                    modifier = Modifier.size(Sizes.iconSmall),
                 )
-            },
-            enabled = settings.fontPercent < LyricsRules.MAX_FONT_PERCENT,
-            modifier = Modifier.size(Spacing.touchTarget),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = stringResource(R.string.lyrics_font_increase),
-                modifier = Modifier.size(Sizes.iconSmall),
-            )
-        }
-        Spacer(modifier = Modifier.width(Spacing.sm))
-        Text(
-            text = stringResource(R.string.lyrics_offset),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-        IconButton(
-            onClick = {
-                onSetOffsetMs(LyricsRules.stepOffsetMs(settings.offsetMs, -1))
-            },
-            enabled = settings.offsetMs > LyricsRules.MIN_OFFSET_MS,
-            modifier = Modifier.size(Spacing.touchTarget),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_minus),
-                contentDescription = stringResource(R.string.lyrics_offset_decrease),
-                modifier = Modifier.size(Sizes.iconSmall),
-            )
-        }
-        Text(
-            text = LyricsRules.formatOffsetSeconds(settings.offsetMs),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            modifier = Modifier.defaultMinSize(minWidth = Spacing.huge),
-            textAlign = TextAlign.Center,
-        )
-        IconButton(
-            onClick = {
-                onSetOffsetMs(LyricsRules.stepOffsetMs(settings.offsetMs, 1))
-            },
-            enabled = settings.offsetMs < LyricsRules.MAX_OFFSET_MS,
-            modifier = Modifier.size(Spacing.touchTarget),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = stringResource(R.string.lyrics_offset_increase),
-                modifier = Modifier.size(Sizes.iconSmall),
-            )
+            }
         }
     }
 }
