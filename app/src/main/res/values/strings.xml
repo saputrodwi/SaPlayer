@@ -55,6 +55,8 @@
     </plurals>
 
     <!-- Theme and settings (M3) -->
+    <string name="alphabet_index">Alphabet index</string>
+    <string name="alphabet_jump_to">Jump to %1$s</string>
     <string name="album_artwork">Album cover</string>
     <string name="action_open_settings">Open settings</string>
     <string name="action_show_queue">Show queue</string>

@@ -54,6 +54,8 @@
     </plurals>
 
     <!-- Theme and settings (M3) -->
+    <string name="alphabet_index">Indeks alfabet</string>
+    <string name="alphabet_jump_to">Lompat ke %1$s</string>
     <string name="album_artwork">Sampul album</string>
     <string name="action_open_settings">Buka pengaturan</string>
     <string name="action_show_queue">Tampilkan antrean</string>

@@ -15,6 +15,7 @@ object Sizes {
     val progressStroke = 2.dp
     val swatch = 40.dp
     val artworkList = 40.dp
+    val alphabetLetter = 12.dp
     val artworkMax = 320.dp
     val artworkGlyph = 72.dp
     val miniProgressHeight = 2.dp

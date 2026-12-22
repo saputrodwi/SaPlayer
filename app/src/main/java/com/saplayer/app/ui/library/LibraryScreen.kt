@@ -681,17 +681,15 @@ private fun SongsTab(
     onAddToQueue: (Song) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val labels = remember(state.songs) { state.songs.map { it.title } }
     when {
         state.songs.isNotEmpty() -> {
             val addToPlaylistLabel = stringResource(R.string.playlist_add_to)
             val playNextLabel = stringResource(R.string.action_play_next)
             val addToQueueLabel = stringResource(R.string.action_add_to_queue)
-            LazyColumn(
+            AlphabetIndexedLazyList(
+                labels = labels,
                 modifier = modifier,
-                contentPadding = PaddingValues(
-                    horizontal = Spacing.lg,
-                    vertical = Spacing.xs,
-                ),
             ) {
                 itemsIndexed(
                     items = state.songs,
@@ -738,14 +736,15 @@ private fun AlbumsTab(
     onDetailSelected: (LibraryDetail?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val unknownAlbum = stringResource(R.string.unknown_album)
+    val labels = remember(state.albums, unknownAlbum) {
+        state.albums.map { it.title.ifBlank { unknownAlbum } }
+    }
     when {
         state.albums.isNotEmpty() -> {
-            LazyColumn(
+            AlphabetIndexedLazyList(
+                labels = labels,
                 modifier = modifier,
-                contentPadding = PaddingValues(
-                    horizontal = Spacing.lg,
-                    vertical = Spacing.xs,
-                ),
             ) {
                 items(
                     items = state.albums,
@@ -777,14 +776,15 @@ private fun ArtistsTab(
     onDetailSelected: (LibraryDetail?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val unknownArtist = stringResource(R.string.unknown_artist)
+    val labels = remember(state.artists, unknownArtist) {
+        state.artists.map { it.name.ifBlank { unknownArtist } }
+    }
     when {
         state.artists.isNotEmpty() -> {
-            LazyColumn(
+            AlphabetIndexedLazyList(
+                labels = labels,
                 modifier = modifier,
-                contentPadding = PaddingValues(
-                    horizontal = Spacing.lg,
-                    vertical = Spacing.xs,
-                ),
             ) {
                 items(
                     items = state.artists,

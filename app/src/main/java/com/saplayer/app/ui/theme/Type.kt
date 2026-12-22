@@ -20,6 +20,15 @@ val AppFontFamily = FontFamily(
 private val HeadingFont = AppFontFamily
 private val BodyFont = AppFontFamily
 
+/** Compact 10 sp/11 sp labels for the A-Z fast-scroll rail (fits all 26 letters + #). */
+val AlphabetIndexTextStyle = TextStyle(
+    fontFamily = BodyFont,
+    fontWeight = FontWeight.Medium,
+    fontSize = 10.sp,
+    lineHeight = 11.sp,
+    letterSpacing = 0.sp,
+)
+
 val AppTypography = Typography(
     displayLarge = TextStyle(fontFamily = HeadingFont, fontWeight = FontWeight.Bold, fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.25).sp),
     displayMedium = TextStyle(fontFamily = HeadingFont, fontWeight = FontWeight.Bold, fontSize = 45.sp, lineHeight = 52.sp, letterSpacing = 0.sp),
