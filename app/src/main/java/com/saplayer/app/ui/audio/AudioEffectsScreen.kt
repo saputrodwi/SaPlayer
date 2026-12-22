@@ -48,7 +48,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.saplayer.app.R
 import com.saplayer.app.domain.CrossfadeRules
 import com.saplayer.app.domain.EqualizerCurves
@@ -66,7 +65,7 @@ import kotlin.math.roundToInt
 @Composable
 fun AudioEffectsRoute(
     modifier: Modifier = Modifier,
-    viewModel: AudioEffectsViewModel = viewModel(),
+    viewModel: AudioEffectsViewModel,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
