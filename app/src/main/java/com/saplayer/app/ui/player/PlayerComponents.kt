@@ -2,6 +2,7 @@ package com.saplayer.app.ui.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,19 +44,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.saplayer.app.R
 import com.saplayer.app.player.RepeatMode
 import com.saplayer.app.player.SleepTimerState
@@ -513,6 +519,14 @@ fun QueueItemRow(
     onClick: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    dragging: Boolean = false,
+    reorderEnabled: Boolean = false,
+    onDragStart: () -> Unit = {},
+    onDrag: (Float) -> Unit = {},
+    onDragEnd: () -> Unit = {},
+    onDragCancel: () -> Unit = {},
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
 ) {
     val containerColor = if (isCurrent) {
         MaterialTheme.colorScheme.primaryContainer
@@ -529,44 +543,59 @@ fun QueueItemRow(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val reorderLabel = stringResource(R.string.queue_reorder_handle, title)
+    val moveUpLabel = stringResource(R.string.playlist_move_up)
+    val moveDownLabel = stringResource(R.string.playlist_move_down)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDrag by rememberUpdatedState(onDrag)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+    val currentOnDragCancel by rememberUpdatedState(onDragCancel)
     Surface(
-        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = containerColor,
         contentColor = contentColor,
+        tonalElevation = if (dragging) Spacing.xs else 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(
-                start = Spacing.lg,
-                top = Spacing.xs,
-                bottom = Spacing.xs,
-                end = Spacing.xs,
-            ),
+            modifier = Modifier.padding(end = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_music_note),
-                contentDescription = null,
-                modifier = Modifier.size(Sizes.iconMedium),
-            )
-            Spacer(modifier = Modifier.width(Spacing.md))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = Spacing.touchTarget)
+                    .clickable(onClick = onClick)
+                    .padding(
+                        start = Spacing.lg,
+                        top = Spacing.xs,
+                        bottom = Spacing.xs,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_music_note),
+                    contentDescription = null,
+                    modifier = Modifier.size(Sizes.iconMedium),
                 )
-                if (!artist.isNullOrBlank()) {
+                Spacer(modifier = Modifier.width(Spacing.md))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = artist,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = secondaryColor,
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = contentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (!artist.isNullOrBlank()) {
+                        Text(
+                            text = artist,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondaryColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             IconButton(onClick = onRemove) {
@@ -575,6 +604,56 @@ fun QueueItemRow(
                     contentDescription = stringResource(R.string.action_remove_from_queue),
                     modifier = Modifier.size(Sizes.iconMedium),
                 )
+            }
+            if (reorderEnabled) {
+                Box(
+                    modifier = Modifier
+                        .size(Spacing.touchTarget)
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDragStart = { currentOnDragStart() },
+                                onDragEnd = { currentOnDragEnd() },
+                                onDragCancel = { currentOnDragCancel() },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    currentOnDrag(dragAmount.y)
+                                },
+                            )
+                        }
+                        .semantics {
+                            contentDescription = reorderLabel
+                            customActions = buildList {
+                                onMoveUp?.let { action ->
+                                    add(
+                                        CustomAccessibilityAction(moveUpLabel) {
+                                            action()
+                                            true
+                                        },
+                                    )
+                                }
+                                onMoveDown?.let { action ->
+                                    add(
+                                        CustomAccessibilityAction(moveDownLabel) {
+                                            action()
+                                            true
+                                        },
+                                    )
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_drag_handle),
+                        contentDescription = null,
+                        modifier = Modifier.size(Sizes.iconMedium),
+                        tint = if (dragging) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
             }
         }
     }

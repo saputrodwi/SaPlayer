@@ -19,6 +19,7 @@ import com.saplayer.app.data.library.LibraryRepository
 import com.saplayer.app.data.lyrics.LyricsRepository
 import com.saplayer.app.data.settings.LyricsSettingsRepository
 import com.saplayer.app.domain.LyricsRules
+import com.saplayer.app.domain.QueueRules
 import com.saplayer.app.domain.model.LyricsLoadResult
 import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.OnlineLyricsOutcome
@@ -148,6 +149,34 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    fun playNext(song: Song) {
+        enqueueSong(song, playNext = true)
+    }
+
+    fun addToQueue(song: Song) {
+        enqueueSong(song, playNext = false)
+    }
+
+    private fun enqueueSong(song: Song, playNext: Boolean) {
+        val activeController = controller
+        if (activeController == null) {
+            _uiState.update { it.copy(failure = PlayerFailure.CONNECTION) }
+            return
+        }
+        viewModelScope.launch {
+            val item = withContext(Dispatchers.Default) { song.toQueueMediaItem() }
+            val index = if (playNext) {
+                QueueRules.playNextIndex(
+                    itemCount = activeController.mediaItemCount,
+                    currentIndex = activeController.currentMediaItemIndex,
+                )
+            } else {
+                activeController.mediaItemCount
+            }
+            activeController.addMediaItem(index, item)
+        }
+    }
+
     fun playSongs(songs: List<Song>, startIndex: Int) {
         playQueue(songs, startIndex, enableShuffle = null)
     }
@@ -161,19 +190,7 @@ class PlayerViewModel @Inject constructor(
         if (startIndex !in songs.indices) return
         viewModelScope.launch {
             val items = withContext(Dispatchers.Default) {
-                songs.map { song ->
-                    MediaItem.Builder()
-                        .setMediaId(song.uri)
-                        .setUri(song.uri)
-                        .setMediaMetadata(
-                            MediaMetadata.Builder()
-                                .setTitle(song.title)
-                                .setArtist(song.artist)
-                                .setAlbumTitle(song.album)
-                                .build(),
-                        )
-                        .build()
-                }
+                songs.map { it.toQueueMediaItem() }
             }
             val activeController = controller
             if (activeController == null) {
@@ -225,6 +242,15 @@ class PlayerViewModel @Inject constructor(
         val activeController = controller ?: return
         if (index !in 0 until activeController.mediaItemCount) return
         activeController.removeMediaItem(index)
+    }
+
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        val activeController = controller ?: return
+        val count = activeController.mediaItemCount
+        if (fromIndex !in 0 until count || toIndex !in 0 until count || fromIndex == toIndex) {
+            return
+        }
+        activeController.moveMediaItem(fromIndex, toIndex)
     }
 
     fun seekToFraction(fraction: Float) {
@@ -491,6 +517,18 @@ class PlayerViewModel @Inject constructor(
         }
         _uiState.update { it.copy(positionMs = position, durationMs = duration) }
     }
+
+    private fun Song.toQueueMediaItem(): MediaItem = MediaItem.Builder()
+        .setMediaId(uri)
+        .setUri(uri)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(title)
+                .setArtist(artist)
+                .setAlbumTitle(album)
+                .build(),
+        )
+        .build()
 
     private fun createMediaItem(uri: Uri): MediaItem {
         try {

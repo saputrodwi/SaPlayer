@@ -181,6 +181,8 @@ fun LibraryRoute(
         onOpenPlayer = onOpenPlayer,
         onPlaySongs = playerViewModel::playSongs,
         onPlayShuffled = playerViewModel::playSongsShuffled,
+        onPlayNext = playerViewModel::playNext,
+        onAddToQueue = playerViewModel::addToQueue,
         onOpenSettings = onOpenSettings,
         onToggleFavorite = viewModel::setFavorite,
         onCreatePlaylist = viewModel::createPlaylist,
@@ -217,6 +219,8 @@ fun LibraryScreen(
     onOpenPlayer: () -> Unit,
     onPlaySongs: (List<Song>, Int) -> Unit,
     onPlayShuffled: (List<Song>) -> Unit = {},
+    onPlayNext: (Song) -> Unit = {},
+    onAddToQueue: (Song) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     onToggleFavorite: (Song, Boolean) -> Unit = { _, _ -> },
@@ -237,6 +241,18 @@ fun LibraryScreen(
     val rootFolder = stringResource(R.string.root_folder)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val playNextLabel = stringResource(R.string.action_play_next)
+    val addToQueueLabel = stringResource(R.string.action_add_to_queue)
+    val playNextConfirmation = stringResource(R.string.queue_play_next_confirmation)
+    val addToQueueConfirmation = stringResource(R.string.queue_add_to_queue_confirmation)
+    val enqueueNext: (Song) -> Unit = { song ->
+        onPlayNext(song)
+        scope.launch { snackbarHostState.showSnackbar(playNextConfirmation) }
+    }
+    val enqueueEnd: (Song) -> Unit = { song ->
+        onAddToQueue(song)
+        scope.launch { snackbarHostState.showSnackbar(addToQueueConfirmation) }
+    }
 
     var showCreateDialog by remember { mutableStateOf(false) }
     var createForSong by remember { mutableStateOf<Song?>(null) }
@@ -388,6 +404,8 @@ fun LibraryScreen(
                                     trailing = {
                                         SongOverflowMenu(
                                             actions = buildList {
+                                                add(playNextLabel to { enqueueNext(song) })
+                                                add(addToQueueLabel to { enqueueEnd(song) })
                                                 if (index > 0) {
                                                     add(
                                                         moveUpLabel to {
@@ -443,6 +461,8 @@ fun LibraryScreen(
                                     trailing = {
                                         SongOverflowMenu(
                                             actions = listOf(
+                                                playNextLabel to { enqueueNext(song) },
+                                                addToQueueLabel to { enqueueEnd(song) },
                                                 addToPlaylistLabel to {
                                                     addToPlaylistSong = song
                                                 },
@@ -486,6 +506,8 @@ fun LibraryScreen(
                         onPlaySongs = onPlaySongs,
                         onToggleFavorite = onToggleFavorite,
                         onAddToPlaylist = { addToPlaylistSong = it },
+                        onPlayNext = enqueueNext,
+                        onAddToQueue = enqueueEnd,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -656,11 +678,15 @@ private fun SongsTab(
     onPlaySongs: (List<Song>, Int) -> Unit,
     onToggleFavorite: (Song, Boolean) -> Unit,
     onAddToPlaylist: (Song) -> Unit,
+    onPlayNext: (Song) -> Unit,
+    onAddToQueue: (Song) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when {
         state.songs.isNotEmpty() -> {
             val addToPlaylistLabel = stringResource(R.string.playlist_add_to)
+            val playNextLabel = stringResource(R.string.action_play_next)
+            val addToQueueLabel = stringResource(R.string.action_add_to_queue)
             LazyColumn(
                 modifier = modifier,
                 contentPadding = PaddingValues(
@@ -679,6 +705,8 @@ private fun SongsTab(
                         trailing = {
                             SongOverflowMenu(
                                 actions = listOf(
+                                    playNextLabel to { onPlayNext(song) },
+                                    addToQueueLabel to { onAddToQueue(song) },
                                     addToPlaylistLabel to { onAddToPlaylist(song) },
                                 ),
                             )

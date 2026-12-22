@@ -15,6 +15,11 @@
     <string name="action_previous">Lagu sebelumnya</string>
     <string name="action_next">Lagu berikutnya</string>
     <string name="action_remove_from_queue">Hapus dari antrean</string>
+    <string name="action_play_next">Putar berikutnya</string>
+    <string name="action_add_to_queue">Tambah ke antrean</string>
+    <string name="queue_reorder_handle">Ubah urutan %1$s</string>
+    <string name="queue_play_next_confirmation">Diputar berikutnya</string>
+    <string name="queue_add_to_queue_confirmation">Ditambahkan ke antrean</string>
     <string name="playback_error_connection">Layanan pemutar belum siap. Coba lagi.</string>
     <string name="playback_error_file_not_found">File tidak ditemukan atau sudah tidak tersedia. Dilewati.</string>
     <string name="playback_error_no_permission">Tidak dapat membaca file ini (periksa izin penyimpanan). Dilewati.</string>

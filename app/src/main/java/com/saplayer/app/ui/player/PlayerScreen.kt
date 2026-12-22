@@ -40,6 +40,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,9 +49,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +64,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.saplayer.app.R
+import com.saplayer.app.domain.QueueRules
 import com.saplayer.app.player.PlayerFailure
 import com.saplayer.app.player.PlayerUiState
 import com.saplayer.app.player.PlayerViewModel
@@ -147,6 +154,7 @@ fun PlayerRoute(
         onSeek = viewModel::seekToFraction,
         onQueueItemClick = viewModel::playAt,
         onRemoveItem = viewModel::removeAt,
+        onMoveQueueItem = viewModel::moveQueueItem,
         onBack = onBack,
         onToggleShuffle = viewModel::toggleShuffle,
         onCycleRepeat = viewModel::cycleRepeatMode,
@@ -174,6 +182,7 @@ fun PlayerScreen(
     onSeek: (Float) -> Unit,
     onQueueItemClick: (Int) -> Unit,
     onRemoveItem: (Int) -> Unit,
+    onMoveQueueItem: (Int, Int) -> Unit = { _, _ -> },
     onBack: (() -> Unit)? = null,
     onToggleShuffle: () -> Unit = {},
     onCycleRepeat: () -> Unit = {},
@@ -213,6 +222,7 @@ fun PlayerScreen(
                 onSeek = onSeek,
                 onQueueItemClick = onQueueItemClick,
                 onRemoveItem = onRemoveItem,
+                onMoveQueueItem = onMoveQueueItem,
                 onToggleShuffle = onToggleShuffle,
                 onCycleRepeat = onCycleRepeat,
                 onBack = onBack,
@@ -337,6 +347,7 @@ private fun PlayerContent(
     onSeek: (Float) -> Unit,
     onQueueItemClick: (Int) -> Unit,
     onRemoveItem: (Int) -> Unit,
+    onMoveQueueItem: (Int, Int) -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onBack: (() -> Unit)? = null,
@@ -387,6 +398,7 @@ private fun PlayerContent(
                     onPickAudio = onPickAudio,
                     onQueueItemClick = onQueueItemClick,
                     onRemoveItem = onRemoveItem,
+                    onMoveItem = onMoveQueueItem,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -440,12 +452,64 @@ private fun QueueContent(
     onPickAudio: () -> Unit,
     onQueueItemClick: (Int) -> Unit,
     onRemoveItem: (Int) -> Unit,
+    onMoveItem: (Int, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unknownTitle = stringResource(R.string.unknown_title)
+    val density = LocalDensity.current
+    val spacingPx = with(density) { Spacing.sm.toPx() }.toInt()
+    val fallbackRowPx = with(density) { (Spacing.touchTarget + Spacing.lg).toPx() }.toInt()
+    val rowHeights = remember { mutableStateMapOf<Int, Int>() }
+    var draggedIndex by remember { mutableStateOf<Int?>(null) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val itemCount = state.queue.size
+    val slotHeightPx: (Int) -> Int = { index ->
+        (rowHeights[index] ?: fallbackRowPx) + spacingPx
+    }
+    val dragFrom = draggedIndex
+    val dragTarget = dragFrom?.let { from ->
+        QueueRules.dragTargetIndex(
+            fromIndex = from,
+            itemCount = itemCount,
+            dragOffsetY = dragOffsetY,
+            slotHeightPx = slotHeightPx,
+        )
+    }
+    val draggedSlotPx = dragFrom?.let(slotHeightPx) ?: 0
+
+    val startDrag: (Int) -> Unit = { index ->
+        draggedIndex = index
+        dragOffsetY = 0f
+    }
+    val dragBy: (Float) -> Unit = { deltaY ->
+        val from = draggedIndex
+        if (from != null && from in 0 until itemCount) {
+            var maxUp = 0
+            for (index in 0 until from) maxUp += slotHeightPx(index)
+            var maxDown = 0
+            for (index in from + 1 until itemCount) maxDown += slotHeightPx(index)
+            dragOffsetY = (dragOffsetY + deltaY)
+                .coerceIn(-maxUp.toFloat(), maxDown.toFloat())
+        }
+    }
+    val finishDrag: (Boolean) -> Unit = { commit ->
+        val from = draggedIndex
+        if (from != null) {
+            val to = QueueRules.dragTargetIndex(
+                fromIndex = from,
+                itemCount = itemCount,
+                dragOffsetY = dragOffsetY,
+                slotHeightPx = slotHeightPx,
+            )
+            draggedIndex = null
+            dragOffsetY = 0f
+            if (commit && from != to) onMoveItem(from, to)
+        }
+    }
+
     Column(modifier = modifier) {
         QueueHeader(
-            count = state.queue.size,
+            count = itemCount,
             canAddAudio = state.isConnected,
             onAddAudio = onPickAudio,
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
@@ -462,12 +526,46 @@ private fun QueueContent(
                 key = { index, item -> "${item.mediaId}#$index" },
                 contentType = { _, _ -> "queue_item" },
             ) { index, item ->
+                val isDragged = index == dragFrom
+                val rowOffsetY = when {
+                    dragFrom == null -> 0f
+                    isDragged -> dragOffsetY
+                    dragTarget == null -> 0f
+                    dragTarget > dragFrom && index in (dragFrom + 1)..dragTarget ->
+                        -draggedSlotPx.toFloat()
+                    dragTarget < dragFrom && index in dragTarget until dragFrom ->
+                        draggedSlotPx.toFloat()
+                    else -> 0f
+                }
                 QueueItemRow(
                     title = item.title.ifBlank { unknownTitle },
                     artist = item.artist,
                     isCurrent = index == state.currentIndex,
                     onClick = { onQueueItemClick(index) },
                     onRemove = { onRemoveItem(index) },
+                    modifier = Modifier
+                        .zIndex(if (isDragged) 1f else 0f)
+                        .graphicsLayer { translationY = rowOffsetY }
+                        .onGloballyPositioned { coordinates ->
+                            val height = coordinates.size.height
+                            if (rowHeights[index] != height) rowHeights[index] = height
+                        },
+                    dragging = isDragged,
+                    reorderEnabled = itemCount > 1,
+                    onDragStart = { startDrag(index) },
+                    onDrag = dragBy,
+                    onDragEnd = { finishDrag(true) },
+                    onDragCancel = { finishDrag(false) },
+                    onMoveUp = if (index > 0) {
+                        { onMoveItem(index, index - 1) }
+                    } else {
+                        null
+                    },
+                    onMoveDown = if (index < itemCount - 1) {
+                        { onMoveItem(index, index + 1) }
+                    } else {
+                        null
+                    },
                 )
             }
         }

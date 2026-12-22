@@ -15,6 +15,11 @@
     <string name="action_previous">Previous track</string>
     <string name="action_next">Next track</string>
     <string name="action_remove_from_queue">Remove from queue</string>
+    <string name="action_play_next">Play next</string>
+    <string name="action_add_to_queue">Add to queue</string>
+    <string name="queue_reorder_handle">Reorder %1$s</string>
+    <string name="queue_play_next_confirmation">Playing next</string>
+    <string name="queue_add_to_queue_confirmation">Added to queue</string>
     <string name="playback_error_connection">Player service is not ready. Try again.</string>
     <string name="playback_error_file_not_found">File not found or no longer available. Skipped.</string>
     <string name="playback_error_no_permission">Cannot read this file (check storage permission). Skipped.</string>
