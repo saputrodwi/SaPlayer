@@ -46,7 +46,7 @@ class AudioSettingsRepository @Inject constructor(
                 playbackSpeedPercent = PlaybackSpeedRules.clampPercent(
                     preferences[KEY_PLAYBACK_SPEED_PERCENT] ?: PlaybackSpeedRules.DEFAULT_PERCENT,
                 ),
-                playbackPitchPercent = PlaybackSpeedRules.clampPercent(
+                playbackPitchPercent = PlaybackSpeedRules.clampPitchPercent(
                     preferences[KEY_PLAYBACK_PITCH_PERCENT] ?: PlaybackSpeedRules.DEFAULT_PERCENT,
                 ),
                 resumeOnHeadsetReconnect = preferences[KEY_RESUME_ON_RECONNECT] ?: false,
@@ -105,7 +105,7 @@ class AudioSettingsRepository @Inject constructor(
 
     suspend fun setPlaybackPitchPercent(percent: Int) {
         dataStore.edit { preferences ->
-            preferences[KEY_PLAYBACK_PITCH_PERCENT] = PlaybackSpeedRules.clampPercent(percent)
+            preferences[KEY_PLAYBACK_PITCH_PERCENT] = PlaybackSpeedRules.clampPitchPercent(percent)
         }
     }
 

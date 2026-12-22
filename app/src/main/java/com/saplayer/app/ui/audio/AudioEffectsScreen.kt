@@ -216,6 +216,10 @@ fun AudioEffectsScreen(
                         title = stringResource(R.string.audio_speed_title),
                         description = stringResource(R.string.audio_speed_desc),
                         percent = settings.playbackSpeedPercent,
+                        minPercent = PlaybackSpeedRules.MIN_PERCENT,
+                        maxPercent = PlaybackSpeedRules.MAX_PERCENT,
+                        factor = { PlaybackSpeedRules.factor(it) },
+                        snapPercent = { PlaybackSpeedRules.snapPercent(it) },
                         onCommit = onPlaybackSpeedChange,
                     )
                     Spacer(modifier = Modifier.height(Spacing.md))
@@ -223,8 +227,23 @@ fun AudioEffectsScreen(
                         title = stringResource(R.string.audio_pitch_title),
                         description = stringResource(R.string.audio_pitch_desc),
                         percent = settings.playbackPitchPercent,
+                        minPercent = PlaybackSpeedRules.PITCH_MIN_PERCENT,
+                        maxPercent = PlaybackSpeedRules.PITCH_MAX_PERCENT,
+                        factor = { PlaybackSpeedRules.pitchFactor(it) },
+                        snapPercent = { PlaybackSpeedRules.snapPitchPercent(it) },
                         onCommit = onPlaybackPitchChange,
                     )
+                    if (PlaybackSpeedRules.isExtremeSpeed(settings.playbackSpeedPercent) ||
+                        PlaybackSpeedRules.isExtremePitch(settings.playbackPitchPercent)
+                    ) {
+                        Spacer(modifier = Modifier.height(Spacing.xs))
+                        Text(
+                            text = stringResource(R.string.audio_quality_warning),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Spacing.xs),
+                        )
+                    }
                     Spacer(modifier = Modifier.height(Spacing.md))
                     SwitchRow(
                         title = stringResource(R.string.audio_resume_reconnect_title),
@@ -570,14 +589,18 @@ private fun PlaybackRateSlider(
     title: String,
     description: String,
     percent: Int,
+    minPercent: Int,
+    maxPercent: Int,
+    factor: (Int) -> Float,
+    snapPercent: (Int) -> Int,
     onCommit: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var dragPercent by remember { mutableStateOf<Float?>(null) }
-    val minPercent = PlaybackSpeedRules.MIN_PERCENT.toFloat()
-    val maxPercent = PlaybackSpeedRules.MAX_PERCENT.toFloat()
-    val currentValue = (dragPercent ?: percent.toFloat()).coerceIn(minPercent, maxPercent)
-    val shownPercent = PlaybackSpeedRules.snapPercent(currentValue.roundToInt())
+    val minValue = minPercent.toFloat()
+    val maxValue = maxPercent.toFloat()
+    val currentValue = (dragPercent ?: percent.toFloat()).coerceIn(minValue, maxValue)
+    val shownPercent = snapPercent(currentValue.roundToInt())
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -592,7 +615,7 @@ private fun PlaybackRateSlider(
             Text(
                 text = stringResource(
                     R.string.audio_rate_value,
-                    PlaybackSpeedRules.factor(shownPercent),
+                    factor(shownPercent),
                 ),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
@@ -607,14 +630,15 @@ private fun PlaybackRateSlider(
             value = currentValue,
             onValueChange = { dragPercent = it },
             onValueChangeFinished = {
-                val committed = PlaybackSpeedRules.snapPercent(
+                val committed = snapPercent(
                     (dragPercent ?: percent.toFloat()).roundToInt(),
                 )
                 dragPercent = null
                 onCommit(committed)
             },
-            valueRange = minPercent..maxPercent,
-            steps = RATE_SLIDER_STEPS,
+            valueRange = minValue..maxValue,
+            steps = ((maxPercent - minPercent) / PlaybackSpeedRules.STEP_PERCENT - 1)
+                .coerceAtLeast(0),
             colors = sliderColors(),
             modifier = Modifier
                 .fillMaxWidth()
@@ -629,10 +653,6 @@ private fun sliderColors() = SliderDefaults.colors(
     activeTrackColor = MaterialTheme.colorScheme.primary,
     inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
 )
-
-private const val RATE_SLIDER_STEPS: Int =
-    (PlaybackSpeedRules.MAX_PERCENT - PlaybackSpeedRules.MIN_PERCENT) /
-        PlaybackSpeedRules.STEP_PERCENT - 1
 
 @StringRes
 private fun EqualizerPreset.labelRes(): Int = when (this) {

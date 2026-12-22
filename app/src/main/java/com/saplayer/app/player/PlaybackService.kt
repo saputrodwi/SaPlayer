@@ -470,11 +470,12 @@ class PlaybackService : MediaSessionService() {
         if (previous.playbackSpeedPercent != settings.playbackSpeedPercent ||
             previous.playbackPitchPercent != settings.playbackPitchPercent
         ) {
+            val rate = PlaybackSpeedRules.rate(
+                speedPercent = settings.playbackSpeedPercent,
+                pitchPercent = settings.playbackPitchPercent,
+            )
             exoPlayer?.setPlaybackParameters(
-                PlaybackParameters(
-                    PlaybackSpeedRules.factor(settings.playbackSpeedPercent),
-                    PlaybackSpeedRules.factor(settings.playbackPitchPercent),
-                ),
+                PlaybackParameters(rate.speedFactor, rate.pitchFactor),
             )
         }
         updateOutputVolume()
