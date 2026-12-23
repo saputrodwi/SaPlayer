@@ -41,6 +41,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +69,7 @@ import com.saplayer.app.domain.model.LyricsKind
 import com.saplayer.app.domain.model.LyricsLine
 import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.LyricsSource
+import com.saplayer.app.domain.model.OnlineLyricsCandidate
 import com.saplayer.app.domain.model.OnlineLyricsOutcome
 import com.saplayer.app.player.LyricsUiState
 import com.saplayer.app.player.PlayerUiState
@@ -110,6 +112,11 @@ fun LyricsRoute(
         onSetFontPercent = viewModel::setLyricsFontPercent,
         onSetOffsetMs = viewModel::setLyricsOffsetMs,
         onSearchOnline = viewModel::searchOnlineLyrics,
+        onOpenManualSearch = viewModel::openManualSearch,
+        onCloseManualSearch = viewModel::closeManualSearch,
+        onManualSearchQueryChange = viewModel::setManualSearchQuery,
+        onSearchManual = viewModel::searchManualLyrics,
+        onSelectCandidate = viewModel::selectLyricsCandidate,
         modifier = modifier,
     )
 }
@@ -126,6 +133,11 @@ fun LyricsScreen(
     onSetFontPercent: (Int) -> Unit,
     onSetOffsetMs: (Int) -> Unit,
     onSearchOnline: () -> Unit,
+    onOpenManualSearch: () -> Unit = {},
+    onCloseManualSearch: () -> Unit = {},
+    onManualSearchQueryChange: (String) -> Unit = {},
+    onSearchManual: () -> Unit = {},
+    onSelectCandidate: (OnlineLyricsCandidate) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val content = lyricsState.content
@@ -231,6 +243,27 @@ fun LyricsScreen(
                                 onPickLyricsFile()
                             },
                         )
+                        if (settings.onlineEnabled) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.lyrics_manual_search_title),
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.Search,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(Sizes.iconMedium),
+                                    )
+                                },
+                                onClick = {
+                                    showMoreMenu = false
+                                    onOpenManualSearch()
+                                },
+                            )
+                        }
                         LyricsMenuStepper(
                             title = stringResource(R.string.lyrics_font_size),
                             value = stringResource(
@@ -304,14 +337,31 @@ fun LyricsScreen(
                         }
                     }
 
+                    lyricsState.manualSearchOpen -> {
+                        LyricsManualSearchPanel(
+                            query = lyricsState.manualSearchQuery,
+                            isSearching = lyricsState.isSearchingManual,
+                            outcome = lyricsState.manualSearchOutcome,
+                            results = lyricsState.manualSearchResults,
+                            onQueryChange = onManualSearchQueryChange,
+                            onSearch = onSearchManual,
+                            onSelectCandidate = onSelectCandidate,
+                            onClose = onCloseManualSearch,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+
                     content == null || content.parsed.isEmpty -> {
                         LyricsEmptyState(
                             onlineEnabled = lyricsState.settings.onlineEnabled,
                             isSearchingOnline = lyricsState.isSearchingOnline,
                             onlineOutcome = lyricsState.onlineOutcome,
+                            candidates = lyricsState.candidates,
                             onPickLyricsFile = onPickLyricsFile,
                             onSearchOnline = onSearchOnline,
-                            modifier = Modifier.align(Alignment.Center),
+                            onOpenManualSearch = onOpenManualSearch,
+                            onSelectCandidate = onSelectCandidate,
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
 
@@ -400,14 +450,17 @@ private fun LyricsEmptyState(
     onlineEnabled: Boolean,
     isSearchingOnline: Boolean,
     onlineOutcome: OnlineLyricsOutcome?,
+    candidates: List<OnlineLyricsCandidate>,
     onPickLyricsFile: () -> Unit,
     onSearchOnline: () -> Unit,
+    onOpenManualSearch: () -> Unit,
+    onSelectCandidate: (OnlineLyricsCandidate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val onlineMessage = lyricsOnlineMessage(onlineOutcome)
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.xl, vertical = Spacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -462,12 +515,24 @@ private fun LyricsEmptyState(
                 Spacer(modifier = Modifier.width(Spacing.sm))
                 Text(
                     text = stringResource(
-                        if (isSearchingOnline) {
-                            R.string.lyrics_online_searching
-                        } else {
-                            R.string.lyrics_search_online
+                        when {
+                            isSearchingOnline -> R.string.lyrics_online_searching
+                            onlineOutcome == OnlineLyricsOutcome.NOT_FOUND ->
+                                R.string.lyrics_search_again
+                            else -> R.string.lyrics_search_online
                         },
                     ),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            Spacer(modifier = Modifier.height(Spacing.xs))
+            TextButton(
+                onClick = onOpenManualSearch,
+                enabled = !isSearchingOnline,
+                modifier = Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
+            ) {
+                Text(
+                    text = stringResource(R.string.lyrics_manual_search_title),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -481,16 +546,22 @@ private fun LyricsEmptyState(
                 textAlign = TextAlign.Center,
             )
         }
+        if (candidates.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(Spacing.md))
+            Text(
+                text = stringResource(R.string.lyrics_manual_results_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(Spacing.xs))
+            LyricsCandidateList(
+                candidates = candidates,
+                onSelect = onSelectCandidate,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
-}
-
-@Composable
-private fun lyricsOnlineMessage(outcome: OnlineLyricsOutcome?): String? = when (outcome) {
-    OnlineLyricsOutcome.NOT_FOUND -> stringResource(R.string.lyrics_online_not_found)
-    OnlineLyricsOutcome.NO_NETWORK -> stringResource(R.string.lyrics_online_no_network)
-    OnlineLyricsOutcome.ERROR -> stringResource(R.string.lyrics_online_error)
-    OnlineLyricsOutcome.MISSING_METADATA -> stringResource(R.string.lyrics_online_missing_metadata)
-    else -> null
 }
 
 @Composable

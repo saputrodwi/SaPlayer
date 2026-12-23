@@ -252,11 +252,22 @@
     <string name="lyrics_online_privacy_body">SaPlayer will send the song title, artist, album, and duration to LRCLIB to find lyrics. No account or personal data is sent. You can turn this off anytime.</string>
     <string name="lyrics_online_privacy_confirm">Turn on</string>
     <string name="lyrics_search_online">Search lyrics</string>
+    <string name="lyrics_search_again">Search again</string>
     <string name="lyrics_online_searching">Searching LRCLIB…</string>
     <string name="lyrics_online_not_found">No lyrics found on LRCLIB for this song.</string>
+    <string name="lyrics_online_needs_confirmation">Close matches found. Choose one to confirm.</string>
     <string name="lyrics_online_no_network">No internet connection. Connect and try again.</string>
     <string name="lyrics_online_error">Could not reach LRCLIB. Try again later.</string>
     <string name="lyrics_online_missing_metadata">This song needs a title, artist, and duration to search online.</string>
+    <string name="lyrics_online_disabled">Online lyrics is off. Turn it on in Settings to search.</string>
+    <string name="lyrics_manual_search_title">Search lyrics manually</string>
+    <string name="lyrics_manual_search_label">Song title and artist</string>
+    <string name="lyrics_manual_search_button">Search</string>
+    <string name="lyrics_manual_search_hint">Edit the search text, then search LRCLIB.</string>
+    <string name="lyrics_manual_no_results">No lyrics found on LRCLIB for this search.</string>
+    <string name="lyrics_manual_results_hint">Tap a result to use it.</string>
+    <string name="lyrics_candidate_synced">Synced</string>
+    <string name="lyrics_candidate_plain">Plain</string>
     <string name="lyrics_source_online">From LRCLIB</string>
 
     <!-- Notification and widgets (M6) -->

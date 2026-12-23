@@ -250,11 +250,22 @@
     <string name="lyrics_online_privacy_body">SaPlayer akan mengirim judul lagu, artis, album, dan durasi ke LRCLIB untuk mencari lirik. Tidak ada akun atau data pribadi yang dikirim. Anda dapat mematikannya kapan saja.</string>
     <string name="lyrics_online_privacy_confirm">Aktifkan</string>
     <string name="lyrics_search_online">Cari lirik</string>
+    <string name="lyrics_search_again">Cari ulang</string>
     <string name="lyrics_online_searching">Mencari di LRCLIB…</string>
     <string name="lyrics_online_not_found">Lirik tidak ditemukan di LRCLIB untuk lagu ini.</string>
+    <string name="lyrics_online_needs_confirmation">Ditemukan hasil yang mendekati. Pilih satu untuk mengonfirmasi.</string>
     <string name="lyrics_online_no_network">Tidak ada koneksi internet. Hubungkan lalu coba lagi.</string>
     <string name="lyrics_online_error">Tidak dapat menghubungi LRCLIB. Coba lagi nanti.</string>
     <string name="lyrics_online_missing_metadata">Lagu ini perlu judul, artis, dan durasi untuk mencari lirik online.</string>
+    <string name="lyrics_online_disabled">Lirik online sedang mati. Aktifkan di Pengaturan untuk mencari.</string>
+    <string name="lyrics_manual_search_title">Cari lirik manual</string>
+    <string name="lyrics_manual_search_label">Judul dan artis lagu</string>
+    <string name="lyrics_manual_search_button">Cari</string>
+    <string name="lyrics_manual_search_hint">Ubah teks pencarian, lalu cari di LRCLIB.</string>
+    <string name="lyrics_manual_no_results">Lirik tidak ditemukan di LRCLIB untuk pencarian ini.</string>
+    <string name="lyrics_manual_results_hint">Ketuk hasil untuk memasang lirik.</string>
+    <string name="lyrics_candidate_synced">Sinkron</string>
+    <string name="lyrics_candidate_plain">Biasa</string>
     <string name="lyrics_source_online">Dari LRCLIB</string>
 
     <!-- Notifikasi dan widget (M6) -->
