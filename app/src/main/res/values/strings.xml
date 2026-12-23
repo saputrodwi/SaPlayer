@@ -47,6 +47,7 @@
     <string name="library_no_favorites">No favorite songs yet</string>
     <string name="filter_all">All</string>
     <string name="filter_favorites">Favorites</string>
+    <string name="sort_action">Sort</string>
     <string name="sort_by_format">Sort: %1$s</string>
     <string name="sort_title">Title</string>
     <string name="sort_artist">Artist</string>

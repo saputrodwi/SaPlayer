@@ -1,9 +1,11 @@
 package com.saplayer.app.ui.library
 
 import androidx.annotation.StringRes
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,15 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -126,7 +120,7 @@ fun LibraryHeader(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Filled.Refresh,
+                    painter = painterResource(R.drawable.ic_sa_refresh),
                     contentDescription = stringResource(R.string.action_scan_library),
                     modifier = Modifier.size(Sizes.iconMedium),
                 )
@@ -137,7 +131,7 @@ fun LibraryHeader(
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
             Icon(
-                imageVector = Icons.Filled.Settings,
+                painter = painterResource(R.drawable.ic_sa_settings),
                 contentDescription = stringResource(R.string.action_open_settings),
                 modifier = Modifier.size(Sizes.iconMedium),
             )
@@ -156,7 +150,7 @@ fun LibrarySearchField(
         {
             IconButton(onClick = { onQueryChange("") }) {
                 Icon(
-                    imageVector = Icons.Filled.Close,
+                    painter = painterResource(R.drawable.ic_sa_close),
                     contentDescription = clearLabel,
                     modifier = Modifier.size(Sizes.iconMedium),
                 )
@@ -175,7 +169,7 @@ fun LibrarySearchField(
         },
         leadingIcon = {
             Icon(
-                imageVector = Icons.Filled.Search,
+                painter = painterResource(R.drawable.ic_sa_search),
                 contentDescription = null,
                 modifier = Modifier.size(Sizes.iconMedium),
             )
@@ -330,8 +324,9 @@ fun SongSortBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg),
+            .padding(horizontal = Spacing.lg)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LibraryFilter.entries.forEach { option ->
@@ -339,16 +334,25 @@ fun SongSortBar(
                 selected = filter == option,
                 onClick = { onFilterChange(option) },
                 label = { Text(text = stringResource(option.labelRes())) },
-                modifier = Modifier.padding(end = Spacing.xs),
             )
         }
-        Box(modifier = Modifier.padding(start = Spacing.xs)) {
-            TextButton(onClick = { sortMenuExpanded = true }) {
-                Text(
-                    text = stringResource(R.string.sort_by_format, stringResource(sort.labelRes())),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
+        Box {
+            AssistChip(
+                onClick = { sortMenuExpanded = true },
+                label = {
+                    Text(
+                        text = stringResource(R.string.sort_action),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_sa_sort),
+                        contentDescription = null,
+                        modifier = Modifier.size(Sizes.iconSmall),
+                    )
+                },
+            )
             DropdownMenu(
                 expanded = sortMenuExpanded,
                 onDismissRequest = { sortMenuExpanded = false },
@@ -365,6 +369,18 @@ fun SongSortBar(
                                 },
                             )
                         },
+                        leadingIcon = if (field == sort) {
+                            {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_sa_check),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(Sizes.iconMedium),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        } else {
+                            null
+                        },
                         onClick = {
                             sortMenuExpanded = false
                             onSortChange(field)
@@ -373,14 +389,17 @@ fun SongSortBar(
                 }
             }
         }
-        TextButton(onClick = { onDirectionChange(!descending) }) {
-            Text(
-                text = stringResource(
-                    if (descending) R.string.sort_descending else R.string.sort_ascending,
-                ),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
+        AssistChip(
+            onClick = { onDirectionChange(!descending) },
+            label = {
+                Text(
+                    text = stringResource(
+                        if (descending) R.string.sort_descending else R.string.sort_ascending,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            },
+        )
     }
 }
 
@@ -437,7 +456,7 @@ fun AddFolderButton(
 ) {
     TextButton(onClick = onClick, modifier = modifier) {
         Icon(
-            imageVector = Icons.Filled.Add,
+            painter = painterResource(R.drawable.ic_sa_add),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
         )
@@ -508,11 +527,13 @@ fun SongRow(
                 modifier = Modifier.size(Spacing.touchTarget),
             ) {
                 Icon(
-                    imageVector = if (song.isFavorite) {
-                        Icons.Filled.Favorite
-                    } else {
-                        Icons.Filled.FavoriteBorder
-                    },
+                    painter = painterResource(
+                        if (song.isFavorite) {
+                            R.drawable.ic_sa_favorite_filled
+                        } else {
+                            R.drawable.ic_sa_favorite
+                        },
+                    ),
                     contentDescription = stringResource(
                         if (song.isFavorite) {
                             R.string.action_unfavorite
@@ -533,9 +554,15 @@ fun SongRow(
     }
 }
 
+data class SongAction(
+    val label: String,
+    @DrawableRes val iconRes: Int? = null,
+    val onClick: () -> Unit,
+)
+
 @Composable
 fun SongOverflowMenu(
-    actions: List<Pair<String, () -> Unit>>,
+    actions: List<SongAction>,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -545,7 +572,7 @@ fun SongOverflowMenu(
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_more_vert),
+                painter = painterResource(R.drawable.ic_sa_more_vert),
                 contentDescription = stringResource(R.string.action_more_options),
                 modifier = Modifier.size(Sizes.iconMedium),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -555,12 +582,23 @@ fun SongOverflowMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            actions.forEach { (label, action) ->
+            actions.forEach { action ->
                 DropdownMenuItem(
-                    text = { Text(text = label) },
+                    text = { Text(text = action.label) },
+                    leadingIcon = if (action.iconRes != null) {
+                        {
+                            Icon(
+                                painter = painterResource(action.iconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(Sizes.iconMedium),
+                            )
+                        }
+                    } else {
+                        null
+                    },
                     onClick = {
                         expanded = false
-                        action()
+                        action.onClick()
                     },
                 )
             }
@@ -710,7 +748,7 @@ fun FolderRow(
             Spacer(modifier = Modifier.width(Spacing.lg))
         }
         Icon(
-            painter = painterResource(R.drawable.ic_folder),
+            painter = painterResource(R.drawable.ic_sa_folder),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -757,7 +795,7 @@ fun DetailHeader(
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                painter = painterResource(R.drawable.ic_sa_back),
                 contentDescription = stringResource(R.string.action_back),
                 modifier = Modifier.size(Sizes.iconMedium),
             )

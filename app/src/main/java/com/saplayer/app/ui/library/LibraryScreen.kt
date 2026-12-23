@@ -16,9 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -374,10 +371,21 @@ fun LibraryScreen(
                             val deleteLabel = stringResource(R.string.playlist_delete)
                             SongOverflowMenu(
                                 actions = listOf(
-                                    addSongsLabel to { addSongsTarget = manualPlaylist },
-                                    exportLabel to { onRequestExportPlaylist(manualPlaylist) },
-                                    renameLabel to { renameTarget = manualPlaylist },
-                                    deleteLabel to { deleteTarget = manualPlaylist },
+                                    SongAction(
+                                        label = addSongsLabel,
+                                        iconRes = R.drawable.ic_sa_add,
+                                    ) { addSongsTarget = manualPlaylist },
+                                    SongAction(
+                                        label = exportLabel,
+                                        iconRes = R.drawable.ic_sa_import,
+                                    ) { onRequestExportPlaylist(manualPlaylist) },
+                                    SongAction(
+                                        label = renameLabel,
+                                    ) { renameTarget = manualPlaylist },
+                                    SongAction(
+                                        label = deleteLabel,
+                                        iconRes = R.drawable.ic_sa_delete,
+                                    ) { deleteTarget = manualPlaylist },
                                 ),
                             )
                         }
@@ -436,11 +444,23 @@ fun LibraryScreen(
                                     trailing = {
                                         SongOverflowMenu(
                                             actions = buildList {
-                                                add(playNextLabel to { enqueueNext(song) })
-                                                add(addToQueueLabel to { enqueueEnd(song) })
+                                                add(
+                                                    SongAction(
+                                                        label = playNextLabel,
+                                                        iconRes = R.drawable.ic_sa_play_next,
+                                                    ) { enqueueNext(song) },
+                                                )
+                                                add(
+                                                    SongAction(
+                                                        label = addToQueueLabel,
+                                                        iconRes = R.drawable.ic_sa_add_to_queue,
+                                                    ) { enqueueEnd(song) },
+                                                )
                                                 if (index > 0) {
                                                     add(
-                                                        moveUpLabel to {
+                                                        SongAction(
+                                                            label = moveUpLabel,
+                                                        ) {
                                                             onReorderPlaylist(
                                                                 playlist.id,
                                                                 PlaylistOrganizer.moveItem(
@@ -454,7 +474,9 @@ fun LibraryScreen(
                                                 }
                                                 if (index < detailSongs.lastIndex) {
                                                     add(
-                                                        moveDownLabel to {
+                                                        SongAction(
+                                                            label = moveDownLabel,
+                                                        ) {
                                                             onReorderPlaylist(
                                                                 playlist.id,
                                                                 PlaylistOrganizer.moveItem(
@@ -467,7 +489,10 @@ fun LibraryScreen(
                                                     )
                                                 }
                                                 add(
-                                                    removeLabel to {
+                                                    SongAction(
+                                                        label = removeLabel,
+                                                        iconRes = R.drawable.ic_sa_delete,
+                                                    ) {
                                                         onRemoveSongFromPlaylist(
                                                             playlist.id,
                                                             song.uri,
@@ -475,7 +500,10 @@ fun LibraryScreen(
                                                     },
                                                 )
                                                 add(
-                                                    addToPlaylistLabel to {
+                                                    SongAction(
+                                                        label = addToPlaylistLabel,
+                                                        iconRes = R.drawable.ic_sa_playlist,
+                                                    ) {
                                                         addToPlaylistSong = song
                                                     },
                                                 )
@@ -493,9 +521,18 @@ fun LibraryScreen(
                                     trailing = {
                                         SongOverflowMenu(
                                             actions = listOf(
-                                                playNextLabel to { enqueueNext(song) },
-                                                addToQueueLabel to { enqueueEnd(song) },
-                                                addToPlaylistLabel to {
+                                                SongAction(
+                                                    label = playNextLabel,
+                                                    iconRes = R.drawable.ic_sa_play_next,
+                                                ) { enqueueNext(song) },
+                                                SongAction(
+                                                    label = addToQueueLabel,
+                                                    iconRes = R.drawable.ic_sa_add_to_queue,
+                                                ) { enqueueEnd(song) },
+                                                SongAction(
+                                                    label = addToPlaylistLabel,
+                                                    iconRes = R.drawable.ic_sa_playlist,
+                                                ) {
                                                     addToPlaylistSong = song
                                                 },
                                             ),
@@ -680,37 +717,37 @@ fun LibraryScreen(
 private fun LibraryTabIcon(tab: LibraryTab) {
     when (tab) {
         LibraryTab.SONGS -> Icon(
-            painter = painterResource(R.drawable.ic_music_note),
+            painter = painterResource(R.drawable.ic_sa_song),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
         )
 
         LibraryTab.ALBUMS -> Icon(
-            painter = painterResource(R.drawable.ic_album),
+            painter = painterResource(R.drawable.ic_sa_album),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
         )
 
         LibraryTab.ARTISTS -> Icon(
-            imageVector = Icons.Filled.Person,
+            painter = painterResource(R.drawable.ic_sa_artist),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
         )
 
         LibraryTab.GENRE -> Icon(
-            imageVector = Icons.AutoMirrored.Filled.List,
+            painter = painterResource(R.drawable.ic_sa_genre),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
         )
 
         LibraryTab.PLAYLISTS -> Icon(
-            painter = painterResource(R.drawable.ic_playlist),
+            painter = painterResource(R.drawable.ic_sa_playlist),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
         )
 
         LibraryTab.FOLDERS -> Icon(
-            painter = painterResource(R.drawable.ic_folder),
+            painter = painterResource(R.drawable.ic_sa_folder),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
         )
@@ -771,9 +808,18 @@ private fun SongsTab(
                             trailing = {
                                 SongOverflowMenu(
                                     actions = listOf(
-                                        playNextLabel to { onPlayNext(song) },
-                                        addToQueueLabel to { onAddToQueue(song) },
-                                        addToPlaylistLabel to { onAddToPlaylist(song) },
+                                        SongAction(
+                                            label = playNextLabel,
+                                            iconRes = R.drawable.ic_sa_play_next,
+                                        ) { onPlayNext(song) },
+                                        SongAction(
+                                            label = addToQueueLabel,
+                                            iconRes = R.drawable.ic_sa_add_to_queue,
+                                        ) { onAddToQueue(song) },
+                                        SongAction(
+                                            label = addToPlaylistLabel,
+                                            iconRes = R.drawable.ic_sa_playlist,
+                                        ) { onAddToPlaylist(song) },
                                     ),
                                 )
                             },

@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -60,8 +62,9 @@ fun LibraryLayoutBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg),
+            .padding(horizontal = Spacing.lg)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LibraryLayout.entries.forEach { option ->
@@ -69,22 +72,32 @@ fun LibraryLayoutBar(
                 selected = layout == option,
                 onClick = { onLayoutChange(option) },
                 label = { Text(text = stringResource(option.labelRes())) },
-                modifier = Modifier.padding(end = Spacing.xs),
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(
+                            if (option == LibraryLayout.LIST) {
+                                R.drawable.ic_sa_list
+                            } else {
+                                R.drawable.ic_sa_grid
+                            },
+                        ),
+                        contentDescription = null,
+                        modifier = Modifier.size(Sizes.iconSmall),
+                    )
+                },
             )
         }
-        Spacer(modifier = Modifier.width(Spacing.sm))
+        Spacer(modifier = Modifier.width(Spacing.xs))
         Text(
             text = stringResource(R.string.library_cover_size),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(modifier = Modifier.width(Spacing.xs))
         ArtworkSize.entries.forEach { option ->
             FilterChip(
                 selected = artworkSize == option,
                 onClick = { onArtworkSizeChange(option) },
                 label = { Text(text = stringResource(option.labelRes())) },
-                modifier = Modifier.padding(end = Spacing.xs),
             )
         }
     }

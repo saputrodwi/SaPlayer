@@ -47,6 +47,7 @@
     <string name="library_no_favorites">Belum ada lagu favorit</string>
     <string name="filter_all">Semua</string>
     <string name="filter_favorites">Favorit</string>
+    <string name="sort_action">Urutkan</string>
     <string name="sort_by_format">Urutkan: %1$s</string>
     <string name="sort_title">Judul</string>
     <string name="sort_artist">Artis</string>

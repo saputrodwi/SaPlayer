@@ -17,10 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
@@ -77,7 +73,7 @@ fun PlaylistsTab(
                     contentPadding = PaddingValues(horizontal = Spacing.sm),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Add,
+                        painter = painterResource(R.drawable.ic_sa_add),
                         contentDescription = null,
                         modifier = Modifier.size(Sizes.iconSmall),
                     )
@@ -97,7 +93,7 @@ fun PlaylistsTab(
                     contentPadding = PaddingValues(horizontal = Spacing.sm),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_import),
+                        painter = painterResource(R.drawable.ic_sa_import),
                         contentDescription = null,
                         modifier = Modifier.size(Sizes.iconSmall),
                     )
@@ -229,28 +225,28 @@ private fun AutoPlaylistRow(
 private fun AutoPlaylistIcon(type: AutoPlaylist) {
     when (type) {
         AutoPlaylist.FAVORITES -> Icon(
-            imageVector = Icons.Filled.Favorite,
+            painter = painterResource(R.drawable.ic_sa_favorite_filled),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
             tint = MaterialTheme.colorScheme.primary,
         )
 
         AutoPlaylist.RECENTLY_ADDED -> Icon(
-            painter = painterResource(R.drawable.ic_playlist_add),
+            painter = painterResource(R.drawable.ic_sa_add),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         AutoPlaylist.MOST_PLAYED -> Icon(
-            painter = painterResource(R.drawable.ic_most_played),
+            painter = painterResource(R.drawable.ic_sa_most_played),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         AutoPlaylist.RECENTLY_PLAYED -> Icon(
-            painter = painterResource(R.drawable.ic_history),
+            painter = painterResource(R.drawable.ic_sa_history),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -278,7 +274,7 @@ private fun PlaylistRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_playlist),
+            painter = painterResource(R.drawable.ic_sa_playlist),
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -321,7 +317,7 @@ fun PlaylistDetailActions(
             contentPadding = PaddingValues(horizontal = Spacing.sm),
         ) {
             Icon(
-                imageVector = Icons.Filled.PlayArrow,
+                painter = painterResource(R.drawable.ic_play),
                 contentDescription = null,
                 modifier = Modifier.size(Sizes.iconSmall),
             )
@@ -341,7 +337,7 @@ fun PlaylistDetailActions(
             contentPadding = PaddingValues(horizontal = Spacing.sm),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_shuffle),
+                painter = painterResource(R.drawable.ic_sa_shuffle),
                 contentDescription = null,
                 modifier = Modifier.size(Sizes.iconSmall),
             )
@@ -382,7 +378,7 @@ fun PlaylistDetailEmptyState(
                 modifier = Modifier.heightIn(min = Spacing.touchTarget),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_playlist_add),
+                    painter = painterResource(R.drawable.ic_sa_add),
                     contentDescription = null,
                     modifier = Modifier.size(Sizes.iconSmall),
                 )
@@ -508,7 +504,7 @@ fun AddToPlaylistDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_playlist),
+                            painter = painterResource(R.drawable.ic_sa_playlist),
                             contentDescription = null,
                             modifier = Modifier.size(Sizes.iconMedium),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -529,7 +525,7 @@ fun AddToPlaylistDialog(
                     modifier = Modifier.heightIn(min = Spacing.touchTarget),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Add,
+                        painter = painterResource(R.drawable.ic_sa_add),
                         contentDescription = null,
                         modifier = Modifier.size(Sizes.iconSmall),
                     )
