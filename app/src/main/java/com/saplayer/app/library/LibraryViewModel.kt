@@ -45,6 +45,7 @@ class LibraryViewModel @Inject constructor(
     private val failure = MutableStateFlow<LibraryFailure?>(null)
     private var scanJob: Job? = null
     private var pendingRescan = false
+    private var pendingFullRescan = false
     private var lastPermissionGranted: Boolean? = null
     private var hasScannedOnOpen = false
     private var periodicScanScheduled = false
@@ -159,21 +160,50 @@ class LibraryViewModel @Inject constructor(
         if (permissionChanged || !hasScannedOnOpen) {
             val shouldScan = hasAudioPermission || !hasScannedOnOpen
             hasScannedOnOpen = true
-            if (shouldScan) scanNow()
+            if (shouldScan) {
+                scanNow()
+                return
+            }
+        }
+        // A previous process may have been killed mid-scan; finish it on this open.
+        viewModelScope.launch {
+            if (scanJob?.isActive == true) return@launch
+            val interrupted = try {
+                repository.hasInterruptedScan()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            if (interrupted) scanNow()
         }
     }
 
+    /**
+     * Manual refresh and startup scans always re-read every file and metadata tag, not just
+     * new or changed files.
+     */
     fun scanNow() {
+        requestScan(forceFullRescan = true)
+    }
+
+    private fun requestScan(forceFullRescan: Boolean) {
         if (scanJob?.isActive == true) {
             pendingRescan = true
+            pendingFullRescan = pendingFullRescan || forceFullRescan
             return
         }
+        pendingRescan = false
+        pendingFullRescan = false
         scanJob = viewModelScope.launch {
             scanning.value = true
             try {
+                var fullRescan = forceFullRescan
                 do {
                     pendingRescan = false
-                    repository.scanAll()
+                    pendingFullRescan = false
+                    repository.scanAll(forceFullRescan = fullRescan)
+                    fullRescan = pendingFullRescan
                 } while (pendingRescan)
             } catch (e: CancellationException) {
                 throw e

@@ -1,6 +1,7 @@
 package com.saplayer.app.data.library
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -17,6 +18,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
@@ -38,27 +40,49 @@ class LibraryScanStatusRepository @Inject constructor(
         }
         .map { preferences -> decodeSummary(preferences) }
 
-    suspend fun saveSummary(summary: LibraryScanSummary) {
-        dataStore.edit { preferences ->
-            preferences[KEY_SUMMARY_PRESENT] = true
-            preferences[KEY_MEDIA_READ] = summary.mediaStoreRead
-            preferences[KEY_SAVED] = summary.saved
-            preferences[KEY_SKIPPED] = summary.skipped
-            preferences[KEY_ADDED] = summary.added
-            preferences[KEY_UPDATED] = summary.updated
-            preferences[KEY_REMOVED] = summary.removed
-            preferences[KEY_SKIPPED_BY_REASON] = summary.skippedByReason.entries
-                .joinToString(ENTRY_SEPARATOR) { "${it.key.name}=${it.value}" }
-            preferences[KEY_SKIPPED_FILES] = summary.skippedFiles
-                .take(MAX_PERSISTED_SKIPPED_FILES)
-                .joinToString(LINE_SEPARATOR) { file ->
-                    listOf(
-                        encode(file.displayName),
-                        file.reason.name,
-                        encode(file.detail.orEmpty()),
-                    ).joinToString(FIELD_SEPARATOR)
-                }
+    /** True when the previous process left a scan unfinished (killed or cancelled). */
+    suspend fun hasInterruptedScan(): Boolean = dataStore.data
+        .catch { error ->
+            if (error is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw error
+            }
         }
+        .first()[KEY_SCAN_IN_PROGRESS] == true
+
+    suspend fun markScanStarted() {
+        dataStore.edit { preferences ->
+            preferences[KEY_SCAN_IN_PROGRESS] = true
+        }
+    }
+
+    suspend fun markScanCompleted(summary: LibraryScanSummary) {
+        dataStore.edit { preferences ->
+            preferences[KEY_SCAN_IN_PROGRESS] = false
+            writeSummary(preferences, summary)
+        }
+    }
+
+    private fun writeSummary(preferences: MutablePreferences, summary: LibraryScanSummary) {
+        preferences[KEY_SUMMARY_PRESENT] = true
+        preferences[KEY_MEDIA_READ] = summary.mediaStoreRead
+        preferences[KEY_SAVED] = summary.saved
+        preferences[KEY_SKIPPED] = summary.skipped
+        preferences[KEY_ADDED] = summary.added
+        preferences[KEY_UPDATED] = summary.updated
+        preferences[KEY_REMOVED] = summary.removed
+        preferences[KEY_SKIPPED_BY_REASON] = summary.skippedByReason.entries
+            .joinToString(ENTRY_SEPARATOR) { "${it.key.name}=${it.value}" }
+        preferences[KEY_SKIPPED_FILES] = summary.skippedFiles
+            .take(MAX_PERSISTED_SKIPPED_FILES)
+            .joinToString(LINE_SEPARATOR) { file ->
+                listOf(
+                    encode(file.displayName),
+                    file.reason.name,
+                    encode(file.detail.orEmpty()),
+                ).joinToString(FIELD_SEPARATOR)
+            }
     }
 
     private fun decodeSummary(preferences: Preferences): LibraryScanSummary? {
@@ -115,6 +139,7 @@ class LibraryScanStatusRepository @Inject constructor(
         const val FIELD_SEPARATOR = "\t"
         const val MAX_PERSISTED_SKIPPED_FILES = 100
 
+        val KEY_SCAN_IN_PROGRESS = booleanPreferencesKey("library_scan_in_progress")
         val KEY_SUMMARY_PRESENT = booleanPreferencesKey("library_scan_summary_present")
         val KEY_MEDIA_READ = intPreferencesKey("library_scan_media_read")
         val KEY_SAVED = intPreferencesKey("library_scan_saved")

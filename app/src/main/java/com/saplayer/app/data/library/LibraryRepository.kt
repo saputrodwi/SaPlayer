@@ -55,7 +55,19 @@ class LibraryRepository @Inject constructor(
         safScanner.persistTreePermission(treeUri)
     }
 
-    suspend fun scanAll(): LibraryScanSummary = scanMutex.withLock {
+    suspend fun hasInterruptedScan(): Boolean = scanStatusRepository.hasInterruptedScan()
+
+    suspend fun scanAll(forceFullRescan: Boolean = false): LibraryScanSummary =
+        scanMutex.withLock {
+            scanStatusRepository.markScanStarted()
+            val summary = withContext(Dispatchers.IO) {
+                performScan(forceFullRescan)
+            }
+            scanStatusRepository.markScanCompleted(summary)
+            summary
+        }
+
+    private suspend fun performScan(forceFullRescan: Boolean): LibraryScanSummary =
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             var added = 0
@@ -162,7 +174,8 @@ class LibraryRepository @Inject constructor(
                     continue
                 }
                 val old = existingSafByUri[uriString]
-                if (old != null &&
+                if (!forceFullRescan &&
+                    old != null &&
                     old.isAvailable &&
                     old.sizeBytes == doc.sizeBytes &&
                     old.lastModifiedMs == doc.lastModifiedMs
@@ -256,10 +269,8 @@ class LibraryRepository @Inject constructor(
                 skippedFiles = skippedFiles.toList(),
                 skippedByReason = skippedByReason.toMap(),
             )
-            scanStatusRepository.saveSummary(summary)
             summary
         }
-    }
 
     private suspend fun applyBatch(
         existingByUri: Map<String, SongEntity>,
