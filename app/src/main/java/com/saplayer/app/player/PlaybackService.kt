@@ -852,12 +852,15 @@ class PlaybackService : MediaSessionService() {
         val metadata = player.mediaMetadata
         val localUri = player.currentMediaItem?.localConfiguration?.uri
         var artworkPath = ""
+        var artworkLoading = false
         if (active) {
             when (val lookup = artworkLoader.lookup(metadata, localUri)) {
                 is NotificationArtworkLoader.Lookup.Ready ->
                     artworkPath = lookup.artwork.cachePath
-                NotificationArtworkLoader.Lookup.NotLoaded ->
+                NotificationArtworkLoader.Lookup.NotLoaded -> {
+                    artworkLoading = true
                     requestWidgetArtwork(metadata, localUri)
+                }
                 NotificationArtworkLoader.Lookup.Missing -> Unit
             }
         }
@@ -882,6 +885,7 @@ class PlaybackService : MediaSessionService() {
             themeKey = appSettings.theme.storageKey,
             modeName = appSettings.mode.name,
             artworkPath = artworkPath,
+            artworkLoading = artworkLoading,
         )
     }
 
@@ -905,9 +909,9 @@ class PlaybackService : MediaSessionService() {
         val key = artworkLoader.sourceKey(metadata, localUri) ?: return
         if (widgetArtworkKey == key) return
         widgetArtworkKey = key
-        artworkLoader.load(metadata, localUri) { artwork ->
+        artworkLoader.load(metadata, localUri) { _ ->
             if (widgetArtworkKey == key) widgetArtworkKey = null
-            if (artwork != null) pushWidgetSnapshot(force = true)
+            pushWidgetSnapshot(force = true)
         }
     }
 

@@ -129,6 +129,7 @@ private data class WidgetTheme(
     val colors: WidgetColors,
     val gradientStart: Long,
     val gradientEnd: Long,
+    val neutralColor: Long,
 )
 
 private fun layoutFor(size: DpSize): WidgetLayout = when {
@@ -149,6 +150,7 @@ private fun resolveWidgetTheme(context: Context, snapshot: WidgetSnapshot): Widg
         colors = WidgetColors(scheme),
         gradientStart = gradient.first,
         gradientEnd = gradient.second,
+        neutralColor = scheme.surfaceVariant,
     )
 }
 
@@ -481,11 +483,15 @@ private fun WidgetCover(size: Dp, snapshot: WidgetSnapshot, theme: WidgetTheme) 
     } else {
         null
     }
-    val cover = artwork ?: WidgetTileCache.gradientTile(
-        context = context.applicationContext,
-        startColor = theme.gradientStart,
-        endColor = theme.gradientEnd,
-    )
+    val cover = artwork ?: if (snapshot.artworkLoading) {
+        WidgetTileCache.neutralTile(theme.neutralColor)
+    } else {
+        WidgetTileCache.gradientTile(
+            context = context.applicationContext,
+            startColor = theme.gradientStart,
+            endColor = theme.gradientEnd,
+        )
+    }
     Image(
         provider = ImageProvider(cover),
         contentDescription = null,
@@ -562,9 +568,29 @@ internal object WidgetArtworkCache {
     }
 }
 
-/** Cached rounded gradient cover tiles used when a track has no real artwork. */
+/** Cached rounded neutral/gradient cover tiles used while loading or when a track has no artwork. */
 private object WidgetTileCache {
     private val tiles = LruCache<String, Bitmap>(8)
+
+    @Synchronized
+    fun neutralTile(color: Long): Bitmap {
+        val key = "neutral:$color"
+        tiles.get(key)?.let { return it }
+        val size = 256
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = color.toInt()
+        val radius = size * 0.16f
+        canvas.drawRoundRect(
+            RectF(0f, 0f, size.toFloat(), size.toFloat()),
+            radius,
+            radius,
+            paint,
+        )
+        tiles.put(key, bitmap)
+        return bitmap
+    }
 
     @Synchronized
     fun gradientTile(context: Context, startColor: Long, endColor: Long): Bitmap {

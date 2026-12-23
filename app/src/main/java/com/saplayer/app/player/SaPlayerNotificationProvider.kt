@@ -82,6 +82,7 @@ class SaPlayerNotificationProvider(
         appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val loadingArtworkKeys = HashSet<String>()
     private val fallbackCoverCache = LruCache<String, Bitmap>(12)
+    private val neutralCoverCache = LruCache<String, Bitmap>(4)
     private val roundedCoverCache = LruCache<String, Bitmap>(12)
     private val equalizerCache = LruCache<String, Bitmap>(16)
     private var channelReady = false
@@ -127,7 +128,8 @@ class SaPlayerNotificationProvider(
         val localUri = player.currentMediaItem?.localConfiguration?.uri
         val artworkLookup = artworkLoader.lookup(metadata, localUri)
         val artwork = (artworkLookup as? NotificationArtworkLoader.Lookup.Ready)?.artwork
-        if (allowArtworkLoad && artworkLookup == NotificationArtworkLoader.Lookup.NotLoaded) {
+        val artworkLoading = artworkLookup == NotificationArtworkLoader.Lookup.NotLoaded
+        if (allowArtworkLoad && artworkLoading) {
             requestArtwork(mediaSession, metadata, localUri, actionFactory, callback)
         }
 
@@ -160,6 +162,7 @@ class SaPlayerNotificationProvider(
             album = album,
             player = player,
             artwork = artwork,
+            artworkLoading = artworkLoading,
             compactIndices = compactIndices,
         )
         styleAndViews.views?.let { (compact, expanded) ->
@@ -193,8 +196,11 @@ class SaPlayerNotificationProvider(
             )
             .setOngoing(false)
             .setLargeIcon(
-                artwork?.bitmap
-                    ?: fallbackCover(LARGE_ICON_DP, status.gradientStart, status.gradientEnd),
+                artwork?.bitmap ?: if (artworkLoading) {
+                    neutralCover(LARGE_ICON_DP)
+                } else {
+                    fallbackCover(LARGE_ICON_DP, status.gradientStart, status.gradientEnd)
+                },
             )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -228,6 +234,7 @@ class SaPlayerNotificationProvider(
         album: String?,
         player: Player,
         artwork: NotificationArtworkLoader.Artwork?,
+        artworkLoading: Boolean,
         compactIndices: List<Int>,
     ): StyleAndViews {
         if (rich) {
@@ -242,6 +249,7 @@ class SaPlayerNotificationProvider(
                     title = title,
                     contentText = contentText,
                     artwork = artwork,
+                    artworkLoading = artworkLoading,
                 )
                 val expanded = buildExpandedView(
                     contentIntent = contentIntent,
@@ -254,6 +262,7 @@ class SaPlayerNotificationProvider(
                     album = album,
                     player = player,
                     artwork = artwork,
+                    artworkLoading = artworkLoading,
                 )
                 val style = MediaStyleNotificationHelper.DecoratedMediaCustomViewStyle(mediaSession)
                 style.setShowActionsInCompactView(*compactIndices.toIntArray())
@@ -276,14 +285,20 @@ class SaPlayerNotificationProvider(
         title: String,
         contentText: String,
         artwork: NotificationArtworkLoader.Artwork?,
+        artworkLoading: Boolean,
     ): RemoteViews {
         val views = RemoteViews(appContext.packageName, R.layout.notification_compact)
         contentIntent?.let { views.setOnClickPendingIntent(R.id.notif_compact_root, it) }
         views.setInt(R.id.notif_compact_root, "setBackgroundColor", background.toInt())
         views.setImageViewBitmap(
             R.id.notif_compact_cover,
-            artwork?.bitmap
-                ?: fallbackCover(COMPACT_COVER_DP, status.gradientStart, status.gradientEnd),
+            displayCover(
+                artwork = artwork,
+                artworkLoading = artworkLoading,
+                sizeDp = COMPACT_COVER_DP,
+                gradientStart = status.gradientStart,
+                gradientEnd = status.gradientEnd,
+            ),
         )
         views.setTextViewText(R.id.notif_compact_title, title)
         views.setTextViewText(R.id.notif_compact_text, contentText)
@@ -304,6 +319,7 @@ class SaPlayerNotificationProvider(
         album: String?,
         player: Player,
         artwork: NotificationArtworkLoader.Artwork?,
+        artworkLoading: Boolean,
     ): RemoteViews {
         val views = RemoteViews(appContext.packageName, R.layout.notification_expanded)
         contentIntent?.let { views.setOnClickPendingIntent(R.id.notif_expanded_root, it) }
@@ -312,6 +328,7 @@ class SaPlayerNotificationProvider(
             R.id.notif_cover,
             displayCover(
                 artwork = artwork,
+                artworkLoading = artworkLoading,
                 sizeDp = EXPANDED_COVER_DP,
                 gradientStart = status.gradientStart,
                 gradientEnd = status.gradientEnd,
@@ -493,11 +510,10 @@ class SaPlayerNotificationProvider(
         synchronized(loadingArtworkKeys) {
             if (!loadingArtworkKeys.add(key)) return
         }
-        artworkLoader.load(metadata, localUri) { artwork ->
+        artworkLoader.load(metadata, localUri) { _ ->
             synchronized(loadingArtworkKeys) {
                 loadingArtworkKeys.remove(key)
             }
-            if (artwork == null) return@load
             val player = mediaSession.player
             val currentKey = artworkLoader.sourceKey(
                 player.mediaMetadata,
@@ -541,11 +557,18 @@ class SaPlayerNotificationProvider(
 
     private fun displayCover(
         artwork: NotificationArtworkLoader.Artwork?,
+        artworkLoading: Boolean,
         sizeDp: Int,
         gradientStart: Long,
         gradientEnd: Long,
     ): Bitmap {
-        if (artwork == null) return fallbackCover(sizeDp, gradientStart, gradientEnd)
+        if (artwork == null) {
+            return if (artworkLoading) {
+                neutralCover(sizeDp)
+            } else {
+                fallbackCover(sizeDp, gradientStart, gradientEnd)
+            }
+        }
         val key = "${System.identityHashCode(artwork.bitmap)}:$sizeDp"
         roundedCoverCache.get(key)?.let { return it }
         val rounded = roundedCover(artwork.bitmap, COVER_CORNER_RADIUS_RATIO)
@@ -579,6 +602,26 @@ class SaPlayerNotificationProvider(
             paint,
         )
         return output
+    }
+
+    private fun neutralCover(sizeDp: Int): Bitmap {
+        val density = appContext.resources.displayMetrics.density
+        val sizePx = (sizeDp * density).toInt().coerceAtLeast(8)
+        val key = "neutral:$sizePx"
+        neutralCoverCache.get(key)?.let { return it }
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = NEUTRAL_COVER_COLOR.toInt()
+        val radius = sizePx * COVER_CORNER_RADIUS_RATIO
+        canvas.drawRoundRect(
+            RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat()),
+            radius,
+            radius,
+            paint,
+        )
+        neutralCoverCache.put(key, bitmap)
+        return bitmap
     }
 
     private fun fallbackCover(sizeDp: Int, startColor: Long, endColor: Long): Bitmap {
@@ -690,6 +733,7 @@ class SaPlayerNotificationProvider(
         private const val LARGE_ICON_DP = 128
         private const val COVER_CORNER_RADIUS_RATIO = 0.22f
         private const val COVER_GLYPH_RATIO = 0.46f
+        private const val NEUTRAL_COVER_COLOR = 0xFF2E3136L
 
         /** Four looping equalizer frames; each value is a bar height fraction (0..1). */
         private val EQUALIZER_FRAMES = arrayOf(

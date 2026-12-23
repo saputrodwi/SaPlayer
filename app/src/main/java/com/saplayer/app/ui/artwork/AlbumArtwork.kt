@@ -1,5 +1,7 @@
 package com.saplayer.app.ui.artwork
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -11,8 +13,11 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,11 +46,18 @@ interface AlbumArtworkEntryPoint {
     fun albumArtworkLoader(): AlbumArtworkLoader
 }
 
+/** Resolved visual state for a square cover tile. */
+sealed interface AlbumArtworkState {
+    data object Loading : AlbumArtworkState
+    data object Missing : AlbumArtworkState
+    data class Ready(val bitmap: ImageBitmap) : AlbumArtworkState
+}
+
 @Composable
-fun rememberAlbumArtwork(ref: ArtworkRef?): ImageBitmap? {
+fun rememberAlbumArtworkState(ref: ArtworkRef?): AlbumArtworkState {
     val context = LocalContext.current
     val inspection = LocalInspectionMode.current
-    val loader = androidx.compose.runtime.remember(context, inspection) {
+    val loader = remember(context, inspection) {
         if (inspection) {
             null
         } else {
@@ -55,23 +67,40 @@ fun rememberAlbumArtwork(ref: ArtworkRef?): ImageBitmap? {
             ).albumArtworkLoader()
         }
     }
-    val bitmap by produceState<ImageBitmap?>(
-        initialValue = null,
-        key1 = ref,
-        key2 = loader,
-    ) {
-        value = null
-        if (ref != null && loader != null) {
-            value = loader.load(ref)?.asImageBitmap()
+    var state by remember(ref, loader) {
+        mutableStateOf<AlbumArtworkState>(
+            if (ref == null || loader == null) {
+                AlbumArtworkState.Missing
+            } else {
+                AlbumArtworkState.Loading
+            },
+        )
+    }
+    LaunchedEffect(ref, loader) {
+        if (ref == null || loader == null) {
+            state = AlbumArtworkState.Missing
+            return@LaunchedEffect
+        }
+        state = AlbumArtworkState.Loading
+        val bitmap = loader.load(ref)
+        state = if (bitmap != null) {
+            AlbumArtworkState.Ready(bitmap.asImageBitmap())
+        } else {
+            AlbumArtworkState.Missing
         }
     }
-    return bitmap
+    return state
 }
+
+@Composable
+fun rememberAlbumArtwork(ref: ArtworkRef?): ImageBitmap? =
+    (rememberAlbumArtworkState(ref) as? AlbumArtworkState.Ready)?.bitmap
 
 /**
  * Square album cover tile clipped to [shape]. Covers are center-cropped edge-to-edge so no
- * background shows around the artwork; the theme-gradient [placeholder] is only drawn when
- * there is no bitmap (including previews).
+ * background shows around the artwork. While a cover is loading the tile holds a neutral
+ * background and crossfades to the bitmap; the theme-gradient [placeholder] is shown only
+ * when the track truly has no artwork (or in previews).
  */
 @Composable
 fun AlbumArtwork(
@@ -81,37 +110,51 @@ fun AlbumArtwork(
     shape: Shape = MaterialTheme.shapes.small,
     contentDescription: String? = null,
 ) {
-    val bitmap = rememberAlbumArtwork(ref)
+    val state = rememberAlbumArtworkState(ref)
     val gradient = LocalGradientColors.current
-    val backgroundModifier = if (bitmap != null) {
-        Modifier
-    } else {
-        Modifier.background(
-            brush = Brush.linearGradient(
-                colors = listOf(gradient.brandStart, gradient.brandEnd),
-            ),
-        )
-    }
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(shape)
-            .then(backgroundModifier),
+            .clip(shape),
         contentAlignment = Alignment.Center,
     ) {
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = contentDescription,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            placeholder()
+        Crossfade(
+            targetState = state,
+            animationSpec = tween(durationMillis = ARTWORK_CROSSFADE_MS),
+            label = "albumArtwork",
+            modifier = Modifier.fillMaxSize(),
+        ) { current ->
+            when (current) {
+                AlbumArtworkState.Loading -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                )
+                AlbumArtworkState.Missing -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(gradient.brandStart, gradient.brandEnd),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    placeholder()
+                }
+                is AlbumArtworkState.Ready -> Image(
+                    bitmap = current.bitmap,
+                    contentDescription = contentDescription,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 }
+
+private const val ARTWORK_CROSSFADE_MS = 180
 
 @Composable
 fun MusicNotePlaceholder(glyphSize: Dp = Sizes.iconMedium) {

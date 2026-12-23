@@ -23,6 +23,7 @@ data class WidgetSnapshot(
     val themeKey: String = "",
     val modeName: String = "",
     val artworkPath: String = "",
+    val artworkLoading: Boolean = false,
 )
 
 /** Glance state keys shared between the service (writer) and the widget (reader). */
@@ -39,6 +40,7 @@ object WidgetStateKeys {
     val THEME_KEY = stringPreferencesKey("widget_theme_key")
     val MODE_NAME = stringPreferencesKey("widget_mode_name")
     val ARTWORK_PATH = stringPreferencesKey("widget_artwork_path")
+    val ARTWORK_LOADING = booleanPreferencesKey("widget_artwork_loading")
 }
 
 /** Writes a snapshot to every placed SaPlayer widget and asks Glance to re-render it. */
@@ -62,6 +64,7 @@ suspend fun updateSaPlayerWidgets(context: Context, snapshot: WidgetSnapshot) {
             preferences[WidgetStateKeys.THEME_KEY] = snapshot.themeKey
             preferences[WidgetStateKeys.MODE_NAME] = snapshot.modeName
             preferences[WidgetStateKeys.ARTWORK_PATH] = snapshot.artworkPath
+            preferences[WidgetStateKeys.ARTWORK_LOADING] = snapshot.artworkLoading
         }
         widget.update(appContext, glanceId)
     }
@@ -81,4 +84,5 @@ internal fun Preferences.toWidgetSnapshot(): WidgetSnapshot = WidgetSnapshot(
     themeKey = this[WidgetStateKeys.THEME_KEY].orEmpty(),
     modeName = this[WidgetStateKeys.MODE_NAME].orEmpty(),
     artworkPath = this[WidgetStateKeys.ARTWORK_PATH].orEmpty(),
+    artworkLoading = this[WidgetStateKeys.ARTWORK_LOADING] ?: false,
 )
