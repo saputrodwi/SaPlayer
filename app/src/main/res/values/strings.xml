@@ -68,6 +68,14 @@
     <string name="root_folder">Storage</string>
     <string name="library_scan_failed">Could not scan the library. Try again.</string>
     <string name="library_folder_failed">Could not keep access to that folder.</string>
+    <string name="scan_skip_reason_empty_name">Empty name</string>
+    <string name="scan_skip_reason_hidden_file">Hidden file</string>
+    <string name="scan_skip_reason_ignored_folder">Ignored folder</string>
+    <string name="scan_skip_reason_unsupported_format">Unsupported format</string>
+    <string name="scan_skip_reason_too_short">Too short</string>
+    <string name="scan_skip_reason_duplicate">Duplicate</string>
+    <string name="scan_skip_reason_read_error">Read error</string>
+    <string name="scan_skip_reason_unknown">Unknown</string>
 
     <plurals name="song_count">
         <item quantity="one">%1$d song</item>
@@ -238,6 +246,11 @@
     <string name="auto_recently_played">Recently played</string>
 
     <!-- Online lyrics (M5b) -->
+    <string name="settings_section_library_scan">Library scan</string>
+    <string name="library_scan_summary_empty">No scan result yet. Tap Scan library to refresh.</string>
+    <string name="library_scan_summary_counts">MediaStore read: %1$d · Saved: %2$d · Skipped: %3$d</string>
+    <string name="library_scan_summary_changes">Added %1$d · Updated %2$d · Removed %3$d</string>
+    <string name="library_scan_summary_skipped_debug">Skipped files (debug, top 20)</string>
     <string name="settings_section_lyrics">Lyrics</string>
     <string name="lyrics_online_title">Online lyrics</string>
     <string name="lyrics_online_desc">Find lyrics on LRCLIB when a song has no local lyrics. Off by default.</string>

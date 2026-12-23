@@ -2,12 +2,14 @@ package com.saplayer.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.saplayer.app.data.library.LibraryScanStatusRepository
 import com.saplayer.app.data.settings.LyricsSettingsRepository
 import com.saplayer.app.data.settings.NotificationSettingsRepository
 import com.saplayer.app.data.settings.SettingsRepository
 import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AppTheme
 import com.saplayer.app.domain.model.GradientIntensity
+import com.saplayer.app.domain.model.LibraryScanSummary
 import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.NotificationSettings
 import com.saplayer.app.domain.model.NotificationStyle
@@ -24,6 +26,7 @@ class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val lyricsSettingsRepository: LyricsSettingsRepository,
     private val notificationSettingsRepository: NotificationSettingsRepository,
+    private val scanStatusRepository: LibraryScanStatusRepository,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = repository.settings.stateIn(
@@ -44,6 +47,12 @@ class SettingsViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             initialValue = NotificationSettings(),
         )
+
+    val scanSummary: StateFlow<LibraryScanSummary?> = scanStatusRepository.lastSummary.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = null,
+    )
 
     fun setTheme(theme: AppTheme) {
         viewModelScope.launch { repository.setTheme(theme) }

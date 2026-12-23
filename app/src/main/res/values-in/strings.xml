@@ -68,6 +68,14 @@
     <string name="root_folder">Penyimpanan</string>
     <string name="library_scan_failed">Gagal memindai pustaka. Coba lagi.</string>
     <string name="library_folder_failed">Tidak dapat menyimpan izin untuk folder tersebut.</string>
+    <string name="scan_skip_reason_empty_name">Nama kosong</string>
+    <string name="scan_skip_reason_hidden_file">Berkas tersembunyi</string>
+    <string name="scan_skip_reason_ignored_folder">Folder diabaikan</string>
+    <string name="scan_skip_reason_unsupported_format">Format tidak didukung</string>
+    <string name="scan_skip_reason_too_short">Terlalu pendek</string>
+    <string name="scan_skip_reason_duplicate">Duplikat</string>
+    <string name="scan_skip_reason_read_error">Gagal dibaca</string>
+    <string name="scan_skip_reason_unknown">Tidak diketahui</string>
 
     <plurals name="song_count">
         <item quantity="other">%1$d lagu</item>
@@ -236,6 +244,11 @@
     <string name="auto_recently_played">Terakhir diputar</string>
 
     <!-- Lirik online (M5b) -->
+    <string name="settings_section_library_scan">Pemindaian pustaka</string>
+    <string name="library_scan_summary_empty">Belum ada hasil pindai. Ketuk Pindai pustaka untuk menyegarkan.</string>
+    <string name="library_scan_summary_counts">Dibaca dari MediaStore: %1$d · Disimpan: %2$d · Dilewati: %3$d</string>
+    <string name="library_scan_summary_changes">Ditambah %1$d · Diperbarui %2$d · Dihapus %3$d</string>
+    <string name="library_scan_summary_skipped_debug">Berkas dilewati (debug, 20 teratas)</string>
     <string name="settings_section_lyrics">Lirik</string>
     <string name="lyrics_online_title">Lirik online</string>
     <string name="lyrics_online_desc">Cari lirik di LRCLIB saat lagu tidak punya lirik lokal. Mati secara default.</string>

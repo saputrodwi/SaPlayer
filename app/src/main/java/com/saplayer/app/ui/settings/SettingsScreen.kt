@@ -51,10 +51,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.saplayer.app.BuildConfig
 import com.saplayer.app.R
 import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AppTheme
 import com.saplayer.app.domain.model.GradientIntensity
+import com.saplayer.app.domain.model.LibraryScanSkipReason
+import com.saplayer.app.domain.model.LibraryScanSummary
 import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.NotificationSettings
 import com.saplayer.app.domain.model.NotificationStyle
@@ -75,10 +78,12 @@ fun SettingsRoute(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val lyricsSettings by viewModel.lyricsSettings.collectAsStateWithLifecycle()
     val notificationSettings by viewModel.notificationSettings.collectAsStateWithLifecycle()
+    val scanSummary by viewModel.scanSummary.collectAsStateWithLifecycle()
     SettingsScreen(
         settings = settings,
         lyricsSettings = lyricsSettings,
         notificationSettings = notificationSettings,
+        scanSummary = scanSummary,
         onThemeSelected = viewModel::setTheme,
         onModeSelected = viewModel::setThemeMode,
         onIntensitySelected = viewModel::setGradientIntensity,
@@ -114,6 +119,7 @@ fun SettingsScreen(
     onSetNotificationShuffleButton: (Boolean) -> Unit,
     onSetNotificationRepeatButton: (Boolean) -> Unit,
     onBack: () -> Unit,
+    scanSummary: LibraryScanSummary? = null,
     modifier: Modifier = Modifier,
 ) {
     var showOnlinePrivacyDialog by remember { mutableStateOf(false) }
@@ -225,6 +231,9 @@ fun SettingsScreen(
                         onCheckedChange = onSetNotificationRepeatButton,
                     )
                 }
+                SettingsSection(title = stringResource(R.string.settings_section_library_scan)) {
+                    LibraryScanSummaryContent(scanSummary = scanSummary)
+                }
                 SettingsSection(title = stringResource(R.string.settings_section_lyrics)) {
                     SwitchOptionRow(
                         label = stringResource(R.string.lyrics_online_title),
@@ -295,6 +304,84 @@ fun SettingsScreen(
         )
     }
 }
+
+@Composable
+private fun LibraryScanSummaryContent(
+    scanSummary: LibraryScanSummary?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+    ) {
+        if (scanSummary == null) {
+            Text(
+                text = stringResource(R.string.library_scan_summary_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
+        Text(
+            text = stringResource(
+                R.string.library_scan_summary_counts,
+                scanSummary.mediaStoreRead,
+                scanSummary.saved,
+                scanSummary.skipped,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(
+                R.string.library_scan_summary_changes,
+                scanSummary.added,
+                scanSummary.updated,
+                scanSummary.removed,
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (BuildConfig.DEBUG && scanSummary.skippedFiles.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.library_scan_summary_skipped_debug),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
+            scanSummary.skippedFiles.take(DEBUG_SKIPPED_LIMIT).forEach { skipped ->
+                val reasonLabel = stringResource(skipped.reason.labelRes())
+                val detail = skipped.detail
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { " ($it)" }
+                    .orEmpty()
+                Text(
+                    text = "$reasonLabel — ${skipped.displayName}$detail",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@StringRes
+private fun LibraryScanSkipReason.labelRes(): Int = when (this) {
+    LibraryScanSkipReason.EMPTY_NAME -> R.string.scan_skip_reason_empty_name
+    LibraryScanSkipReason.HIDDEN_FILE -> R.string.scan_skip_reason_hidden_file
+    LibraryScanSkipReason.IGNORED_FOLDER -> R.string.scan_skip_reason_ignored_folder
+    LibraryScanSkipReason.UNSUPPORTED_FORMAT -> R.string.scan_skip_reason_unsupported_format
+    LibraryScanSkipReason.TOO_SHORT -> R.string.scan_skip_reason_too_short
+    LibraryScanSkipReason.DUPLICATE -> R.string.scan_skip_reason_duplicate
+    LibraryScanSkipReason.READ_ERROR -> R.string.scan_skip_reason_read_error
+    LibraryScanSkipReason.UNKNOWN -> R.string.scan_skip_reason_unknown
+}
+
+private const val DEBUG_SKIPPED_LIMIT = 20
 
 @Composable
 private fun SettingsHeader(

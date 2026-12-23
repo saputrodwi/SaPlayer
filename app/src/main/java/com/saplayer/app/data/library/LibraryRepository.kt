@@ -26,6 +26,7 @@ class LibraryRepository @Inject constructor(
     private val dao: SongDao,
     private val mediaStoreScanner: MediaStoreScanner,
     private val safScanner: SafScanner,
+    private val scanStatusRepository: LibraryScanStatusRepository,
 ) {
 
     val songs: Flow<List<Song>> = dao.observeAvailableSongs().map { entities ->
@@ -245,7 +246,7 @@ class LibraryRepository @Inject constructor(
             markUnavailable(missingSaf)
             removed += missingSaf.size
 
-            LibraryScanSummary(
+            val summary = LibraryScanSummary(
                 mediaStoreRead = mediaStoreRead,
                 saved = saved,
                 skipped = skipped,
@@ -255,6 +256,8 @@ class LibraryRepository @Inject constructor(
                 skippedFiles = skippedFiles.toList(),
                 skippedByReason = skippedByReason.toMap(),
             )
+            scanStatusRepository.saveSummary(summary)
+            summary
         }
     }
 
