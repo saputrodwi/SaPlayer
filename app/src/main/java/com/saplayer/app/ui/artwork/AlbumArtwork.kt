@@ -3,6 +3,7 @@ package com.saplayer.app.ui.artwork
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -68,8 +69,9 @@ fun rememberAlbumArtwork(ref: ArtworkRef?): ImageBitmap? {
 }
 
 /**
- * Album cover tile with a theme-gradient placeholder. [placeholder] is shown while loading,
- * when there is no artwork, and in previews.
+ * Square album cover tile clipped to [shape]. Covers are center-cropped edge-to-edge so no
+ * background shows around the artwork; the theme-gradient [placeholder] is only drawn when
+ * there is no bitmap (including previews).
  */
 @Composable
 fun AlbumArtwork(
@@ -81,14 +83,20 @@ fun AlbumArtwork(
 ) {
     val bitmap = rememberAlbumArtwork(ref)
     val gradient = LocalGradientColors.current
+    val backgroundModifier = if (bitmap != null) {
+        Modifier
+    } else {
+        Modifier.background(
+            brush = Brush.linearGradient(
+                colors = listOf(gradient.brandStart, gradient.brandEnd),
+            ),
+        )
+    }
     Box(
         modifier = modifier
+            .aspectRatio(1f)
             .clip(shape)
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(gradient.brandStart, gradient.brandEnd),
-                ),
-            ),
+            .then(backgroundModifier),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {
@@ -96,6 +104,7 @@ fun AlbumArtwork(
                 bitmap = bitmap,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
+                alignment = Alignment.Center,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {

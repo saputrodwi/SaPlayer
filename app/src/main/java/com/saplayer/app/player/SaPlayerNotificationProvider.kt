@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -38,6 +39,7 @@ import com.saplayer.app.domain.NotificationButton
 import com.saplayer.app.domain.NotificationPolicy
 import com.saplayer.app.domain.NotificationThemeRules
 import com.saplayer.app.domain.model.NotificationStyle
+import kotlin.math.min
 
 /**
  * Media notification provider for SaPlayer (M6, FR-N1–FR-N4).
@@ -80,6 +82,7 @@ class SaPlayerNotificationProvider(
         appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val loadingArtworkKeys = HashSet<String>()
     private val fallbackCoverCache = LruCache<String, Bitmap>(12)
+    private val roundedCoverCache = LruCache<String, Bitmap>(12)
     private val equalizerCache = LruCache<String, Bitmap>(16)
     private var channelReady = false
 
@@ -307,8 +310,12 @@ class SaPlayerNotificationProvider(
         views.setInt(R.id.notif_expanded_root, "setBackgroundColor", background.toInt())
         views.setImageViewBitmap(
             R.id.notif_cover,
-            artwork?.bitmap
-                ?: fallbackCover(EXPANDED_COVER_DP, status.gradientStart, status.gradientEnd),
+            displayCover(
+                artwork = artwork,
+                sizeDp = EXPANDED_COVER_DP,
+                gradientStart = status.gradientStart,
+                gradientEnd = status.gradientEnd,
+            ),
         )
         views.setTextViewText(R.id.notif_title, title)
         views.setTextViewText(R.id.notif_text, contentText)
@@ -530,6 +537,48 @@ class SaPlayerNotificationProvider(
         RepeatMode.OFF -> R.drawable.ic_repeat_off
         RepeatMode.ALL -> R.drawable.ic_repeat
         RepeatMode.ONE -> R.drawable.ic_repeat_one
+    }
+
+    private fun displayCover(
+        artwork: NotificationArtworkLoader.Artwork?,
+        sizeDp: Int,
+        gradientStart: Long,
+        gradientEnd: Long,
+    ): Bitmap {
+        if (artwork == null) return fallbackCover(sizeDp, gradientStart, gradientEnd)
+        val key = "${System.identityHashCode(artwork.bitmap)}:$sizeDp"
+        roundedCoverCache.get(key)?.let { return it }
+        val rounded = roundedCover(artwork.bitmap, COVER_CORNER_RADIUS_RATIO)
+        roundedCoverCache.put(key, rounded)
+        return rounded
+    }
+
+    private fun roundedCover(source: Bitmap, radiusRatio: Float): Bitmap {
+        val side = min(source.width, source.height)
+        if (side <= 0) return source
+        val square = if (source.width == side && source.height == side) {
+            source
+        } else {
+            Bitmap.createBitmap(
+                source,
+                (source.width - side) / 2,
+                (source.height - side) / 2,
+                side,
+                side,
+            )
+        }
+        val output = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        val radius = side * radiusRatio
+        canvas.drawRoundRect(
+            RectF(0f, 0f, side.toFloat(), side.toFloat()),
+            radius,
+            radius,
+            paint,
+        )
+        return output
     }
 
     private fun fallbackCover(sizeDp: Int, startColor: Long, endColor: Long): Bitmap {
