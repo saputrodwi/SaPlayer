@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
@@ -49,8 +50,10 @@ import com.saplayer.app.R
 import com.saplayer.app.data.scanner.AudioPermissions
 import com.saplayer.app.domain.LibraryOrganizer
 import com.saplayer.app.domain.PlaylistOrganizer
+import com.saplayer.app.domain.model.ArtworkSize
 import com.saplayer.app.domain.model.AutoPlaylist
 import com.saplayer.app.domain.model.LibraryFilter
+import com.saplayer.app.domain.model.LibraryLayout
 import com.saplayer.app.domain.model.Playlist
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.SongSortField
@@ -176,6 +179,9 @@ fun LibraryRoute(
         onSongSortChange = viewModel::setSongSort,
         onSongSortDirectionChange = viewModel::setSongSortDescending,
         onSongFilterChange = viewModel::setSongFilter,
+        onAlbumLayoutChange = viewModel::setAlbumLayout,
+        onArtistLayoutChange = viewModel::setArtistLayout,
+        onArtworkSizeChange = viewModel::setArtworkSize,
         onTabSelected = onTabSelected,
         onDetailSelected = onDetailSelected,
         onRequestPermission = { permissionLauncher.launch(audioPermission) },
@@ -217,6 +223,9 @@ fun LibraryScreen(
     onSongSortChange: (SongSortField) -> Unit = {},
     onSongSortDirectionChange: (Boolean) -> Unit = {},
     onSongFilterChange: (LibraryFilter) -> Unit = {},
+    onAlbumLayoutChange: (LibraryLayout) -> Unit = {},
+    onArtistLayoutChange: (LibraryLayout) -> Unit = {},
+    onArtworkSizeChange: (ArtworkSize) -> Unit = {},
     onTabSelected: (LibraryTab) -> Unit,
     onDetailSelected: (LibraryDetail?) -> Unit,
     onRequestPermission: () -> Unit,
@@ -532,12 +541,16 @@ fun LibraryScreen(
                             LibraryTab.ALBUMS -> AlbumsTab(
                                 state = state,
                                 onDetailSelected = onDetailSelected,
+                                onLayoutChange = onAlbumLayoutChange,
+                                onArtworkSizeChange = onArtworkSizeChange,
                                 modifier = Modifier.fillMaxSize(),
                             )
 
                             LibraryTab.ARTISTS -> ArtistsTab(
                                 state = state,
                                 onDetailSelected = onDetailSelected,
+                                onLayoutChange = onArtistLayoutChange,
+                                onArtworkSizeChange = onArtworkSizeChange,
                                 modifier = Modifier.fillMaxSize(),
                             )
 
@@ -769,38 +782,77 @@ private fun SongsTab(
 private fun AlbumsTab(
     state: LibraryUiState,
     onDetailSelected: (LibraryDetail?) -> Unit,
+    onLayoutChange: (LibraryLayout) -> Unit,
+    onArtworkSizeChange: (ArtworkSize) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unknownAlbum = stringResource(R.string.unknown_album)
     val labels = remember(state.albums, unknownAlbum) {
         state.albums.map { it.title.ifBlank { unknownAlbum } }
     }
-    when {
-        state.albums.isNotEmpty() -> {
-            AlphabetIndexedLazyList(
-                labels = labels,
-                modifier = modifier,
-            ) {
-                items(
-                    items = state.albums,
-                    key = { it.key },
-                ) { album ->
-                    AlbumRow(
-                        album = album,
-                        onClick = {
-                            onDetailSelected(LibraryDetail.Album(album.key, album.title))
-                        },
-                    )
+    Column(modifier = modifier) {
+        if (state.totalSongCount > 0) {
+            LibraryLayoutBar(
+                layout = state.albumLayout,
+                artworkSize = state.artworkSize,
+                onLayoutChange = onLayoutChange,
+                onArtworkSizeChange = onArtworkSizeChange,
+            )
+        }
+        val contentModifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
+        when {
+            state.albums.isNotEmpty() -> {
+                if (state.albumLayout == LibraryLayout.GRID) {
+                    val albums = state.albums
+                    AlphabetIndexedGrid(
+                        labels = labels,
+                        columns = GridCells.Adaptive(state.artworkSize.gridMinSize()),
+                        modifier = contentModifier,
+                    ) {
+                        items(
+                            count = albums.size,
+                            key = { index -> albums[index].key },
+                        ) { index ->
+                            val album = albums[index]
+                            AlbumGridCard(
+                                album = album,
+                                onClick = {
+                                    onDetailSelected(LibraryDetail.Album(album.key, album.title))
+                                },
+                            )
+                        }
+                    }
+                } else {
+                    val albumArtworkSize = state.artworkSize.listArtworkSize()
+                    AlphabetIndexedLazyList(
+                        labels = labels,
+                        modifier = contentModifier,
+                    ) {
+                        items(
+                            items = state.albums,
+                            key = { it.key },
+                        ) { album ->
+                            AlbumRow(
+                                album = album,
+                                onClick = {
+                                    onDetailSelected(LibraryDetail.Album(album.key, album.title))
+                                },
+                                artworkSize = albumArtworkSize,
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        state.query.isNotBlank() -> {
-            SearchEmptyMessage(query = state.query, modifier = modifier)
-        }
+            state.query.isNotBlank() -> {
+                SearchEmptyMessage(query = state.query, modifier = contentModifier)
+            }
 
-        else -> {
-            EmptyLibraryMessage(modifier = modifier)
+            else -> {
+                EmptyLibraryMessage(modifier = contentModifier)
+            }
         }
     }
 }
@@ -809,38 +861,75 @@ private fun AlbumsTab(
 private fun ArtistsTab(
     state: LibraryUiState,
     onDetailSelected: (LibraryDetail?) -> Unit,
+    onLayoutChange: (LibraryLayout) -> Unit,
+    onArtworkSizeChange: (ArtworkSize) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unknownArtist = stringResource(R.string.unknown_artist)
     val labels = remember(state.artists, unknownArtist) {
         state.artists.map { it.name.ifBlank { unknownArtist } }
     }
-    when {
-        state.artists.isNotEmpty() -> {
-            AlphabetIndexedLazyList(
-                labels = labels,
-                modifier = modifier,
-            ) {
-                items(
-                    items = state.artists,
-                    key = { it.key },
-                ) { artist ->
-                    ArtistRow(
-                        artist = artist,
-                        onClick = {
-                            onDetailSelected(LibraryDetail.Artist(artist.key, artist.name))
-                        },
-                    )
+    Column(modifier = modifier) {
+        if (state.totalSongCount > 0) {
+            LibraryLayoutBar(
+                layout = state.artistLayout,
+                artworkSize = state.artworkSize,
+                onLayoutChange = onLayoutChange,
+                onArtworkSizeChange = onArtworkSizeChange,
+            )
+        }
+        val contentModifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
+        when {
+            state.artists.isNotEmpty() -> {
+                if (state.artistLayout == LibraryLayout.GRID) {
+                    val artists = state.artists
+                    AlphabetIndexedGrid(
+                        labels = labels,
+                        columns = GridCells.Adaptive(state.artworkSize.gridMinSize()),
+                        modifier = contentModifier,
+                    ) {
+                        items(
+                            count = artists.size,
+                            key = { index -> artists[index].key },
+                        ) { index ->
+                            val artist = artists[index]
+                            ArtistGridCard(
+                                artist = artist,
+                                onClick = {
+                                    onDetailSelected(LibraryDetail.Artist(artist.key, artist.name))
+                                },
+                            )
+                        }
+                    }
+                } else {
+                    AlphabetIndexedLazyList(
+                        labels = labels,
+                        modifier = contentModifier,
+                    ) {
+                        items(
+                            items = state.artists,
+                            key = { it.key },
+                        ) { artist ->
+                            ArtistRow(
+                                artist = artist,
+                                onClick = {
+                                    onDetailSelected(LibraryDetail.Artist(artist.key, artist.name))
+                                },
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        state.query.isNotBlank() -> {
-            SearchEmptyMessage(query = state.query, modifier = modifier)
-        }
+            state.query.isNotBlank() -> {
+                SearchEmptyMessage(query = state.query, modifier = contentModifier)
+            }
 
-        else -> {
-            EmptyLibraryMessage(modifier = modifier)
+            else -> {
+                EmptyLibraryMessage(modifier = contentModifier)
+            }
         }
     }
 }

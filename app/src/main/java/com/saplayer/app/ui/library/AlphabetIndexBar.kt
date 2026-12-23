@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +82,51 @@ fun AlphabetIndexedLazyList(
                 sections = sections,
                 onSelect = { index ->
                     scope.launch { listState.scrollToItem(index) }
+                },
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
+        }
+    }
+}
+
+/**
+ * Grid counterpart of [AlphabetIndexedLazyList]. [labels] must match the items emitted by
+ * [content] one-to-one so the rail jumps to the first item of each letter.
+ */
+@Composable
+fun AlphabetIndexedGrid(
+    labels: List<String>,
+    columns: GridCells,
+    modifier: Modifier = Modifier,
+    showIndex: Boolean = true,
+    content: LazyGridScope.() -> Unit,
+) {
+    val sections = remember(labels, showIndex) {
+        if (showIndex) AlphabetIndexRules.build(labels) else emptyList()
+    }
+    val showRail = sections.size > 1
+    val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    Box(modifier = modifier) {
+        LazyVerticalGrid(
+            columns = columns,
+            modifier = Modifier.fillMaxSize(),
+            state = gridState,
+            contentPadding = PaddingValues(
+                start = Spacing.lg,
+                top = Spacing.xs,
+                end = if (showRail) Spacing.touchTarget else Spacing.lg,
+                bottom = Spacing.md,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            content = content,
+        )
+        if (showRail) {
+            AlphabetIndexBar(
+                sections = sections,
+                onSelect = { index ->
+                    scope.launch { gridState.scrollToItem(index) }
                 },
                 modifier = Modifier.align(Alignment.CenterEnd),
             )

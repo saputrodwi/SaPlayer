@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -571,6 +572,7 @@ fun AlbumRow(
     album: AlbumSummary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    artworkSize: Dp = Sizes.artworkList,
 ) {
     val title = album.title.ifBlank { stringResource(R.string.unknown_album) }
     val artist = album.artist?.takeIf { it.isNotBlank() }
@@ -585,7 +587,7 @@ fun AlbumRow(
     ) {
         AlbumArtwork(
             ref = album.artworkRef,
-            modifier = Modifier.size(Sizes.artworkList),
+            modifier = Modifier.size(artworkSize),
             placeholder = { AlbumPlaceholder(glyphSize = Sizes.iconSmall) },
             shape = MaterialTheme.shapes.small,
         )

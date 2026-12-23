@@ -11,8 +11,10 @@ import com.saplayer.app.data.settings.LibraryViewPreferencesRepository
 import com.saplayer.app.data.work.LibraryScanScheduler
 import com.saplayer.app.domain.LibraryOrganizer
 import com.saplayer.app.domain.PlaylistOrganizer
+import com.saplayer.app.domain.model.ArtworkSize
 import com.saplayer.app.domain.model.AutoPlaylist
 import com.saplayer.app.domain.model.LibraryFilter
+import com.saplayer.app.domain.model.LibraryLayout
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.SongSortField
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -74,6 +76,9 @@ class LibraryViewModel @Inject constructor(
             songSort = preferences.songSort,
             songSortDescending = preferences.songSortDescending,
             songFilter = preferences.songFilter,
+            albumLayout = preferences.albumLayout,
+            artistLayout = preferences.artistLayout,
+            artworkSize = preferences.artworkSize,
             albums = LibraryOrganizer.groupAlbums(querySongs),
             artists = LibraryOrganizer.groupArtists(querySongs),
             folders = LibraryOrganizer.buildFolderTree(querySongs),
@@ -111,6 +116,24 @@ class LibraryViewModel @Inject constructor(
     fun setSongFilter(filter: LibraryFilter) {
         viewModelScope.launch {
             viewPreferencesRepository.setSongFilter(filter)
+        }
+    }
+
+    fun setAlbumLayout(layout: LibraryLayout) {
+        viewModelScope.launch {
+            viewPreferencesRepository.setAlbumLayout(layout)
+        }
+    }
+
+    fun setArtistLayout(layout: LibraryLayout) {
+        viewModelScope.launch {
+            viewPreferencesRepository.setArtistLayout(layout)
+        }
+    }
+
+    fun setArtworkSize(size: ArtworkSize) {
+        viewModelScope.launch {
+            viewPreferencesRepository.setArtworkSize(size)
         }
     }
 
