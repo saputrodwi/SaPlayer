@@ -52,7 +52,9 @@ class MediaStoreScanner @Inject constructor(
                     skippedFiles = stats.skippedFiles.toList(),
                 )
             } catch (e: Exception) {
-                // Skip a volume that cannot be queried and keep scanning the others.
+                // Skip a volume that cannot be queried and keep scanning the others, but
+                // leave the scan incomplete so stored rows from this volume stay available.
+                stats.failed = true
                 stats.skip(
                     displayName = collection.label,
                     reason = LibraryScanSkipReason.READ_ERROR,
@@ -61,7 +63,7 @@ class MediaStoreScanner @Inject constructor(
             }
         }
         return ScanResult(
-            completed = true,
+            completed = !stats.failed,
             rowsRead = stats.rowsRead,
             skippedFiles = stats.skippedFiles.toList(),
         )
@@ -121,7 +123,27 @@ class MediaStoreScanner @Inject constructor(
         )
 
         val batch = ArrayList<Song>(SCAN_BATCH_SIZE)
-        context.contentResolver.query(collectionUri, projection, null, null, null)?.use { cursor ->
+        val cursor = try {
+            context.contentResolver.query(collectionUri, projection, null, null, null)
+        } catch (e: Exception) {
+            stats.failed = true
+            stats.skip(
+                displayName = collection.label,
+                reason = LibraryScanSkipReason.READ_ERROR,
+                detail = e.message ?: e.javaClass.simpleName,
+            )
+            return
+        }
+        if (cursor == null) {
+            stats.failed = true
+            stats.skip(
+                displayName = collection.label,
+                reason = LibraryScanSkipReason.READ_ERROR,
+                detail = "query returned null",
+            )
+            return
+        }
+        cursor.use { cursor ->
             val reader = AudioRowReader(cursor)
             while (cursor.moveToNext()) {
                 stats.rowsRead += 1
@@ -331,6 +353,7 @@ class MediaStoreScanner @Inject constructor(
 
     private class ScanStats {
         var rowsRead = 0
+        var failed = false
         val skippedFiles = ArrayList<LibrarySkippedFile>()
 
         fun skip(displayName: String, reason: LibraryScanSkipReason, detail: String? = null) {
