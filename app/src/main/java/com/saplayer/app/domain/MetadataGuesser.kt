@@ -36,11 +36,7 @@ object MetadataGuesser {
         }
     }
 
-    private fun cleanTag(value: String?): String? {
-        val trimmed = value?.trim().orEmpty()
-        if (trimmed.isEmpty() || trimmed.equals(UNKNOWN_TAG, ignoreCase = true)) return null
-        return trimmed
-    }
+    private fun cleanTag(value: String?): String? = MetadataDefaults.cleanTag(value)
 
     private fun splitArtistTitle(title: String): Pair<String, String>? {
         val index = title.indexOf(SEPARATOR)

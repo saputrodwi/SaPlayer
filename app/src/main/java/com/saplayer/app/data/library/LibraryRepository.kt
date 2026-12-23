@@ -4,7 +4,11 @@ import android.net.Uri
 import com.saplayer.app.data.scanner.MediaStoreScanner
 import com.saplayer.app.data.scanner.SafScanner
 import com.saplayer.app.data.scanner.ScanRules
+import com.saplayer.app.domain.MetadataDefaults
 import com.saplayer.app.domain.MetadataGuesser
+import com.saplayer.app.domain.model.LibraryScanSkipReason
+import com.saplayer.app.domain.model.LibraryScanSummary
+import com.saplayer.app.domain.model.LibrarySkippedFile
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.SongSource
 import java.util.Locale
@@ -16,12 +20,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-
-data class LibraryScanSummary(
-    val added: Int,
-    val updated: Int,
-    val removed: Int,
-)
 
 @Singleton
 class LibraryRepository @Inject constructor(
@@ -62,33 +60,67 @@ class LibraryRepository @Inject constructor(
             var added = 0
             var updated = 0
             var removed = 0
+            var mediaStoreRead = 0
+            var saved = 0
+            var skipped = 0
+            val skippedFiles = ArrayList<LibrarySkippedFile>()
+            val skippedByReason = HashMap<LibraryScanSkipReason, Int>()
+
+            fun recordSkip(file: LibrarySkippedFile) {
+                skipped += 1
+                skippedByReason[file.reason] = (skippedByReason[file.reason] ?: 0) + 1
+                if (skippedFiles.size < MAX_SKIPPED_SAMPLES) {
+                    skippedFiles.add(file)
+                }
+            }
 
             val existingMedia = dao.getBySource(SongSource.MEDIASTORE.name)
             val existingMediaByUri = existingMedia.associateBy { it.uri }
-            val mediaKeys = HashSet<String>()
-            existingMedia.forEach { mediaKeys.add(dedupeKey(it.folderKey, it.displayName)) }
+            val existingMediaKeys = HashSet<String>()
+            existingMedia.forEach { media ->
+                existingMediaKeys.add(dedupeKey(media.folderKey, media.displayName))
+            }
+            val freshMediaKeys = HashSet<String>()
             val seenMediaUris = HashSet<String>()
-            val mediaSongs = mediaStoreScanner.scan { batch ->
+            val mediaResult = mediaStoreScanner.scan { batch ->
                 val scannedMedia = ArrayList<SongEntity>(batch.size)
                 for (song in batch) {
-                    if (!seenMediaUris.add(song.uri)) continue
-                    mediaKeys.add(dedupeKey(song.folderKey, song.displayName))
+                    if (!seenMediaUris.add(song.uri)) {
+                        recordSkip(
+                            LibrarySkippedFile(
+                                displayName = song.displayName,
+                                reason = LibraryScanSkipReason.DUPLICATE,
+                                detail = "duplicate MediaStore URI",
+                            ),
+                        )
+                        continue
+                    }
+                    freshMediaKeys.add(dedupeKey(song.folderKey, song.displayName))
                     scannedMedia.add(song.toEntity(isAvailable = true, scannedAtMs = now))
                 }
                 if (scannedMedia.isNotEmpty()) {
                     val diff = applyBatch(existingMediaByUri, scannedMedia)
                     added += diff.addedCount
                     updated += diff.updatedCount
+                    saved += scannedMedia.size
                 }
             }
-            if (mediaSongs != null) {
+            mediaStoreRead += mediaResult.rowsRead
+            mediaResult.skippedFiles.forEach(::recordSkip)
+            val mediaKeys = HashSet<String>()
+            if (mediaResult.completed) {
+                // Only files returned by the fresh scan can hide an overlapping SAF document.
+                mediaKeys.addAll(freshMediaKeys)
                 val missingMedia = existingMedia
                     .filter { it.isAvailable && it.uri !in seenMediaUris }
                     .map { it.uri }
                 markUnavailable(missingMedia)
                 removed += missingMedia.size
+            } else {
+                // Incomplete scan (no permission): keep stored rows and avoid SAF duplicates.
+                mediaKeys.addAll(existingMediaKeys)
+                mediaKeys.addAll(freshMediaKeys)
             }
-            mediaSongs?.forEach { mediaKeys.add(dedupeKey(it.folderKey, it.displayName)) }
 
             val existingSaf = dao.getBySource(SongSource.SAF.name)
             val existingSafByUri = existingSaf.associateBy { it.uri }
@@ -104,10 +136,30 @@ class LibraryRepository @Inject constructor(
                 safBatch.clear()
             }
 
-            for (doc in safScanner.enumeratePersistedTrees()) {
+            val safEnumeration = safScanner.enumeratePersistedTrees()
+            safEnumeration.skippedFiles.forEach(::recordSkip)
+            for (doc in safEnumeration.documents) {
                 val uriString = doc.documentUri.toString()
-                if (!seenSafUris.add(uriString)) continue
-                if (dedupeKey(doc.folderKey, doc.displayName) in mediaKeys) continue
+                if (!seenSafUris.add(uriString)) {
+                    recordSkip(
+                        LibrarySkippedFile(
+                            displayName = doc.displayName,
+                            reason = LibraryScanSkipReason.DUPLICATE,
+                            detail = "duplicate SAF URI",
+                        ),
+                    )
+                    continue
+                }
+                if (dedupeKey(doc.folderKey, doc.displayName) in mediaKeys) {
+                    recordSkip(
+                        LibrarySkippedFile(
+                            displayName = doc.displayName,
+                            reason = LibraryScanSkipReason.DUPLICATE,
+                            detail = "already in MediaStore",
+                        ),
+                    )
+                    continue
+                }
                 val old = existingSafByUri[uriString]
                 if (old != null &&
                     old.isAvailable &&
@@ -123,22 +175,29 @@ class LibraryRepository @Inject constructor(
                     if (stillAllowed) {
                         scannedSafUris.add(uriString)
                         safBatch.add(old)
+                        saved += 1
                         if (safBatch.size >= SCAN_BATCH_SIZE) flushSafBatch()
+                    } else {
+                        val reason = ScanRules.exclusionReason(
+                            old.folderKey,
+                            old.displayName,
+                            doc.mimeType,
+                            old.durationMs.takeIf { it > 0L },
+                        ) ?: LibraryScanSkipReason.UNKNOWN
+                        recordSkip(LibrarySkippedFile(doc.displayName, reason))
                     }
-                    continue
-                }
-                if (!ScanRules.shouldInclude(doc.folderKey, doc.displayName, doc.mimeType, null)) {
                     continue
                 }
                 val metadata = safScanner.readMetadata(doc.documentUri)
                 val durationMs = metadata?.durationMs ?: 0L
-                if (!ScanRules.shouldInclude(
-                        doc.folderKey,
-                        doc.displayName,
-                        doc.mimeType,
-                        durationMs.takeIf { it > 0L },
-                    )
-                ) {
+                val exclusion = ScanRules.exclusionReason(
+                    doc.folderKey,
+                    doc.displayName,
+                    doc.mimeType,
+                    durationMs.takeIf { it > 0L },
+                )
+                if (exclusion != null) {
+                    recordSkip(LibrarySkippedFile(doc.displayName, exclusion))
                     continue
                 }
                 val guessed = MetadataGuesser.guess(
@@ -146,14 +205,19 @@ class LibraryRepository @Inject constructor(
                     rawArtist = metadata?.artist,
                     displayName = doc.displayName,
                 )
+                val title = guessed.title.trim().ifBlank {
+                    MetadataDefaults.titleFromFileName(doc.displayName).ifBlank {
+                        doc.displayName
+                    }
+                }
                 scannedSafUris.add(uriString)
                 safBatch.add(
                     SongEntity(
                         uri = uriString,
                         source = SongSource.SAF.name,
-                        title = guessed.title,
-                        artist = guessed.artist,
-                        album = metadata?.album?.trim()?.takeIf { it.isNotEmpty() },
+                        title = title,
+                        artist = MetadataDefaults.artist(guessed.artist),
+                        album = MetadataDefaults.cleanTag(metadata?.album),
                         folderKey = doc.folderKey,
                         displayName = doc.displayName,
                         durationMs = durationMs,
@@ -167,9 +231,10 @@ class LibraryRepository @Inject constructor(
                         isAvailable = true,
                         scannedAtMs = now,
                         isFavorite = old?.isFavorite ?: false,
-                        genre = metadata?.genre?.trim()?.takeIf { it.isNotEmpty() },
+                        genre = MetadataDefaults.genre(metadata?.genre),
                     ),
                 )
+                saved += 1
                 if (safBatch.size >= SCAN_BATCH_SIZE) flushSafBatch()
             }
             flushSafBatch()
@@ -180,7 +245,16 @@ class LibraryRepository @Inject constructor(
             markUnavailable(missingSaf)
             removed += missingSaf.size
 
-            LibraryScanSummary(added = added, updated = updated, removed = removed)
+            LibraryScanSummary(
+                mediaStoreRead = mediaStoreRead,
+                saved = saved,
+                skipped = skipped,
+                added = added,
+                updated = updated,
+                removed = removed,
+                skippedFiles = skippedFiles.toList(),
+                skippedByReason = skippedByReason.toMap(),
+            )
         }
     }
 
@@ -210,5 +284,6 @@ class LibraryRepository @Inject constructor(
         const val UPSERT_CHUNK = 400
         const val UPDATE_CHUNK = 400
         const val SCAN_BATCH_SIZE = 50
+        const val MAX_SKIPPED_SAMPLES = 200
     }
 }

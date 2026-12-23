@@ -1,7 +1,9 @@
 package com.saplayer.app.data.scanner
 
+import com.saplayer.app.domain.model.LibraryScanSkipReason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -56,6 +58,31 @@ class ScanRulesTest {
         assertTrue(ScanRules.shouldIgnoreFolder("Music/Notifications"))
         assertFalse(ScanRules.shouldIgnoreFolder("Music/Rock"))
         assertFalse(ScanRules.shouldIgnoreFolder(""))
+    }
+
+    @Test
+    fun exclusionReasonExplainsSkippedFiles() {
+        assertNull(ScanRules.exclusionReason("Download", "song.flac", "audio/flac", 144_000L))
+        assertEquals(
+            LibraryScanSkipReason.EMPTY_NAME,
+            ScanRules.exclusionReason("Download", " ", "audio/mpeg", 144_000L),
+        )
+        assertEquals(
+            LibraryScanSkipReason.HIDDEN_FILE,
+            ScanRules.exclusionReason("Download", ".song.mp3", "audio/mpeg", 144_000L),
+        )
+        assertEquals(
+            LibraryScanSkipReason.IGNORED_FOLDER,
+            ScanRules.exclusionReason("Ringtones", "song.mp3", "audio/mpeg", 144_000L),
+        )
+        assertEquals(
+            LibraryScanSkipReason.UNSUPPORTED_FORMAT,
+            ScanRules.exclusionReason("Download", "cover.jpg", "image/jpeg", 144_000L),
+        )
+        assertEquals(
+            LibraryScanSkipReason.TOO_SHORT,
+            ScanRules.exclusionReason("Download", "clip.mp3", "audio/mpeg", 5_000L),
+        )
     }
 
     @Test

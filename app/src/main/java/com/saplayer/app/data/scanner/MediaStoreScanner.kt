@@ -2,11 +2,15 @@ package com.saplayer.app.data.scanner
 
 import android.content.ContentUris
 import android.content.Context
+import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import com.saplayer.app.domain.MetadataDefaults
 import com.saplayer.app.domain.MetadataGuesser
+import com.saplayer.app.domain.model.LibraryScanSkipReason
+import com.saplayer.app.domain.model.LibrarySkippedFile
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.SongSource
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -20,31 +24,53 @@ class MediaStoreScanner @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
 
+    data class ScanResult(
+        val completed: Boolean,
+        val rowsRead: Int,
+        val skippedFiles: List<LibrarySkippedFile>,
+    )
+
     /**
-     * Returns null when audio permission is missing so stored rows are not marked missing.
-     * [onBatch] receives chunks while the cursor is still scanning so the library can fill
-     * progressively instead of waiting for every volume to finish.
+     * Returns completed = false when audio permission is missing or revoked so stored rows are
+     * not marked missing. [onBatch] receives chunks while the cursor is still scanning so the
+     * library can fill progressively instead of waiting for every volume to finish.
      */
-    suspend fun scan(onBatch: suspend (List<Song>) -> Unit = {}): List<Song>? {
-        if (!AudioPermissions.hasAudioPermission(context)) return null
-        val songs = mutableListOf<Song>()
+    suspend fun scan(onBatch: suspend (List<Song>) -> Unit = {}): ScanResult {
+        if (!AudioPermissions.hasAudioPermission(context)) {
+            return ScanResult(completed = false, rowsRead = 0, skippedFiles = emptyList())
+        }
+        val stats = ScanStats()
         for (collection in collections()) {
             try {
-                queryCollection(collection, songs, onBatch)
+                queryCollection(collection, onBatch, stats)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SecurityException) {
-                return null
+                return ScanResult(
+                    completed = false,
+                    rowsRead = stats.rowsRead,
+                    skippedFiles = stats.skippedFiles.toList(),
+                )
             } catch (e: Exception) {
                 // Skip a volume that cannot be queried and keep scanning the others.
+                stats.skip(
+                    displayName = collection.label,
+                    reason = LibraryScanSkipReason.READ_ERROR,
+                    detail = e.message ?: e.javaClass.simpleName,
+                )
             }
         }
-        return songs
+        return ScanResult(
+            completed = true,
+            rowsRead = stats.rowsRead,
+            skippedFiles = stats.skippedFiles.toList(),
+        )
     }
 
     private data class AudioCollection(
         val uri: Uri,
         val volume: String?,
+        val label: String,
     )
 
     private fun collections(): List<AudioCollection> =
@@ -53,16 +79,23 @@ class MediaStoreScanner @Inject constructor(
                 AudioCollection(
                     uri = MediaStore.Audio.Media.getContentUri(volume),
                     volume = volume,
+                    label = volume,
                 )
             }
         } else {
-            listOf(AudioCollection(uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, volume = null))
+            listOf(
+                AudioCollection(
+                    uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    volume = null,
+                    label = "MediaStore",
+                ),
+            )
         }
 
     private suspend fun queryCollection(
         collection: AudioCollection,
-        out: MutableList<Song>,
         onBatch: suspend (List<Song>) -> Unit,
+        stats: ScanStats,
     ) {
         val collectionUri = collection.uri
         val genreByAudioId = loadGenresByAudioId(collection)
@@ -89,68 +122,125 @@ class MediaStoreScanner @Inject constructor(
 
         val batch = ArrayList<Song>(SCAN_BATCH_SIZE)
         context.contentResolver.query(collectionUri, projection, null, null, null)?.use { cursor ->
-            val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-            val nameIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
-            val titleIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-            val artistIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
-            val albumIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-            val durationIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-            val trackIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
-            val yearIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
-            val addedIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
-            val modifiedIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
-            val sizeIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
-            val mimeIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
-            val pathIdx = cursor.getColumnIndexOrThrow(pathColumn)
-
+            val reader = AudioRowReader(cursor)
             while (cursor.moveToNext()) {
-                val id = cursor.getLong(idIdx)
-                val displayName = cursor.getString(nameIdx)?.trim()?.takeIf { it.isNotEmpty() } ?: continue
-                val mimeType = cleanMime(cursor.getString(mimeIdx))
-                val durationMs = cursor.getLong(durationIdx).coerceAtLeast(0L)
-                val rawPath = cursor.getString(pathIdx)
-                val folderKey = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    normalizeFolderKey(rawPath.orEmpty())
-                } else {
-                    legacyFolderKey(rawPath)
-                }
-                if (!ScanRules.shouldInclude(folderKey, displayName, mimeType, durationMs.takeIf { it > 0L })) {
+                stats.rowsRead += 1
+                val id = reader.longOrNull(MediaStore.Audio.Media._ID)
+                val displayName = reader.string(MediaStore.Audio.Media.DISPLAY_NAME)
+                    ?.trim()
+                    .orEmpty()
+                if (id == null) {
+                    stats.skip(
+                        displayName = displayName.ifEmpty { "audio row ${stats.rowsRead}" },
+                        reason = LibraryScanSkipReason.READ_ERROR,
+                        detail = "missing audio id",
+                    )
                     continue
                 }
-                val guessed = MetadataGuesser.guess(
-                    rawTitle = cursor.getString(titleIdx),
-                    rawArtist = cursor.getString(artistIdx),
-                    displayName = displayName,
-                )
-                val uri = ContentUris.withAppendedId(collectionUri, id).toString()
-                val song = Song(
-                    uri = uri,
-                    source = SongSource.MEDIASTORE,
-                    title = guessed.title,
-                    artist = guessed.artist,
-                    album = cleanTag(cursor.getString(albumIdx)),
-                    folderKey = folderKey,
-                    displayName = displayName,
-                    durationMs = durationMs,
-                    trackNumber = if (cursor.isNull(trackIdx)) null else cursor.getInt(trackIdx).takeIf { it > 0 },
-                    year = if (cursor.isNull(yearIdx)) null else cursor.getInt(yearIdx).takeIf { it > 0 },
-                    dateAddedMs = cursor.getLong(addedIdx).coerceAtLeast(0L) * 1000L,
-                    sizeBytes = cursor.getLong(sizeIdx).coerceAtLeast(0L),
-                    lastModifiedMs = cursor.getLong(modifiedIdx).coerceAtLeast(0L) * 1000L,
-                    genre = genreByAudioId[id],
-                )
-                out.add(song)
+                if (displayName.isEmpty()) {
+                    stats.skip(
+                        displayName = "audio #$id",
+                        reason = LibraryScanSkipReason.EMPTY_NAME,
+                    )
+                    continue
+                }
+                val song = try {
+                    buildSong(
+                        collectionUri = collectionUri,
+                        id = id,
+                        displayName = displayName,
+                        pathColumn = pathColumn,
+                        genreByAudioId = genreByAudioId,
+                        reader = reader,
+                        stats = stats,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // One broken row or tag must not discard the rest of the volume.
+                    stats.skip(
+                        displayName = displayName,
+                        reason = LibraryScanSkipReason.READ_ERROR,
+                        detail = e.message ?: e.javaClass.simpleName,
+                    )
+                    null
+                } ?: continue
                 batch.add(song)
                 if (batch.size >= SCAN_BATCH_SIZE) {
-                    onBatch(batch.toList())
+                    val chunk = batch.toList()
                     batch.clear()
+                    onBatch(chunk)
                 }
             }
         }
         if (batch.isNotEmpty()) {
-            onBatch(batch.toList())
+            val chunk = batch.toList()
             batch.clear()
+            onBatch(chunk)
         }
+    }
+
+    private fun buildSong(
+        collectionUri: Uri,
+        id: Long,
+        displayName: String,
+        pathColumn: String,
+        genreByAudioId: Map<Long, String>,
+        reader: AudioRowReader,
+        stats: ScanStats,
+    ): Song? {
+        val mimeType = reader.string(MediaStore.Audio.Media.MIME_TYPE)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+        val durationMs = (reader.longOrNull(MediaStore.Audio.Media.DURATION) ?: 0L)
+            .coerceAtLeast(0L)
+        val rawPath = reader.string(pathColumn)
+        val folderKey = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            normalizeFolderKey(rawPath.orEmpty())
+        } else {
+            legacyFolderKey(rawPath)
+        }
+        val exclusion = ScanRules.exclusionReason(
+            folderKey = folderKey,
+            fileName = displayName,
+            mimeType = mimeType,
+            durationMs = durationMs.takeIf { it > 0L },
+        )
+        if (exclusion != null) {
+            stats.skip(displayName, exclusion)
+            return null
+        }
+        val guessed = MetadataGuesser.guess(
+            rawTitle = reader.string(MediaStore.Audio.Media.TITLE),
+            rawArtist = reader.string(MediaStore.Audio.Media.ARTIST),
+            displayName = displayName,
+        )
+        val title = guessed.title.trim().ifBlank {
+            MetadataDefaults.titleFromFileName(displayName).ifBlank { displayName }
+        }
+        val artist = guessed.artist?.takeIf { it.isNotBlank() }
+            ?: MetadataDefaults.UNKNOWN_ARTIST
+        val album = MetadataDefaults.cleanTag(reader.string(MediaStore.Audio.Media.ALBUM))
+        val genre = MetadataDefaults.genre(genreByAudioId[id])
+        return Song(
+            uri = ContentUris.withAppendedId(collectionUri, id).toString(),
+            source = SongSource.MEDIASTORE,
+            title = title,
+            artist = artist,
+            album = album,
+            folderKey = folderKey,
+            displayName = displayName,
+            durationMs = durationMs,
+            trackNumber = reader.intOrNull(MediaStore.Audio.Media.TRACK)?.takeIf { it > 0 },
+            year = reader.intOrNull(MediaStore.Audio.Media.YEAR)?.takeIf { it > 0 },
+            dateAddedMs = (reader.longOrNull(MediaStore.Audio.Media.DATE_ADDED) ?: 0L)
+                .coerceAtLeast(0L) * 1000L,
+            sizeBytes = (reader.longOrNull(MediaStore.Audio.Media.SIZE) ?: 0L)
+                .coerceAtLeast(0L),
+            lastModifiedMs = (reader.longOrNull(MediaStore.Audio.Media.DATE_MODIFIED) ?: 0L)
+                .coerceAtLeast(0L) * 1000L,
+            genre = genre,
+        )
     }
 
     /**
@@ -171,14 +261,17 @@ class MediaStoreScanner @Inject constructor(
                 MediaStore.Audio.Genres.NAME,
             )
             context.contentResolver.query(genresUri, projection, null, null, null)?.use { cursor ->
-                val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Genres._ID)
-                val nameIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Genres.NAME)
+                val reader = AudioRowReader(cursor)
                 while (cursor.moveToNext()) {
-                    val id = cursor.getLong(idIdx)
-                    val name = cleanTag(cursor.getString(nameIdx)) ?: continue
+                    val id = reader.longOrNull(MediaStore.Audio.Genres._ID) ?: continue
+                    val name = MetadataDefaults.cleanTag(
+                        reader.string(MediaStore.Audio.Genres.NAME),
+                    ) ?: continue
                     genres.add(id to name)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             return emptyMap()
         }
@@ -197,12 +290,14 @@ class MediaStoreScanner @Inject constructor(
                     null,
                     null,
                 )?.use { cursor ->
-                    val audioIdIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                    val reader = AudioRowReader(cursor)
                     while (cursor.moveToNext()) {
-                        val audioId = cursor.getLong(audioIdIdx)
+                        val audioId = reader.longOrNull(MediaStore.Audio.Media._ID) ?: continue
                         if (!result.containsKey(audioId)) result[audioId] = name
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 // Skip an unreadable genre membership table and keep other genres.
             }
@@ -210,14 +305,38 @@ class MediaStoreScanner @Inject constructor(
         return result
     }
 
-    private fun cleanTag(value: String?): String? {
-        val trimmed = value?.trim() ?: return null
-        if (trimmed.isEmpty() || trimmed.equals(UNKNOWN_TAG, ignoreCase = true)) return null
-        return trimmed
+    private class AudioRowReader(private val cursor: Cursor) {
+
+        fun string(column: String): String? = try {
+            val index = cursor.getColumnIndex(column)
+            if (index < 0 || cursor.isNull(index)) null else cursor.getString(index)
+        } catch (e: Exception) {
+            null
+        }
+
+        fun longOrNull(column: String): Long? = try {
+            val index = cursor.getColumnIndex(column)
+            if (index < 0 || cursor.isNull(index)) null else cursor.getLong(index)
+        } catch (e: Exception) {
+            null
+        }
+
+        fun intOrNull(column: String): Int? = try {
+            val index = cursor.getColumnIndex(column)
+            if (index < 0 || cursor.isNull(index)) null else cursor.getInt(index)
+        } catch (e: Exception) {
+            null
+        }
     }
 
-    private fun cleanMime(value: String?): String? =
-        value?.trim()?.takeIf { it.isNotEmpty() }
+    private class ScanStats {
+        var rowsRead = 0
+        val skippedFiles = ArrayList<LibrarySkippedFile>()
+
+        fun skip(displayName: String, reason: LibraryScanSkipReason, detail: String? = null) {
+            skippedFiles.add(LibrarySkippedFile(displayName, reason, detail))
+        }
+    }
 
     private fun normalizeFolderKey(raw: String): String =
         raw.replace('\\', '/')
@@ -237,7 +356,6 @@ class MediaStoreScanner @Inject constructor(
     }
 
     private companion object {
-        const val UNKNOWN_TAG = "<unknown>"
         const val SCAN_BATCH_SIZE = 50
     }
 }

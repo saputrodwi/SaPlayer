@@ -1,5 +1,6 @@
 package com.saplayer.app.data.scanner
 
+import com.saplayer.app.domain.model.LibraryScanSkipReason
 import java.util.Locale
 
 object ScanRules {
@@ -27,13 +28,24 @@ object ScanRules {
         fileName: String,
         mimeType: String?,
         durationMs: Long?,
-    ): Boolean {
-        if (fileName.startsWith(".")) return false
-        if (shouldIgnoreFolder(folderKey)) return false
-        if (!AudioFormats.isSupportedAudio(fileName, mimeType)) return false
-        if (durationMs != null && durationMs > 0L && durationMs < DEFAULT_MIN_DURATION_MS) {
-            return false
+    ): Boolean = exclusionReason(folderKey, fileName, mimeType, durationMs) == null
+
+    /** Returns why [shouldInclude] would reject a file, for scan diagnostics. */
+    fun exclusionReason(
+        folderKey: String,
+        fileName: String,
+        mimeType: String?,
+        durationMs: Long?,
+    ): LibraryScanSkipReason? {
+        if (fileName.isBlank()) return LibraryScanSkipReason.EMPTY_NAME
+        if (fileName.startsWith(".")) return LibraryScanSkipReason.HIDDEN_FILE
+        if (shouldIgnoreFolder(folderKey)) return LibraryScanSkipReason.IGNORED_FOLDER
+        if (!AudioFormats.isSupportedAudio(fileName, mimeType)) {
+            return LibraryScanSkipReason.UNSUPPORTED_FORMAT
         }
-        return true
+        if (durationMs != null && durationMs > 0L && durationMs < DEFAULT_MIN_DURATION_MS) {
+            return LibraryScanSkipReason.TOO_SHORT
+        }
+        return null
     }
 }
