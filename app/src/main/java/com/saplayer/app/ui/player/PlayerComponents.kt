@@ -1,5 +1,6 @@
 package com.saplayer.app.ui.player
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,15 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,13 +68,7 @@ import com.saplayer.app.ui.theme.Spacing
 
 @Composable
 fun PlayerTopBar(
-    showQueue: Boolean,
     onBack: (() -> Unit)?,
-    onToggleQueue: () -> Unit,
-    onOpenSettings: (() -> Unit)?,
-    onOpenAudioEffects: (() -> Unit)? = null,
-    onOpenSleepTimer: (() -> Unit)? = null,
-    sleepTimerActive: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -96,72 +83,13 @@ fun PlayerTopBar(
                 modifier = Modifier.size(Spacing.touchTarget),
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    painter = painterResource(R.drawable.ic_sa_back),
                     contentDescription = stringResource(R.string.action_back),
                     modifier = Modifier.size(Sizes.iconMedium),
                 )
             }
         }
         Spacer(modifier = Modifier.weight(1f))
-        if (onOpenAudioEffects != null) {
-            IconButton(
-                onClick = onOpenAudioEffects,
-                modifier = Modifier.size(Spacing.touchTarget),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_equalizer),
-                    contentDescription = stringResource(R.string.action_open_audio_effects),
-                    modifier = Modifier.size(Sizes.iconMedium),
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
-            }
-        }
-        if (onOpenSleepTimer != null) {
-            IconButton(
-                onClick = onOpenSleepTimer,
-                modifier = Modifier.size(Spacing.touchTarget),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_sleep_timer),
-                    contentDescription = stringResource(R.string.action_sleep_timer),
-                    modifier = Modifier.size(Sizes.iconMedium),
-                    tint = if (sleepTimerActive) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onBackground
-                    },
-                )
-            }
-        }
-        IconButton(
-            onClick = onToggleQueue,
-            modifier = Modifier.size(Spacing.touchTarget),
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.List,
-                contentDescription = stringResource(
-                    if (showQueue) R.string.action_show_player else R.string.action_show_queue,
-                ),
-                modifier = Modifier.size(Sizes.iconMedium),
-                tint = if (showQueue) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onBackground
-                },
-            )
-        }
-        if (onOpenSettings != null) {
-            IconButton(
-                onClick = onOpenSettings,
-                modifier = Modifier.size(Spacing.touchTarget),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Settings,
-                    contentDescription = stringResource(R.string.action_open_settings),
-                    modifier = Modifier.size(Sizes.iconMedium),
-                )
-            }
-        }
     }
 }
 
@@ -185,6 +113,8 @@ fun NowPlayingBody(
     onCycleRepeat: () -> Unit,
     sleepTimerState: SleepTimerState = SleepTimerState(),
     onOpenSleepTimer: (() -> Unit)? = null,
+    onOpenAudioEffects: (() -> Unit)? = null,
+    onOpenQueue: (() -> Unit)? = null,
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
     onOpenLyrics: (() -> Unit)? = null,
@@ -238,11 +168,13 @@ fun NowPlayingBody(
                         modifier = Modifier.size(Spacing.touchTarget),
                     ) {
                         Icon(
-                            imageVector = if (isFavorite) {
-                                Icons.Filled.Favorite
-                            } else {
-                                Icons.Filled.FavoriteBorder
-                            },
+                            painter = painterResource(
+                                if (isFavorite) {
+                                    R.drawable.ic_sa_favorite_filled
+                                } else {
+                                    R.drawable.ic_sa_favorite
+                                },
+                            ),
                             contentDescription = stringResource(
                                 if (isFavorite) {
                                     R.string.action_unfavorite
@@ -269,7 +201,7 @@ fun NowPlayingBody(
                         modifier = Modifier.heightIn(min = Spacing.touchTarget),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_lyrics),
+                            painter = painterResource(R.drawable.ic_sa_lyrics),
                             contentDescription = null,
                             modifier = Modifier.size(Sizes.iconSmall),
                         )
@@ -337,7 +269,80 @@ fun NowPlayingBody(
             onToggleShuffle = onToggleShuffle,
             onCycleRepeat = onCycleRepeat,
         )
+        if (onOpenAudioEffects != null || onOpenSleepTimer != null || onOpenQueue != null) {
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onOpenAudioEffects != null) {
+                    PlayerActionButton(
+                        iconRes = R.drawable.ic_sa_equalizer,
+                        label = stringResource(R.string.action_open_audio_effects),
+                        onClick = onOpenAudioEffects,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (onOpenSleepTimer != null) {
+                    PlayerActionButton(
+                        iconRes = R.drawable.ic_sa_sleep_timer,
+                        label = stringResource(R.string.action_sleep_timer),
+                        onClick = onOpenSleepTimer,
+                        active = sleepTimerState.isActive,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (onOpenQueue != null) {
+                    PlayerActionButton(
+                        iconRes = R.drawable.ic_sa_queue,
+                        label = stringResource(R.string.player_action_queue),
+                        onClick = onOpenQueue,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(Spacing.md))
+    }
+}
+
+@Composable
+private fun PlayerActionButton(
+    @DrawableRes iconRes: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+) {
+    val contentColor = if (active) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(
+        modifier = modifier
+            .defaultMinSize(minHeight = Spacing.touchTarget)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.iconMedium),
+            tint = contentColor,
+        )
+        Spacer(modifier = Modifier.height(Spacing.xxs))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -393,7 +398,7 @@ private fun TransportControls(
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_shuffle),
+                painter = painterResource(R.drawable.ic_sa_shuffle),
                 contentDescription = stringResource(R.string.action_shuffle),
                 modifier = Modifier.size(Sizes.iconMedium),
                 tint = if (shuffleEnabled) activeTint else inactiveTint,
@@ -405,7 +410,7 @@ private fun TransportControls(
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_skip_previous),
+                painter = painterResource(R.drawable.ic_sa_skip_previous),
                 contentDescription = stringResource(R.string.action_previous),
                 modifier = Modifier.size(Sizes.iconMedium),
             )
@@ -439,7 +444,7 @@ private fun TransportControls(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Filled.PlayArrow,
+                    painter = painterResource(R.drawable.ic_play),
                     contentDescription = stringResource(R.string.action_play),
                     modifier = Modifier.size(Sizes.playIcon),
                     tint = gradient.onHero,
@@ -452,7 +457,7 @@ private fun TransportControls(
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_skip_next),
+                painter = painterResource(R.drawable.ic_sa_skip_next),
                 contentDescription = stringResource(R.string.action_next),
                 modifier = Modifier.size(Sizes.iconMedium),
             )
@@ -463,7 +468,11 @@ private fun TransportControls(
         ) {
             Icon(
                 painter = painterResource(
-                    if (repeatMode == RepeatMode.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
+                    if (repeatMode == RepeatMode.ONE) {
+                        R.drawable.ic_sa_repeat_one
+                    } else {
+                        R.drawable.ic_sa_repeat
+                    },
                 ),
                 contentDescription = repeatDescription,
                 modifier = Modifier.size(Sizes.iconMedium),
@@ -494,7 +503,7 @@ fun QueueHeader(
         )
         TextButton(onClick = onAddAudio, enabled = canAddAudio) {
             Icon(
-                imageVector = Icons.Filled.Add,
+                painter = painterResource(R.drawable.ic_sa_add),
                 contentDescription = null,
                 modifier = Modifier.size(Sizes.iconMedium),
             )
@@ -570,7 +579,7 @@ fun QueueItemRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_music_note),
+                    painter = painterResource(R.drawable.ic_sa_song),
                     contentDescription = null,
                     modifier = Modifier.size(Sizes.iconMedium),
                 )
@@ -596,7 +605,7 @@ fun QueueItemRow(
             }
             IconButton(onClick = onRemove) {
                 Icon(
-                    imageVector = Icons.Filled.Delete,
+                    painter = painterResource(R.drawable.ic_sa_delete),
                     contentDescription = stringResource(R.string.action_remove_from_queue),
                     modifier = Modifier.size(Sizes.iconMedium),
                 )
@@ -640,7 +649,7 @@ fun QueueItemRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_drag_handle),
+                        painter = painterResource(R.drawable.ic_sa_drag_handle),
                         contentDescription = null,
                         modifier = Modifier.size(Sizes.iconMedium),
                         tint = if (dragging) {

@@ -25,10 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,7 +78,6 @@ fun PlayerRoute(
     viewModel: PlayerViewModel = hiltViewModel(),
     showQueue: Boolean = false,
     onBack: (() -> Unit)? = null,
-    onOpenSettings: (() -> Unit)? = null,
     onOpenAudioEffects: (() -> Unit)? = null,
     onOpenLyrics: (() -> Unit)? = null,
     onOpenQueue: (() -> Unit)? = null,
@@ -142,7 +137,6 @@ fun PlayerRoute(
         onBack = onBack,
         onToggleShuffle = viewModel::toggleShuffle,
         onCycleRepeat = viewModel::cycleRepeatMode,
-        onOpenSettings = onOpenSettings,
         onOpenAudioEffects = onOpenAudioEffects,
         onToggleFavorite = viewModel::toggleFavorite,
         onOpenLyrics = onOpenLyrics,
@@ -172,7 +166,6 @@ fun PlayerScreen(
     onBack: (() -> Unit)? = null,
     onToggleShuffle: () -> Unit = {},
     onCycleRepeat: () -> Unit = {},
-    onOpenSettings: (() -> Unit)? = null,
     onOpenAudioEffects: (() -> Unit)? = null,
     onToggleFavorite: (() -> Unit)? = null,
     onOpenLyrics: (() -> Unit)? = null,
@@ -195,7 +188,6 @@ fun PlayerScreen(
                 canAddAudio = state.isConnected,
                 onPickAudio = onPickAudio,
                 onBack = onBack,
-                onOpenSettings = onOpenSettings,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -214,7 +206,6 @@ fun PlayerScreen(
                 onToggleShuffle = onToggleShuffle,
                 onCycleRepeat = onCycleRepeat,
                 onBack = onBack,
-                onOpenSettings = onOpenSettings,
                 onOpenAudioEffects = onOpenAudioEffects,
                 onToggleFavorite = onToggleFavorite,
                 onOpenLyrics = onOpenLyrics,
@@ -238,7 +229,6 @@ private fun EmptyPlayerState(
     canAddAudio: Boolean,
     onPickAudio: () -> Unit,
     onBack: (() -> Unit)? = null,
-    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -283,7 +273,7 @@ private fun EmptyPlayerState(
                 enabled = canAddAudio,
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Add,
+                    painter = painterResource(R.drawable.ic_sa_add),
                     contentDescription = null,
                     modifier = Modifier.size(Sizes.iconMedium),
                 )
@@ -303,23 +293,8 @@ private fun EmptyPlayerState(
                     .size(Spacing.touchTarget),
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    painter = painterResource(R.drawable.ic_sa_back),
                     contentDescription = stringResource(R.string.action_back),
-                    modifier = Modifier.size(Sizes.iconMedium),
-                )
-            }
-        }
-        if (onOpenSettings != null) {
-            IconButton(
-                onClick = onOpenSettings,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(Spacing.sm)
-                    .size(Spacing.touchTarget),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Settings,
-                    contentDescription = stringResource(R.string.action_open_settings),
                     modifier = Modifier.size(Sizes.iconMedium),
                 )
             }
@@ -341,7 +316,6 @@ private fun PlayerContent(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onBack: (() -> Unit)? = null,
-    onOpenSettings: (() -> Unit)? = null,
     onOpenAudioEffects: (() -> Unit)? = null,
     onToggleFavorite: (() -> Unit)? = null,
     onOpenLyrics: (() -> Unit)? = null,
@@ -372,13 +346,7 @@ private fun PlayerContent(
         )
         Column(modifier = Modifier.fillMaxSize()) {
             PlayerTopBar(
-                showQueue = showQueue,
                 onBack = onBack,
-                onToggleQueue = { onOpenQueue?.invoke() },
-                onOpenSettings = onOpenSettings,
-                onOpenAudioEffects = onOpenAudioEffects,
-                onOpenSleepTimer = { showSleepTimerSheet = true },
-                sleepTimerActive = sleepTimerState.isActive,
             )
             if (showQueue) {
                 QueueContent(
@@ -412,6 +380,8 @@ private fun PlayerContent(
                     onCycleRepeat = onCycleRepeat,
                     sleepTimerState = sleepTimerState,
                     onOpenSleepTimer = { showSleepTimerSheet = true },
+                    onOpenAudioEffects = onOpenAudioEffects,
+                    onOpenQueue = onOpenQueue,
                     isFavorite = state.isCurrentFavorite,
                     onToggleFavorite = onToggleFavorite,
                     onOpenLyrics = onOpenLyrics,
@@ -619,7 +589,6 @@ private fun PlayerScreenPlayingPreview() {
             onSeek = {},
             onQueueItemClick = {},
             onRemoveItem = {},
-            onOpenSettings = {},
             onToggleFavorite = {},
             onOpenLyrics = {},
         )

@@ -269,11 +269,6 @@ private fun SaPlayerRoot(
                 modifier = Modifier.fillMaxSize(),
                 viewModel = playerViewModel,
                 onBack = { navController.popBackStack() },
-                onOpenSettings = {
-                    navController.navigate(SaPlayerRoutes.SETTINGS) {
-                        launchSingleTop = true
-                    }
-                },
                 onOpenAudioEffects = {
                     navController.navigate(SaPlayerRoutes.AUDIO_EFFECTS) {
                         launchSingleTop = true
@@ -297,11 +292,6 @@ private fun SaPlayerRoot(
                 viewModel = playerViewModel,
                 showQueue = true,
                 onBack = { navController.popBackStack() },
-                onOpenSettings = {
-                    navController.navigate(SaPlayerRoutes.SETTINGS) {
-                        launchSingleTop = true
-                    }
-                },
                 onOpenAudioEffects = {
                     navController.navigate(SaPlayerRoutes.AUDIO_EFFECTS) {
                         launchSingleTop = true

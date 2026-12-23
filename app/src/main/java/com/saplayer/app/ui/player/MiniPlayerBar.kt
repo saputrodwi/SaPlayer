@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -116,7 +114,7 @@ fun MiniPlayerBar(
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Filled.PlayArrow,
+                            painter = painterResource(R.drawable.ic_play),
                             contentDescription = stringResource(R.string.action_play),
                             modifier = Modifier.size(Sizes.iconMedium),
                         )
