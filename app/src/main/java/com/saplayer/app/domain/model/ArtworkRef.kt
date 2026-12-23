@@ -15,7 +15,12 @@ data class ArtworkRef(
     val sizeBytes: Long = 0L,
 ) {
     val cacheKey: String
-        get() = "$uri|${source.name}|$lastModifiedMs|$sizeBytes"
+        get() = "$CACHE_VERSION|$uri|${source.name}|$lastModifiedMs|$sizeBytes"
+
+    companion object {
+        /** Bump whenever cached thumbnails change format or cropping behavior. */
+        const val CACHE_VERSION = 2
+    }
 }
 
 fun Song.toArtworkRef(): ArtworkRef = ArtworkRef(
