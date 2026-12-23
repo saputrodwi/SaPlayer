@@ -188,9 +188,13 @@ class LyricsRepository @Inject constructor(
     }
 
     private fun Song.toLyricsQuery(): LyricsQuery? {
-        val cleanTitle = title.trim().takeIf { it.isNotEmpty() } ?: return null
-        val cleanArtist = artist?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val cleanAlbum = album?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val cleanTitle = LrclibProtocol.normalizeTitle(title)
+        if (cleanTitle.isEmpty()) return null
+        val cleanArtist = artist
+            ?.let(LrclibProtocol::normalizeArtist)
+            ?.takeIf { it.isNotEmpty() }
+            ?: return null
+        val cleanAlbum = album?.let(LrclibProtocol::normalizeAlbum).orEmpty()
         if (durationMs <= 0L) return null
         return LyricsQuery(
             title = cleanTitle,

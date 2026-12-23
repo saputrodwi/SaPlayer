@@ -55,6 +55,26 @@ class LrclibProtocolTest {
     }
 
     @Test
+    fun normalizesYouTubeTitleAndTopicArtist() {
+        assertEquals(
+            "Raiso Ngapusi 2",
+            LrclibProtocol.normalizeTitle("Raiso Ngapusi 2 (feat. Ervinsof)"),
+        )
+        assertEquals(
+            "Raiso Ngapusi 2",
+            LrclibProtocol.normalizeTitle("  Raiso   Ngapusi 2 [Official Audio] (Official Video)  "),
+        )
+        assertEquals(
+            "Song Name",
+            LrclibProtocol.normalizeTitle("Song Name (ft. Guest)"),
+        )
+        assertEquals("Tekomlaku", LrclibProtocol.normalizeArtist("Tekomlaku - Topic"))
+        assertEquals("Tekomlaku", LrclibProtocol.normalizeArtist("Tekomlaku - topic "))
+        assertEquals("A Night at the Opera", LrclibProtocol.normalizeAlbum("  A  Night at the Opera "))
+        assertEquals("", LrclibProtocol.normalizeArtist("   "))
+    }
+
+    @Test
     fun cacheKeyIgnoresCaseAndSurroundingSpaces() {
         assertEquals(
             query.cacheKey,

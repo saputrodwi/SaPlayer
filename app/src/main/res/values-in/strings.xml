@@ -254,7 +254,7 @@
     <string name="lyrics_online_not_found">Lirik tidak ditemukan di LRCLIB untuk lagu ini.</string>
     <string name="lyrics_online_no_network">Tidak ada koneksi internet. Hubungkan lalu coba lagi.</string>
     <string name="lyrics_online_error">Tidak dapat menghubungi LRCLIB. Coba lagi nanti.</string>
-    <string name="lyrics_online_missing_metadata">Lagu ini perlu judul, artis, album, dan durasi untuk mencari lirik online.</string>
+    <string name="lyrics_online_missing_metadata">Lagu ini perlu judul, artis, dan durasi untuk mencari lirik online.</string>
     <string name="lyrics_source_online">Dari LRCLIB</string>
 
     <!-- Notifikasi dan widget (M6) -->

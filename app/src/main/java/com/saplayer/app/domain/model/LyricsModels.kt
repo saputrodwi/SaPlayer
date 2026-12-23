@@ -42,12 +42,14 @@ data class LyricsContent(
 data class LyricsQuery(
     val title: String,
     val artist: String,
-    val album: String,
+    val album: String = "",
     val durationSeconds: Long,
 ) {
     /** Stable cache key so changed tags trigger a fresh lookup. */
     val cacheKey: String
         get() = buildString {
+            append(CACHE_VERSION)
+            append(CACHE_SEPARATOR)
             append(normalize(title))
             append(CACHE_SEPARATOR)
             append(normalize(artist))
@@ -61,6 +63,7 @@ data class LyricsQuery(
         value.trim().lowercase(Locale.ROOT)
 
     private companion object {
+        const val CACHE_VERSION = "v2"
         const val CACHE_SEPARATOR = "\u0001"
     }
 }
