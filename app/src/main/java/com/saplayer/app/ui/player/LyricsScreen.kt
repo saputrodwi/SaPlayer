@@ -23,12 +23,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -176,7 +170,7 @@ fun LyricsScreen(
                     modifier = Modifier.size(Spacing.touchTarget),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        painter = painterResource(R.drawable.ic_sa_back),
                         contentDescription = stringResource(R.string.action_back),
                         modifier = Modifier.size(Sizes.iconMedium),
                     )
@@ -204,7 +198,7 @@ fun LyricsScreen(
                         modifier = Modifier.size(Spacing.touchTarget),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Delete,
+                            painter = painterResource(R.drawable.ic_sa_delete),
                             contentDescription = stringResource(R.string.lyrics_remove_manual),
                             modifier = Modifier.size(Sizes.iconMedium),
                         )
@@ -216,7 +210,7 @@ fun LyricsScreen(
                         modifier = Modifier.size(Spacing.touchTarget),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.MoreVert,
+                            painter = painterResource(R.drawable.ic_sa_more_vert),
                             contentDescription = stringResource(R.string.lyrics_more_actions),
                             modifier = Modifier.size(Sizes.iconMedium),
                         )
@@ -234,7 +228,7 @@ fun LyricsScreen(
                             },
                             leadingIcon = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_import),
+                                    painter = painterResource(R.drawable.ic_sa_import),
                                     contentDescription = null,
                                     modifier = Modifier.size(Sizes.iconMedium),
                                 )
@@ -254,7 +248,7 @@ fun LyricsScreen(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Filled.Search,
+                                        painter = painterResource(R.drawable.ic_sa_search),
                                         contentDescription = null,
                                         modifier = Modifier.size(Sizes.iconMedium),
                                     )
@@ -438,7 +432,7 @@ private fun LyricsMenuStepper(
                 modifier = Modifier.size(Spacing.touchTarget),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_minus),
+                    painter = painterResource(R.drawable.ic_sa_minus),
                     contentDescription = decreaseDescription,
                     modifier = Modifier.size(Sizes.iconSmall),
                 )
@@ -457,7 +451,7 @@ private fun LyricsMenuStepper(
                 modifier = Modifier.size(Spacing.touchTarget),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Add,
+                    painter = painterResource(R.drawable.ic_sa_add),
                     contentDescription = increaseDescription,
                     modifier = Modifier.size(Sizes.iconSmall),
                 )
@@ -504,7 +498,7 @@ private fun LyricsEmptyState(
             modifier = Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_import),
+                painter = painterResource(R.drawable.ic_sa_import),
                 contentDescription = null,
                 modifier = Modifier.size(Sizes.iconSmall),
             )
@@ -528,7 +522,7 @@ private fun LyricsEmptyState(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Filled.Search,
+                        painter = painterResource(R.drawable.ic_sa_search),
                         contentDescription = null,
                         modifier = Modifier.size(Sizes.iconSmall),
                     )
