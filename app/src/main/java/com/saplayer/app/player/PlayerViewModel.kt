@@ -15,6 +15,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.saplayer.app.data.artwork.ArtworkMetadata
 import com.saplayer.app.data.library.LibraryRepository
 import com.saplayer.app.data.lyrics.LyricsRepository
 import com.saplayer.app.data.settings.LyricsSettingsRepository
@@ -695,17 +696,21 @@ class PlayerViewModel @Inject constructor(
         _uiState.update { it.copy(positionMs = position, durationMs = duration) }
     }
 
-    private fun Song.toQueueMediaItem(): MediaItem = MediaItem.Builder()
-        .setMediaId(uri)
-        .setUri(uri)
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(title)
-                .setArtist(artist)
-                .setAlbumTitle(album)
-                .build(),
-        )
-        .build()
+    private fun Song.toQueueMediaItem(): MediaItem {
+        val artworkRef = toArtworkRef()
+        return MediaItem.Builder()
+            .setMediaId(uri)
+            .setUri(uri)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(title)
+                    .setArtist(artist)
+                    .setAlbumTitle(album)
+                    .setExtras(ArtworkMetadata.toExtras(artworkRef))
+                    .build(),
+            )
+            .build()
+    }
 
     private fun createMediaItem(uri: Uri): MediaItem {
         try {

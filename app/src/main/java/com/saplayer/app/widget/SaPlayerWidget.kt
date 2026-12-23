@@ -57,7 +57,7 @@ import com.saplayer.app.R
 import com.saplayer.app.domain.NotificationThemeRules
 import com.saplayer.app.domain.model.AppTheme
 import com.saplayer.app.domain.model.ThemeMode
-import com.saplayer.app.player.NotificationArtworkLoader
+import com.saplayer.app.data.artwork.AlbumArtworkLoader
 import com.saplayer.app.ui.theme.SchemeArgb
 import com.saplayer.app.ui.theme.Spacing
 import com.saplayer.app.ui.theme.ThemePalettes
@@ -526,7 +526,7 @@ internal object WidgetArtworkCache {
     fun getOrDecode(path: String?): Bitmap? {
         if (path.isNullOrBlank()) return null
         if (path == cachedPath) return cachedBitmap
-        val decoded = NotificationArtworkLoader.decodeCachedArtwork(path)
+        val decoded = AlbumArtworkLoader.decodeCachedArtwork(path)
         val rounded = decoded?.let { roundedCover(it) }
         cachedPath = path
         cachedBitmap = rounded
