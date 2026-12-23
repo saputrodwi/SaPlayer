@@ -115,7 +115,11 @@ class LyricsRepository @Inject constructor(
                     cacheDao.upsert(
                         negativeCacheEntry(song.uri, query.cacheKey, fetchedAtMs),
                     )
-                    LyricsLoadResult(content = null, online = OnlineLyricsOutcome.NOT_FOUND)
+                    LyricsLoadResult(
+                        content = null,
+                        online = OnlineLyricsOutcome.NOT_FOUND,
+                        debug = result.debug,
+                    )
                 } else {
                     cacheDao.upsert(
                         LyricsCacheEntity(
@@ -133,25 +137,39 @@ class LyricsRepository @Inject constructor(
                             parsed = parsed,
                         ),
                         online = OnlineLyricsOutcome.FOUND,
+                        debug = result.debug,
                     )
                 }
             }
 
-            LrclibResult.NotFound -> {
+            is LrclibResult.NeedsConfirmation -> LyricsLoadResult(
+                content = null,
+                online = OnlineLyricsOutcome.NEEDS_CONFIRMATION,
+                candidates = result.candidates,
+                debug = result.debug,
+            )
+
+            is LrclibResult.NotFound -> {
                 cacheDao.upsert(
                     negativeCacheEntry(song.uri, query.cacheKey, fetchedAtMs),
                 )
-                LyricsLoadResult(content = null, online = OnlineLyricsOutcome.NOT_FOUND)
+                LyricsLoadResult(
+                    content = null,
+                    online = OnlineLyricsOutcome.NOT_FOUND,
+                    debug = result.debug,
+                )
             }
 
-            LrclibResult.NoNetwork -> LyricsLoadResult(
+            is LrclibResult.NoNetwork -> LyricsLoadResult(
                 content = null,
                 online = OnlineLyricsOutcome.NO_NETWORK,
+                debug = result.debug,
             )
 
-            LrclibResult.Error -> LyricsLoadResult(
+            is LrclibResult.Error -> LyricsLoadResult(
                 content = null,
                 online = OnlineLyricsOutcome.ERROR,
+                debug = result.debug,
             )
         }
     }

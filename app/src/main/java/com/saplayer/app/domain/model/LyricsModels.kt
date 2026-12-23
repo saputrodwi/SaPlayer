@@ -68,8 +68,20 @@ data class LyricsQuery(
     }
 }
 
+@Immutable
+data class OnlineLyricsCandidate(
+    val id: Long,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val durationSeconds: Long,
+    val lyrics: String,
+    val synced: Boolean,
+)
+
 enum class OnlineLyricsOutcome {
     FOUND,
+    NEEDS_CONFIRMATION,
     NOT_FOUND,
     NO_NETWORK,
     ERROR,
@@ -77,8 +89,25 @@ enum class OnlineLyricsOutcome {
     DISABLED,
 }
 
+/** Debug-only lookup diagnostics shown on debug builds of the Lyrics screen. */
+@Immutable
+data class LyricsDebugInfo(
+    val query: String,
+    val httpCode: Int?,
+    val resultCount: Int,
+)
+
+@Immutable
+data class LyricsSearchResult(
+    val candidates: List<OnlineLyricsCandidate>,
+    val online: OnlineLyricsOutcome,
+    val debug: LyricsDebugInfo? = null,
+)
+
 @Immutable
 data class LyricsLoadResult(
     val content: LyricsContent?,
     val online: OnlineLyricsOutcome? = null,
+    val candidates: List<OnlineLyricsCandidate> = emptyList(),
+    val debug: LyricsDebugInfo? = null,
 )
