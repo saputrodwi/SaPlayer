@@ -4,6 +4,7 @@ import android.net.Uri
 import com.saplayer.app.data.scanner.MediaStoreScanner
 import com.saplayer.app.data.scanner.SafScanner
 import com.saplayer.app.data.scanner.ScanRules
+import com.saplayer.app.domain.MetadataGuesser
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.SongSource
 import java.util.Locale
@@ -140,15 +141,18 @@ class LibraryRepository @Inject constructor(
                 ) {
                     continue
                 }
-                val title = metadata?.title?.trim()?.takeIf { it.isNotEmpty() }
-                    ?: doc.displayName.substringBeforeLast('.').ifBlank { doc.displayName }
+                val guessed = MetadataGuesser.guess(
+                    rawTitle = metadata?.title,
+                    rawArtist = metadata?.artist,
+                    displayName = doc.displayName,
+                )
                 scannedSafUris.add(uriString)
                 safBatch.add(
                     SongEntity(
                         uri = uriString,
                         source = SongSource.SAF.name,
-                        title = title,
-                        artist = metadata?.artist?.trim()?.takeIf { it.isNotEmpty() },
+                        title = guessed.title,
+                        artist = guessed.artist,
                         album = metadata?.album?.trim()?.takeIf { it.isNotEmpty() },
                         folderKey = doc.folderKey,
                         displayName = doc.displayName,

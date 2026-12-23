@@ -11,6 +11,7 @@ import com.saplayer.app.data.settings.LyricsSettingsRepository
 import com.saplayer.app.domain.Id3LyricsParser
 import com.saplayer.app.domain.LrcParser
 import com.saplayer.app.domain.LrclibProtocol
+import com.saplayer.app.domain.MetadataGuesser
 import com.saplayer.app.domain.model.LyricsContent
 import com.saplayer.app.domain.model.LyricsLoadResult
 import com.saplayer.app.domain.model.LyricsQuery
@@ -205,13 +206,24 @@ class LyricsRepository @Inject constructor(
         }
     }
 
-    private fun Song.toLyricsQuery(): LyricsQuery? {
-        val cleanTitle = LrclibProtocol.normalizeTitle(title)
-        if (cleanTitle.isEmpty()) return null
-        val cleanArtist = artist
+    /** Prefills the manual search box with the guessed "title artist" text. */
+    fun suggestedSearchQuery(song: Song): String {
+        val guessed = MetadataGuesser.guess(song.title, song.artist, song.displayName)
+        val title = LrclibProtocol.normalizeTitle(guessed.title)
+        val artist = guessed.artist
             ?.let(LrclibProtocol::normalizeArtist)
             ?.takeIf { it.isNotEmpty() }
-            ?: return null
+            .orEmpty()
+        return LrclibProtocol.manualSearchQuery(title, artist)
+    }
+
+    private fun Song.toLyricsQuery(): LyricsQuery? {
+        val guessed = MetadataGuesser.guess(title, artist, displayName)
+        val cleanTitle = LrclibProtocol.normalizeTitle(guessed.title)
+        if (cleanTitle.isEmpty()) return null
+        val cleanArtist = guessed.artist
+            ?.let(LrclibProtocol::normalizeArtist)
+            .orEmpty()
         val cleanAlbum = album?.let(LrclibProtocol::normalizeAlbum).orEmpty()
         if (durationMs <= 0L) return null
         return LyricsQuery(

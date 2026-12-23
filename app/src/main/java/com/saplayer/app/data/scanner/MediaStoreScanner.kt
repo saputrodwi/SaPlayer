@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import com.saplayer.app.domain.MetadataGuesser
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.SongSource
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -116,14 +117,17 @@ class MediaStoreScanner @Inject constructor(
                 if (!ScanRules.shouldInclude(folderKey, displayName, mimeType, durationMs.takeIf { it > 0L })) {
                     continue
                 }
-                val title = cleanTag(cursor.getString(titleIdx))
-                    ?: displayName.substringBeforeLast('.').ifBlank { displayName }
+                val guessed = MetadataGuesser.guess(
+                    rawTitle = cursor.getString(titleIdx),
+                    rawArtist = cursor.getString(artistIdx),
+                    displayName = displayName,
+                )
                 val uri = ContentUris.withAppendedId(collectionUri, id).toString()
                 val song = Song(
                     uri = uri,
                     source = SongSource.MEDIASTORE,
-                    title = title,
-                    artist = cleanTag(cursor.getString(artistIdx)),
+                    title = guessed.title,
+                    artist = guessed.artist,
                     album = cleanTag(cursor.getString(albumIdx)),
                     folderKey = folderKey,
                     displayName = displayName,
