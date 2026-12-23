@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -158,28 +156,23 @@ private const val ARTWORK_CROSSFADE_MS = 180
 
 @Composable
 fun MusicNotePlaceholder(glyphSize: Dp = Sizes.iconMedium) {
-    ArtworkPlaceholder(painterRes = R.drawable.ic_music_note, glyphSize = glyphSize)
+    ArtworkPlaceholder(glyphSize = glyphSize)
 }
 
 @Composable
 fun AlbumPlaceholder(glyphSize: Dp = Sizes.iconMedium) {
-    ArtworkPlaceholder(painterRes = R.drawable.ic_album, glyphSize = glyphSize)
+    ArtworkPlaceholder(glyphSize = glyphSize)
 }
 
 @Composable
 fun ArtistPlaceholder(glyphSize: Dp = Sizes.iconMedium) {
-    Icon(
-        imageVector = Icons.Filled.Person,
-        contentDescription = null,
-        modifier = Modifier.size(glyphSize),
-        tint = LocalGradientColors.current.onHero,
-    )
+    ArtworkPlaceholder(glyphSize = glyphSize)
 }
 
 @Composable
-private fun ArtworkPlaceholder(painterRes: Int, glyphSize: Dp) {
+private fun ArtworkPlaceholder(glyphSize: Dp) {
     Icon(
-        painter = painterResource(painterRes),
+        painter = painterResource(R.drawable.ic_sa_wave_motif),
         contentDescription = null,
         modifier = Modifier.size(glyphSize),
         tint = LocalGradientColors.current.onHero,
