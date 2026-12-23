@@ -5,6 +5,7 @@ import com.saplayer.app.domain.model.AlbumSummary
 import com.saplayer.app.domain.model.ArtworkSize
 import com.saplayer.app.domain.model.ArtistSummary
 import com.saplayer.app.domain.model.FolderNode
+import com.saplayer.app.domain.model.GenreSummary
 import com.saplayer.app.domain.model.LibraryFilter
 import com.saplayer.app.domain.model.LibraryLayout
 import com.saplayer.app.domain.model.Playlist
@@ -32,6 +33,7 @@ data class LibraryUiState(
     val artworkSize: ArtworkSize = ArtworkSize.SMALL,
     val albums: List<AlbumSummary> = emptyList(),
     val artists: List<ArtistSummary> = emptyList(),
+    val genres: List<GenreSummary> = emptyList(),
     val folders: List<FolderNode> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
     val favoriteSongs: List<Song> = emptyList(),

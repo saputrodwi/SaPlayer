@@ -81,6 +81,7 @@ class LibraryViewModel @Inject constructor(
             artworkSize = preferences.artworkSize,
             albums = LibraryOrganizer.groupAlbums(querySongs),
             artists = LibraryOrganizer.groupArtists(querySongs),
+            genres = LibraryOrganizer.groupGenres(querySongs),
             folders = LibraryOrganizer.buildFolderTree(querySongs),
             playlists = playlists,
             favoriteSongs = PlaylistOrganizer.songsFor(AutoPlaylist.FAVORITES, songs),

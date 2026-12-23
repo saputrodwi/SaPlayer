@@ -37,6 +37,7 @@
     <string name="tab_songs">Lagu</string>
     <string name="tab_albums">Album</string>
     <string name="tab_artists">Artis</string>
+    <string name="tab_genres">Genre</string>
     <string name="tab_folders">Folder</string>
     <string name="permission_grant">Izinkan akses</string>
     <string name="library_permission_body">Izinkan akses musik untuk menemukan lagu di perangkat dan kartu memori.</string>
@@ -63,6 +64,7 @@
     <string name="artwork_size_large">Besar</string>
     <string name="unknown_album">Album tidak dikenal</string>
     <string name="unknown_artist">Artis tidak dikenal</string>
+    <string name="unknown_genre">Genre tidak dikenal</string>
     <string name="root_folder">Penyimpanan</string>
     <string name="library_scan_failed">Gagal memindai pustaka. Coba lagi.</string>
     <string name="library_folder_failed">Tidak dapat menyimpan izin untuk folder tersebut.</string>

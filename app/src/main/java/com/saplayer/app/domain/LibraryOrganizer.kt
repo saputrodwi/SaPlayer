@@ -4,6 +4,7 @@ import com.saplayer.app.domain.model.AlbumSummary
 import com.saplayer.app.domain.model.ArtistSummary
 import com.saplayer.app.domain.model.toArtworkRef
 import com.saplayer.app.domain.model.FolderNode
+import com.saplayer.app.domain.model.GenreSummary
 import com.saplayer.app.domain.model.LibraryFilter
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.SongSortField
@@ -18,6 +19,7 @@ object LibraryOrganizer {
             song.title.lowercase(Locale.ROOT).contains(needle) ||
                 song.artist?.lowercase(Locale.ROOT)?.contains(needle) == true ||
                 song.album?.lowercase(Locale.ROOT)?.contains(needle) == true ||
+                song.genre?.lowercase(Locale.ROOT)?.contains(needle) == true ||
                 song.folderKey.lowercase(Locale.ROOT).contains(needle) ||
                 song.displayName.lowercase(Locale.ROOT).contains(needle)
         }
@@ -93,6 +95,8 @@ object LibraryOrganizer {
 
     fun artistKey(song: Song): String = song.artist?.trim().orEmpty().lowercase(Locale.ROOT)
 
+    fun genreKey(song: Song): String = song.genre?.trim().orEmpty().lowercase(Locale.ROOT)
+
     fun groupAlbums(songs: List<Song>): List<AlbumSummary> {
         return songs.groupBy(::albumKey).map { (key, group) ->
             val distinctArtists = group
@@ -124,6 +128,19 @@ object LibraryOrganizer {
                 albumCount = albumKeys.size,
             )
         }.sortedBy { it.name.lowercase(Locale.ROOT) }
+    }
+
+    fun groupGenres(songs: List<Song>): List<GenreSummary> {
+        return songs.groupBy(::genreKey).map { (key, group) ->
+            GenreSummary(
+                key = key,
+                name = group.first().genre?.trim().orEmpty(),
+                songCount = group.size,
+            )
+        }.sortedWith(
+            compareBy<GenreSummary> { it.name.isBlank() }
+                .thenBy { it.name.lowercase(Locale.ROOT) },
+        )
     }
 
     fun buildFolderTree(songs: List<Song>): List<FolderNode> {
@@ -197,6 +214,9 @@ object LibraryOrganizer {
 
     fun songsInArtist(songs: List<Song>, key: String): List<Song> =
         songs.filter { artistKey(it) == key }
+
+    fun songsInGenre(songs: List<Song>, key: String): List<Song> =
+        songs.filter { genreKey(it) == key }
 
     fun songsInFolder(songs: List<Song>, path: String): List<Song> =
         if (path.isEmpty()) {

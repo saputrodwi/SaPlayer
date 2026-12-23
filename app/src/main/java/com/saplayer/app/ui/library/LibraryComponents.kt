@@ -58,6 +58,7 @@ import com.saplayer.app.R
 import com.saplayer.app.domain.model.AlbumSummary
 import com.saplayer.app.domain.model.ArtistSummary
 import com.saplayer.app.domain.model.FolderNode
+import com.saplayer.app.domain.model.GenreSummary
 import com.saplayer.app.domain.model.LibraryFilter
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.SongSortField
@@ -627,6 +628,39 @@ fun ArtistRow(
 ) {
     val name = artist.name.ifBlank { stringResource(R.string.unknown_artist) }
     val countText = pluralStringResource(R.plurals.song_count, artist.songCount, artist.songCount)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .defaultMinSize(minHeight = Spacing.touchTarget)
+            .padding(vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(modifier = Modifier.width(Spacing.md))
+        Text(
+            text = countText,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun GenreRow(
+    genre: GenreSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val name = genre.name.ifBlank { stringResource(R.string.unknown_genre) }
+    val countText = pluralStringResource(R.plurals.song_count, genre.songCount, genre.songCount)
     Row(
         modifier = modifier
             .fillMaxWidth()

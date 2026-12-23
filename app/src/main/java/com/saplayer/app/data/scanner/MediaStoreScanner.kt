@@ -41,20 +41,30 @@ class MediaStoreScanner @Inject constructor(
         return songs
     }
 
-    private fun collections(): List<Uri> =
+    private data class AudioCollection(
+        val uri: Uri,
+        val volume: String?,
+    )
+
+    private fun collections(): List<AudioCollection> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             MediaStore.getExternalVolumeNames(context).map { volume ->
-                MediaStore.Audio.Media.getContentUri(volume)
+                AudioCollection(
+                    uri = MediaStore.Audio.Media.getContentUri(volume),
+                    volume = volume,
+                )
             }
         } else {
-            listOf(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI)
+            listOf(AudioCollection(uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, volume = null))
         }
 
     private suspend fun queryCollection(
-        collection: Uri,
+        collection: AudioCollection,
         out: MutableList<Song>,
         onBatch: suspend (List<Song>) -> Unit,
     ) {
+        val collectionUri = collection.uri
+        val genreByAudioId = loadGenresByAudioId(collection)
         val pathColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             MediaStore.Audio.Media.RELATIVE_PATH
         } else {
@@ -77,7 +87,7 @@ class MediaStoreScanner @Inject constructor(
         )
 
         val batch = ArrayList<Song>(SCAN_BATCH_SIZE)
-        context.contentResolver.query(collection, projection, null, null, null)?.use { cursor ->
+        context.contentResolver.query(collectionUri, projection, null, null, null)?.use { cursor ->
             val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val nameIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
             val titleIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
@@ -108,7 +118,7 @@ class MediaStoreScanner @Inject constructor(
                 }
                 val title = cleanTag(cursor.getString(titleIdx))
                     ?: displayName.substringBeforeLast('.').ifBlank { displayName }
-                val uri = ContentUris.withAppendedId(collection, id).toString()
+                val uri = ContentUris.withAppendedId(collectionUri, id).toString()
                 val song = Song(
                     uri = uri,
                     source = SongSource.MEDIASTORE,
@@ -123,6 +133,7 @@ class MediaStoreScanner @Inject constructor(
                     dateAddedMs = cursor.getLong(addedIdx).coerceAtLeast(0L) * 1000L,
                     sizeBytes = cursor.getLong(sizeIdx).coerceAtLeast(0L),
                     lastModifiedMs = cursor.getLong(modifiedIdx).coerceAtLeast(0L) * 1000L,
+                    genre = genreByAudioId[id],
                 )
                 out.add(song)
                 batch.add(song)
@@ -136,6 +147,63 @@ class MediaStoreScanner @Inject constructor(
             onBatch(batch.toList())
             batch.clear()
         }
+    }
+
+    /**
+     * MediaStore exposes genres through the genres/members tables rather than an audio column.
+     * Returns audio id -> first non-empty genre name; failures simply leave genres unknown.
+     */
+    private fun loadGenresByAudioId(collection: AudioCollection): Map<Long, String> {
+        val volume = collection.volume
+        val genresUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && volume != null) {
+            MediaStore.Audio.Genres.getContentUri(volume)
+        } else {
+            MediaStore.Audio.Genres.EXTERNAL_CONTENT_URI
+        }
+        val genres = ArrayList<Pair<Long, String>>()
+        try {
+            val projection = arrayOf(
+                MediaStore.Audio.Genres._ID,
+                MediaStore.Audio.Genres.NAME,
+            )
+            context.contentResolver.query(genresUri, projection, null, null, null)?.use { cursor ->
+                val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Genres._ID)
+                val nameIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Genres.NAME)
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idIdx)
+                    val name = cleanTag(cursor.getString(nameIdx)) ?: continue
+                    genres.add(id to name)
+                }
+            }
+        } catch (e: Exception) {
+            return emptyMap()
+        }
+        if (genres.isEmpty()) return emptyMap()
+        val result = HashMap<Long, String>()
+        for ((genreId, name) in genres) {
+            val membersUri = genresUri.buildUpon()
+                .appendPath(genreId.toString())
+                .appendPath("members")
+                .build()
+            try {
+                context.contentResolver.query(
+                    membersUri,
+                    arrayOf(MediaStore.Audio.Media._ID),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    val audioIdIdx = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                    while (cursor.moveToNext()) {
+                        val audioId = cursor.getLong(audioIdIdx)
+                        if (!result.containsKey(audioId)) result[audioId] = name
+                    }
+                }
+            } catch (e: Exception) {
+                // Skip an unreadable genre membership table and keep other genres.
+            }
+        }
+        return result
     }
 
     private fun cleanTag(value: String?): String? {

@@ -20,6 +20,7 @@ fun SongEntity.toDomain(): Song = Song(
     playCount = playCount,
     lastPlayedAtMs = lastPlayedAtMs,
     isFavorite = isFavorite,
+    genre = genre,
 )
 
 fun Song.toEntity(
@@ -46,4 +47,5 @@ fun Song.toEntity(
     scannedAtMs = scannedAtMs,
     isFavorite = isFavorite,
     isPlayable = isPlayable,
+    genre = genre,
 )

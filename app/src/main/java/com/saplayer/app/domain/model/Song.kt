@@ -25,6 +25,7 @@ data class Song(
     val playCount: Int = 0,
     val lastPlayedAtMs: Long? = null,
     val isFavorite: Boolean = false,
+    val genre: String? = null,
 ) {
     val folderName: String
         get() = folderKey.substringAfterLast('/').ifBlank { folderKey }

@@ -22,6 +22,7 @@ data class SafMetadata(
     val title: String?,
     val artist: String?,
     val album: String?,
+    val genre: String?,
     val durationMs: Long,
 )
 
@@ -140,6 +141,7 @@ class SafScanner @Inject constructor(
                 title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE),
                 artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST),
                 album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM),
+                genre = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE),
                 durationMs = duration,
             )
         } catch (e: Exception) {

@@ -46,6 +46,7 @@ private object SaPlayerRoutes {
 
     const val ALBUM = "detail/album/{key}?title={title}"
     const val ARTIST = "detail/artist/{key}?name={name}"
+    const val GENRE = "detail/genre/{key}?name={name}"
     const val FOLDER = "detail/folder/{path}?name={name}"
     const val PLAYLIST = "detail/playlist/{playlistId}"
     const val AUTO = "detail/auto/{type}"
@@ -53,6 +54,7 @@ private object SaPlayerRoutes {
     fun detail(detail: LibraryDetail): String = when (detail) {
         is LibraryDetail.Album -> album(detail.key, detail.title)
         is LibraryDetail.Artist -> artist(detail.key, detail.name)
+        is LibraryDetail.Genre -> genre(detail.key, detail.name)
         is LibraryDetail.Folder -> folder(detail.path, detail.name)
         is LibraryDetail.Playlist -> "detail/playlist/${detail.id}"
         is LibraryDetail.Auto -> "detail/auto/${detail.type.name}"
@@ -63,6 +65,9 @@ private object SaPlayerRoutes {
 
     fun artist(key: String, name: String): String =
         "detail/artist/${Uri.encode(key)}${query("name", name)}"
+
+    fun genre(key: String, name: String): String =
+        "detail/genre/${Uri.encode(key)}${query("name", name)}"
 
     fun folder(path: String, name: String): String =
         "detail/folder/${Uri.encode(path)}${query("name", name)}"
@@ -168,6 +173,28 @@ private fun SaPlayerRoot(
                 libraryViewModel = libraryViewModel,
                 playerViewModel = playerViewModel,
                 detail = LibraryDetail.Artist(
+                    key = entry.arguments?.getString("key").orEmpty(),
+                    name = entry.arguments?.getString("name").orEmpty(),
+                ),
+                selectedTab = selectedTab,
+                onSelectedTabChange = { selectedTab = it },
+            )
+        }
+        composable(
+            route = SaPlayerRoutes.GENRE,
+            arguments = listOf(
+                navArgument("key") { type = NavType.StringType },
+                navArgument("name") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { entry ->
+            LibraryDestination(
+                navController = navController,
+                libraryViewModel = libraryViewModel,
+                playerViewModel = playerViewModel,
+                detail = LibraryDetail.Genre(
                     key = entry.arguments?.getString("key").orEmpty(),
                     name = entry.arguments?.getString("name").orEmpty(),
                 ),

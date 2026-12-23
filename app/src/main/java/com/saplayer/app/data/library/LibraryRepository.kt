@@ -163,6 +163,7 @@ class LibraryRepository @Inject constructor(
                         isAvailable = true,
                         scannedAtMs = now,
                         isFavorite = old?.isFavorite ?: false,
+                        genre = metadata?.genre?.trim()?.takeIf { it.isNotEmpty() },
                     ),
                 )
                 if (safBatch.size >= SCAN_BATCH_SIZE) flushSafBatch()

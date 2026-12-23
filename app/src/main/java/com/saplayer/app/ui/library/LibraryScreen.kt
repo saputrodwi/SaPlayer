@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -74,6 +76,7 @@ enum class LibraryTab {
     SONGS,
     ALBUMS,
     ARTISTS,
+    GENRE,
     PLAYLISTS,
     FOLDERS,
 }
@@ -81,6 +84,7 @@ enum class LibraryTab {
 sealed interface LibraryDetail {
     data class Album(val key: String, val title: String) : LibraryDetail
     data class Artist(val key: String, val name: String) : LibraryDetail
+    data class Genre(val key: String, val name: String) : LibraryDetail
     data class Folder(val path: String, val name: String) : LibraryDetail
     data class Playlist(val id: Long) : LibraryDetail
     data class Auto(val type: AutoPlaylist) : LibraryDetail
@@ -254,6 +258,7 @@ fun LibraryScreen(
     val localFile = stringResource(R.string.local_file)
     val unknownAlbum = stringResource(R.string.unknown_album)
     val unknownArtist = stringResource(R.string.unknown_artist)
+    val unknownGenre = stringResource(R.string.unknown_genre)
     val rootFolder = stringResource(R.string.root_folder)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -290,6 +295,7 @@ fun LibraryScreen(
         when (currentDetail) {
             is LibraryDetail.Album -> LibraryOrganizer.songsInAlbum(state.songs, currentDetail.key)
             is LibraryDetail.Artist -> LibraryOrganizer.songsInArtist(state.songs, currentDetail.key)
+            is LibraryDetail.Genre -> LibraryOrganizer.songsInGenre(state.songs, currentDetail.key)
             is LibraryDetail.Folder -> LibraryOrganizer.songsInFolder(state.songs, currentDetail.path)
             is LibraryDetail.Playlist -> manualPlaylist?.songs.orEmpty()
             is LibraryDetail.Auto -> PlaylistOrganizer.songsFor(currentDetail.type, state.allSongs)
@@ -321,7 +327,14 @@ fun LibraryScreen(
                             selected = selectedTab == tab,
                             onClick = { onTabSelected(tab) },
                             icon = { LibraryTabIcon(tab) },
-                            label = { Text(text = stringResource(tab.labelRes())) },
+                            label = {
+                                Text(
+                                    text = stringResource(tab.labelRes()),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
                         )
                     }
                 }
@@ -337,6 +350,7 @@ fun LibraryScreen(
                 val title = when (currentDetail) {
                     is LibraryDetail.Album -> currentDetail.title.ifBlank { unknownAlbum }
                     is LibraryDetail.Artist -> currentDetail.name.ifBlank { unknownArtist }
+                    is LibraryDetail.Genre -> currentDetail.name.ifBlank { unknownGenre }
                     is LibraryDetail.Folder -> currentDetail.name.ifBlank { rootFolder }
                     is LibraryDetail.Playlist -> manualPlaylist?.name
                         ?: stringResource(R.string.tab_playlists)
@@ -554,6 +568,12 @@ fun LibraryScreen(
                                 modifier = Modifier.fillMaxSize(),
                             )
 
+                            LibraryTab.GENRE -> GenresTab(
+                                state = state,
+                                onDetailSelected = onDetailSelected,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+
                             LibraryTab.PLAYLISTS -> PlaylistsTab(
                                 state = state,
                                 onOpenDetail = onDetailSelected,
@@ -673,6 +693,12 @@ private fun LibraryTabIcon(tab: LibraryTab) {
 
         LibraryTab.ARTISTS -> Icon(
             imageVector = Icons.Filled.Person,
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.iconMedium),
+        )
+
+        LibraryTab.GENRE -> Icon(
+            imageVector = Icons.AutoMirrored.Filled.List,
             contentDescription = null,
             modifier = Modifier.size(Sizes.iconMedium),
         )
@@ -935,6 +961,46 @@ private fun ArtistsTab(
 }
 
 @Composable
+private fun GenresTab(
+    state: LibraryUiState,
+    onDetailSelected: (LibraryDetail?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val unknownGenre = stringResource(R.string.unknown_genre)
+    val labels = remember(state.genres, unknownGenre) {
+        state.genres.map { it.name.ifBlank { unknownGenre } }
+    }
+    when {
+        state.genres.isNotEmpty() -> {
+            AlphabetIndexedLazyList(
+                labels = labels,
+                modifier = modifier,
+            ) {
+                items(
+                    items = state.genres,
+                    key = { it.key },
+                ) { genre ->
+                    GenreRow(
+                        genre = genre,
+                        onClick = {
+                            onDetailSelected(LibraryDetail.Genre(genre.key, genre.name))
+                        },
+                    )
+                }
+            }
+        }
+
+        state.query.isNotBlank() -> {
+            SearchEmptyMessage(query = state.query, modifier = modifier)
+        }
+
+        else -> {
+            EmptyLibraryMessage(modifier = modifier)
+        }
+    }
+}
+
+@Composable
 private fun FoldersTab(
     state: LibraryUiState,
     onDetailSelected: (LibraryDetail?) -> Unit,
@@ -998,6 +1064,7 @@ private fun LibraryTab.labelRes(): Int = when (this) {
     LibraryTab.SONGS -> R.string.tab_songs
     LibraryTab.ALBUMS -> R.string.tab_albums
     LibraryTab.ARTISTS -> R.string.tab_artists
+    LibraryTab.GENRE -> R.string.tab_genres
     LibraryTab.PLAYLISTS -> R.string.tab_playlists
     LibraryTab.FOLDERS -> R.string.tab_folders
 }
@@ -1069,6 +1136,7 @@ private fun LibraryScreenPreview() {
                 allSongs = songs,
                 albums = LibraryOrganizer.groupAlbums(songs),
                 artists = LibraryOrganizer.groupArtists(songs),
+                genres = LibraryOrganizer.groupGenres(songs),
                 folders = LibraryOrganizer.buildFolderTree(songs),
                 favoriteSongs = emptyList(),
                 recentlyAddedSongs = PlaylistOrganizer.songsFor(

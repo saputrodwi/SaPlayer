@@ -15,6 +15,7 @@ class LibraryOrganizerTest {
         title: String,
         artist: String? = null,
         album: String? = null,
+        genre: String? = null,
         folderKey: String = "Music",
         durationMs: Long = 180_000L,
         dateAddedMs: Long = 0L,
@@ -26,6 +27,7 @@ class LibraryOrganizerTest {
         title = title,
         artist = artist,
         album = album,
+        genre = genre,
         folderKey = folderKey,
         displayName = "$title.mp3",
         durationMs = durationMs,
@@ -41,8 +43,8 @@ class LibraryOrganizerTest {
     @Test
     fun filterSongs_matchesTitleArtistAlbumFolderAndName() {
         val songs = listOf(
-            song("1", "Morning Wave", artist = "North", album = "Daily", folderKey = "Music/Rock"),
-            song("2", "Night Drive", artist = "Ayu", album = "Evening", folderKey = "Music/Jazz"),
+            song("1", "Morning Wave", artist = "North", album = "Daily", genre = "Indie", folderKey = "Music/Rock"),
+            song("2", "Night Drive", artist = "Ayu", album = "Evening", genre = "Jazz", folderKey = "Music/Jazz"),
             song("3", "Rain", artist = "North", album = "Evening", folderKey = "Ringtones"),
         )
 
@@ -52,6 +54,7 @@ class LibraryOrganizerTest {
         assertEquals(listOf("2", "3"), LibraryOrganizer.filterSongs(songs, "evening").map { it.uri })
         assertEquals(listOf("2"), LibraryOrganizer.filterSongs(songs, "jazz").map { it.uri })
         assertEquals(listOf("2"), LibraryOrganizer.filterSongs(songs, "night drive").map { it.uri })
+        assertEquals(listOf("1"), LibraryOrganizer.filterSongs(songs, "indie").map { it.uri })
     }
 
     @Test
@@ -256,6 +259,36 @@ class LibraryOrganizerTest {
         assertEquals(
             listOf("3", "1", "2", "4"),
             LibraryOrganizer.sortSongs(songs, SongSortField.TITLE, descending = true).map { it.uri },
+        )
+    }
+
+    @Test
+    fun groupGenres_countsSongsSortsNamesAndKeepsUnknownLast() {
+        val songs = listOf(
+            song("1", "A", genre = "Rock"),
+            song("2", "B", genre = "rock"),
+            song("3", "C", genre = "Jazz"),
+            song("4", "D", genre = null),
+            song("5", "E", genre = "  "),
+        )
+
+        val genres = LibraryOrganizer.groupGenres(songs)
+        assertEquals(3, genres.size)
+        assertEquals(listOf("jazz", "rock", ""), genres.map { it.key })
+        val rock = genres.first { it.key == "rock" }
+        assertEquals("Rock", rock.name)
+        assertEquals(2, rock.songCount)
+        val unknown = genres.first { it.key.isEmpty() }
+        assertEquals("", unknown.name)
+        assertEquals(2, unknown.songCount)
+
+        assertEquals(
+            listOf("1", "2"),
+            LibraryOrganizer.songsInGenre(songs, LibraryOrganizer.genreKey(songs[0])).map { it.uri },
+        )
+        assertEquals(
+            listOf("4", "5"),
+            LibraryOrganizer.songsInGenre(songs, "").map { it.uri },
         )
     }
 }

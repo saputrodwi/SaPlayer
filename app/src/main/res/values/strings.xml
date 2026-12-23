@@ -37,6 +37,7 @@
     <string name="tab_songs">Songs</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_artists">Artists</string>
+    <string name="tab_genres">Genres</string>
     <string name="tab_folders">Folders</string>
     <string name="permission_grant">Allow access</string>
     <string name="library_permission_body">Allow music access to find songs on this device and memory card.</string>
@@ -63,6 +64,7 @@
     <string name="artwork_size_large">Large</string>
     <string name="unknown_album">Unknown album</string>
     <string name="unknown_artist">Unknown artist</string>
+    <string name="unknown_genre">Unknown genre</string>
     <string name="root_folder">Storage</string>
     <string name="library_scan_failed">Could not scan the library. Try again.</string>
     <string name="library_folder_failed">Could not keep access to that folder.</string>

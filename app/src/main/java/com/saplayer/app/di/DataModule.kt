@@ -9,6 +9,7 @@ import com.saplayer.app.data.library.LibraryDatabase
 import com.saplayer.app.data.library.MIGRATION_1_2
 import com.saplayer.app.data.library.MIGRATION_2_3
 import com.saplayer.app.data.library.MIGRATION_3_4
+import com.saplayer.app.data.library.MIGRATION_4_5
 import com.saplayer.app.data.library.PlaylistDao
 import com.saplayer.app.data.library.SongDao
 import com.saplayer.app.data.lyrics.LyricsCacheDao
@@ -32,7 +33,7 @@ object DataModule {
     @Singleton
     fun provideLibraryDatabase(@ApplicationContext context: Context): LibraryDatabase =
         Room.databaseBuilder(context, LibraryDatabase::class.java, DATABASE_NAME)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
 
     @Provides

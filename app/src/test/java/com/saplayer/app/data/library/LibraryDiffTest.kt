@@ -14,6 +14,7 @@ class LibraryDiffTest {
         isAvailable: Boolean = true,
         isPlayable: Boolean = true,
         scannedAtMs: Long = 1_000L,
+        genre: String? = null,
     ) = SongEntity(
         uri = uri,
         source = "MEDIASTORE",
@@ -33,6 +34,7 @@ class LibraryDiffTest {
         isAvailable = isAvailable,
         scannedAtMs = scannedAtMs,
         isPlayable = isPlayable,
+        genre = genre,
     )
 
     @Test
@@ -110,6 +112,17 @@ class LibraryDiffTest {
         val diff = LibraryDiff.compute(listOf(old), listOf(fresh))
         assertTrue(diff.toUpsert.isEmpty())
         assertEquals(0, diff.updatedCount)
+    }
+
+    @Test
+    fun compute_upsertsChangedGenreAndKeepsPlayableReset() {
+        val old = entity(genre = "Rock", isPlayable = false, scannedAtMs = 1_000L)
+        val fresh = entity(genre = "Jazz", isPlayable = true, scannedAtMs = 2_000L)
+
+        val diff = LibraryDiff.compute(listOf(old), listOf(fresh))
+        assertEquals(1, diff.updatedCount)
+        assertEquals("Jazz", diff.toUpsert.single().genre)
+        assertTrue(diff.toUpsert.single().isPlayable)
     }
 
     @Test

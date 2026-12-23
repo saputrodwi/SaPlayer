@@ -25,4 +25,5 @@ data class SongEntity(
     val scannedAtMs: Long,
     @ColumnInfo(defaultValue = "0") val isFavorite: Boolean = false,
     @ColumnInfo(defaultValue = "1") val isPlayable: Boolean = true,
+    val genre: String? = null,
 )

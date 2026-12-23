@@ -21,6 +21,13 @@ data class ArtistSummary(
 )
 
 @Immutable
+data class GenreSummary(
+    val key: String,
+    val name: String,
+    val songCount: Int,
+)
+
+@Immutable
 data class FolderNode(
     val name: String,
     val path: String,
