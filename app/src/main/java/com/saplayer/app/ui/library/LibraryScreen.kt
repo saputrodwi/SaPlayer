@@ -47,7 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.saplayer.app.R
 import com.saplayer.app.data.scanner.AudioPermissions
 import com.saplayer.app.domain.LibraryOrganizer
@@ -98,8 +98,8 @@ private data class ExportRequest(
 @Composable
 fun LibraryRoute(
     modifier: Modifier = Modifier,
-    viewModel: LibraryViewModel = viewModel(),
-    playerViewModel: PlayerViewModel = viewModel(),
+    viewModel: LibraryViewModel = hiltViewModel(),
+    playerViewModel: PlayerViewModel = hiltViewModel(),
     detail: LibraryDetail? = null,
     selectedTab: LibraryTab = LibraryTab.SONGS,
     onTabSelected: (LibraryTab) -> Unit = {},

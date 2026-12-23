@@ -50,7 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.saplayer.app.R
 import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AppTheme
@@ -68,7 +68,7 @@ import com.saplayer.app.ui.theme.ThemePalettes
 @Composable
 fun SettingsRoute(
     modifier: Modifier = Modifier,
-    viewModel: SettingsViewModel = viewModel(),
+    viewModel: SettingsViewModel = hiltViewModel(),
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)

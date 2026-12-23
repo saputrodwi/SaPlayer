@@ -12,9 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -83,7 +83,7 @@ private object SaPlayerRoutes {
 @Composable
 fun SaPlayerApp(
     openPlayerRequest: Int = 0,
-    settingsViewModel: SettingsViewModel = viewModel(),
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     SaPlayerTheme(
@@ -108,8 +108,8 @@ fun SaPlayerApp(
 private fun SaPlayerRoot(
     settingsViewModel: SettingsViewModel,
     openPlayerRequest: Int,
-    playerViewModel: PlayerViewModel = viewModel(),
-    libraryViewModel: LibraryViewModel = viewModel(),
+    playerViewModel: PlayerViewModel = hiltViewModel(),
+    libraryViewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
     val rootViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
@@ -330,7 +330,7 @@ private fun SaPlayerRoot(
             )
         }
         composable(SaPlayerRoutes.AUDIO_EFFECTS) {
-            val audioEffectsViewModel = viewModel<AudioEffectsViewModel>(
+            val audioEffectsViewModel = hiltViewModel<AudioEffectsViewModel>(
                 viewModelStoreOwner = rootViewModelStoreOwner,
             )
             AudioEffectsRoute(

@@ -61,7 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.saplayer.app.R
 import com.saplayer.app.domain.QueueRules
 import com.saplayer.app.player.PlayerFailure
@@ -79,7 +79,7 @@ private const val AUDIO_MIME_TYPE = "audio/*"
 @Composable
 fun PlayerRoute(
     modifier: Modifier = Modifier,
-    viewModel: PlayerViewModel = viewModel(),
+    viewModel: PlayerViewModel = hiltViewModel(),
     showQueue: Boolean = false,
     onBack: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,

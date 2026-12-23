@@ -59,7 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.saplayer.app.R
 import com.saplayer.app.domain.LrcParser
 import com.saplayer.app.domain.LyricsRules
@@ -81,7 +81,7 @@ import com.saplayer.app.ui.theme.Spacing
 fun LyricsRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: PlayerViewModel = viewModel(),
+    viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     BackHandler(onBack = onBack)
     val playerState by viewModel.uiState.collectAsStateWithLifecycle()
