@@ -269,6 +269,7 @@
     <string name="lyrics_candidate_synced">Synced</string>
     <string name="lyrics_candidate_plain">Plain</string>
     <string name="lyrics_source_online">From LRCLIB</string>
+    <string name="lyrics_debug_line">Query: %1$s · HTTP %2$s · %3$d results</string>
 
     <!-- Notification and widgets (M6) -->
     <string name="action_repeat">Repeat</string>

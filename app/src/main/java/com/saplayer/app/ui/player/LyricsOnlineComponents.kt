@@ -202,6 +202,7 @@ private fun LyricsCandidateRow(
     onClick: () -> Unit,
 ) {
     val unknownArtist = stringResource(R.string.unknown_artist)
+    val unknownTitle = stringResource(R.string.unknown_title)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -212,7 +213,7 @@ private fun LyricsCandidateRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = candidate.title.ifBlank { stringResource(R.string.unknown_title) },
+                text = candidate.title.ifBlank { unknownTitle },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

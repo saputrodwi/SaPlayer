@@ -61,6 +61,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.saplayer.app.BuildConfig
 import com.saplayer.app.R
 import com.saplayer.app.domain.LrcParser
 import com.saplayer.app.domain.LyricsRules
@@ -312,6 +313,26 @@ fun LyricsScreen(
                             },
                         )
                     }
+                }
+            }
+            if (BuildConfig.DEBUG) {
+                val debugInfo = lyricsState.debugInfo
+                if (debugInfo != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.lyrics_debug_line,
+                            debugInfo.query,
+                            debugInfo.httpCode?.toString() ?: "-",
+                            debugInfo.resultCount,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.xxs),
+                    )
                 }
             }
             Box(

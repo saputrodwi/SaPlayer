@@ -267,6 +267,7 @@
     <string name="lyrics_candidate_synced">Sinkron</string>
     <string name="lyrics_candidate_plain">Biasa</string>
     <string name="lyrics_source_online">Dari LRCLIB</string>
+    <string name="lyrics_debug_line">Kueri: %1$s · HTTP %2$s · %3$d hasil</string>
 
     <!-- Notifikasi dan widget (M6) -->
     <string name="action_repeat">Ulangi</string>

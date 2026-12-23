@@ -42,8 +42,8 @@ class LyricsRepository @Inject constructor(
 ) {
 
     /**
-     * Resolves lyrics in priority order: manual override, embedded tag, sidecar
-     * `.lrc`, cached online result, then an automatic LRCLIB lookup when enabled.
+     * Resolves lyrics in priority order: manual override, saved online selection, embedded tag,
+     * sidecar `.lrc`, cached online result, then an automatic LRCLIB lookup when enabled.
      */
     suspend fun loadForSong(song: Song): LyricsLoadResult = withContext(Dispatchers.IO) {
         loadLocal(song)?.let { return@withContext LyricsLoadResult(content = it) }
