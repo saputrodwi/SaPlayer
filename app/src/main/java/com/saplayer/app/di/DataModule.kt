@@ -10,10 +10,12 @@ import com.saplayer.app.data.library.MIGRATION_1_2
 import com.saplayer.app.data.library.MIGRATION_2_3
 import com.saplayer.app.data.library.MIGRATION_3_4
 import com.saplayer.app.data.library.MIGRATION_4_5
+import com.saplayer.app.data.library.MIGRATION_5_6
 import com.saplayer.app.data.library.PlaylistDao
 import com.saplayer.app.data.library.SongDao
 import com.saplayer.app.data.lyrics.LyricsCacheDao
 import com.saplayer.app.data.lyrics.LyricsOverrideDao
+import com.saplayer.app.data.lyrics.LyricsSelectionDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -33,7 +35,13 @@ object DataModule {
     @Singleton
     fun provideLibraryDatabase(@ApplicationContext context: Context): LibraryDatabase =
         Room.databaseBuilder(context, LibraryDatabase::class.java, DATABASE_NAME)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6,
+            )
             .build()
 
     @Provides
@@ -49,6 +57,10 @@ object DataModule {
     @Provides
     fun provideLyricsCacheDao(database: LibraryDatabase): LyricsCacheDao =
         database.lyricsCacheDao()
+
+    @Provides
+    fun provideLyricsSelectionDao(database: LibraryDatabase): LyricsSelectionDao =
+        database.lyricsSelectionDao()
 
     @Provides
     @Singleton

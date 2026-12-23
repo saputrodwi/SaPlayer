@@ -21,7 +21,9 @@ import com.saplayer.app.data.settings.LyricsSettingsRepository
 import com.saplayer.app.domain.LyricsRules
 import com.saplayer.app.domain.QueueRules
 import com.saplayer.app.domain.model.LyricsLoadResult
+import com.saplayer.app.domain.model.LyricsSearchResult
 import com.saplayer.app.domain.model.LyricsSettings
+import com.saplayer.app.domain.model.OnlineLyricsCandidate
 import com.saplayer.app.domain.model.OnlineLyricsOutcome
 import com.saplayer.app.domain.model.Song
 import com.saplayer.app.domain.model.toArtworkRef
@@ -70,6 +72,7 @@ class PlayerViewModel @Inject constructor(
     private var librarySongsByUri: Map<String, Song> = emptyMap()
     private var lyricsLoadJob: Job? = null
     private var lyricsSearchJob: Job? = null
+    private var lyricsManualSearchJob: Job? = null
     private var loadedLyricsUri: String? = null
 
     private val playerListener = object : Player.Listener {
@@ -378,7 +381,7 @@ class PlayerViewModel @Inject constructor(
         _lyricsState.update { it.copy(importFailed = false) }
     }
 
-    /** Manual "Search lyrics" action; ignores cached negative results and asks LRCLIB again. */
+    /** "Search lyrics" / "Search again" action; ignores cached results and asks LRCLIB again. */
     fun searchOnlineLyrics() {
         val songUri = _lyricsState.value.songUri ?: return
         if (_lyricsState.value.isSearchingOnline) return
@@ -387,7 +390,12 @@ class PlayerViewModel @Inject constructor(
             val song = libraryRepository.getSong(songUri) ?: return@launch
             _lyricsState.update { state ->
                 if (state.songUri == songUri) {
-                    state.copy(isSearchingOnline = true, onlineOutcome = null)
+                    state.copy(
+                        isSearchingOnline = true,
+                        onlineOutcome = null,
+                        candidates = emptyList(),
+                        debugInfo = null,
+                    )
                 } else {
                     state
                 }
@@ -403,6 +411,102 @@ class PlayerViewModel @Inject constructor(
                         content = result.content ?: state.content,
                         isSearchingOnline = false,
                         onlineOutcome = result.online,
+                        candidates = result.candidates,
+                        debugInfo = result.debug,
+                    )
+                } else {
+                    state
+                }
+            }
+        }
+    }
+
+    fun openManualSearch() {
+        _lyricsState.update {
+            it.copy(
+                manualSearchOpen = true,
+                manualSearchOutcome = null,
+                manualSearchResults = emptyList(),
+            )
+        }
+    }
+
+    fun closeManualSearch() {
+        lyricsManualSearchJob?.cancel()
+        lyricsManualSearchJob = null
+        _lyricsState.update {
+            it.copy(
+                manualSearchOpen = false,
+                isSearchingManual = false,
+            )
+        }
+    }
+
+    fun setManualSearchQuery(query: String) {
+        _lyricsState.update {
+            it.copy(
+                manualSearchQuery = query,
+                manualSearchOutcome = null,
+                manualSearchResults = emptyList(),
+            )
+        }
+    }
+
+    fun searchManualLyrics() {
+        val state = _lyricsState.value
+        val songUri = state.songUri ?: return
+        val query = state.manualSearchQuery.trim()
+        if (query.isEmpty() || state.isSearchingManual) return
+        lyricsManualSearchJob?.cancel()
+        lyricsManualSearchJob = viewModelScope.launch {
+            _lyricsState.update { current ->
+                if (current.songUri == songUri) {
+                    current.copy(
+                        isSearchingManual = true,
+                        manualSearchOutcome = null,
+                        manualSearchResults = emptyList(),
+                    )
+                } else {
+                    current
+                }
+            }
+            val result = try {
+                lyricsRepository.searchManual(query)
+            } catch (e: Exception) {
+                LyricsSearchResult(
+                    candidates = emptyList(),
+                    online = OnlineLyricsOutcome.ERROR,
+                )
+            }
+            _lyricsState.update { current ->
+                if (current.songUri == songUri) {
+                    current.copy(
+                        isSearchingManual = false,
+                        manualSearchResults = result.candidates,
+                        manualSearchOutcome = result.online,
+                        debugInfo = result.debug,
+                    )
+                } else {
+                    current
+                }
+            }
+        }
+    }
+
+    fun selectLyricsCandidate(candidate: OnlineLyricsCandidate) {
+        val songUri = _lyricsState.value.songUri ?: return
+        viewModelScope.launch {
+            val content = lyricsRepository.selectCandidate(songUri, candidate) ?: return@launch
+            _lyricsState.update { state ->
+                if (state.songUri == songUri) {
+                    state.copy(
+                        content = content,
+                        onlineOutcome = OnlineLyricsOutcome.FOUND,
+                        candidates = emptyList(),
+                        manualSearchOpen = false,
+                        manualSearchResults = emptyList(),
+                        manualSearchOutcome = null,
+                        isSearchingManual = false,
                     )
                 } else {
                     state
@@ -515,6 +619,8 @@ class PlayerViewModel @Inject constructor(
         loadedLyricsUri = uri
         lyricsLoadJob?.cancel()
         lyricsSearchJob?.cancel()
+        lyricsManualSearchJob?.cancel()
+        lyricsManualSearchJob = null
         if (uri == null) {
             _lyricsState.update {
                 it.copy(
@@ -524,6 +630,13 @@ class PlayerViewModel @Inject constructor(
                     importFailed = false,
                     isSearchingOnline = false,
                     onlineOutcome = null,
+                    candidates = emptyList(),
+                    debugInfo = null,
+                    manualSearchOpen = false,
+                    manualSearchQuery = "",
+                    isSearchingManual = false,
+                    manualSearchResults = emptyList(),
+                    manualSearchOutcome = null,
                 )
             }
             return
@@ -537,9 +650,26 @@ class PlayerViewModel @Inject constructor(
                     importFailed = false,
                     isSearchingOnline = false,
                     onlineOutcome = null,
+                    candidates = emptyList(),
+                    debugInfo = null,
+                    manualSearchOpen = false,
+                    manualSearchQuery = "",
+                    isSearchingManual = false,
+                    manualSearchResults = emptyList(),
+                    manualSearchOutcome = null,
                 )
             }
             val song = libraryRepository.getSong(uri)
+            if (song != null) {
+                val suggestedQuery = lyricsRepository.suggestedSearchQuery(song)
+                _lyricsState.update { state ->
+                    if (state.songUri == uri) {
+                        state.copy(manualSearchQuery = suggestedQuery)
+                    } else {
+                        state
+                    }
+                }
+            }
             val result = song?.let { lyricsRepository.loadForSong(it) }
             _lyricsState.update { state ->
                 if (state.songUri == uri) {
@@ -547,6 +677,8 @@ class PlayerViewModel @Inject constructor(
                         content = result?.content,
                         isLoading = false,
                         onlineOutcome = result?.online,
+                        candidates = result?.candidates.orEmpty(),
+                        debugInfo = result?.debug,
                     )
                 } else {
                     state

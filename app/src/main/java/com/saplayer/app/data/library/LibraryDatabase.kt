@@ -6,6 +6,8 @@ import com.saplayer.app.data.lyrics.LyricsCacheDao
 import com.saplayer.app.data.lyrics.LyricsCacheEntity
 import com.saplayer.app.data.lyrics.LyricsOverrideDao
 import com.saplayer.app.data.lyrics.LyricsOverrideEntity
+import com.saplayer.app.data.lyrics.LyricsSelectionDao
+import com.saplayer.app.data.lyrics.LyricsSelectionEntity
 
 @Database(
     entities = [
@@ -14,8 +16,9 @@ import com.saplayer.app.data.lyrics.LyricsOverrideEntity
         PlaylistSongEntity::class,
         LyricsOverrideEntity::class,
         LyricsCacheEntity::class,
+        LyricsSelectionEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class LibraryDatabase : RoomDatabase() {
@@ -23,4 +26,5 @@ abstract class LibraryDatabase : RoomDatabase() {
     abstract fun playlistDao(): PlaylistDao
     abstract fun lyricsOverrideDao(): LyricsOverrideDao
     abstract fun lyricsCacheDao(): LyricsCacheDao
+    abstract fun lyricsSelectionDao(): LyricsSelectionDao
 }

@@ -15,7 +15,9 @@ import com.saplayer.app.domain.MetadataGuesser
 import com.saplayer.app.domain.model.LyricsContent
 import com.saplayer.app.domain.model.LyricsLoadResult
 import com.saplayer.app.domain.model.LyricsQuery
+import com.saplayer.app.domain.model.LyricsSearchResult
 import com.saplayer.app.domain.model.LyricsSource
+import com.saplayer.app.domain.model.OnlineLyricsCandidate
 import com.saplayer.app.domain.model.OnlineLyricsOutcome
 import com.saplayer.app.domain.model.ParsedLyrics
 import com.saplayer.app.domain.model.Song
@@ -34,6 +36,7 @@ class LyricsRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val overrideDao: LyricsOverrideDao,
     private val cacheDao: LyricsCacheDao,
+    private val selectionDao: LyricsSelectionDao,
     private val settingsRepository: LyricsSettingsRepository,
     private val lrclibClient: LrclibClient,
 ) {
@@ -75,6 +78,75 @@ class LyricsRepository @Inject constructor(
                 online = OnlineLyricsOutcome.MISSING_METADATA,
             )
         fetchOnline(song, query, settings.wifiOnly)
+    }
+
+    /** Manual "Cari lirik manual" query: returns every usable LRCLIB search result. */
+    suspend fun searchManual(queryText: String): LyricsSearchResult = withContext(Dispatchers.IO) {
+        val trimmed = queryText.trim()
+        val settings = settingsRepository.settings.first()
+        if (!settings.onlineEnabled) {
+            return@withContext LyricsSearchResult(
+                candidates = emptyList(),
+                online = OnlineLyricsOutcome.DISABLED,
+            )
+        }
+        if (trimmed.isEmpty()) {
+            return@withContext LyricsSearchResult(
+                candidates = emptyList(),
+                online = OnlineLyricsOutcome.NOT_FOUND,
+            )
+        }
+        when (val result = lrclibClient.search(trimmed, settings.wifiOnly)) {
+            is LrclibSearchResult.Results -> LyricsSearchResult(
+                candidates = result.candidates,
+                online = if (result.candidates.isEmpty()) {
+                    OnlineLyricsOutcome.NOT_FOUND
+                } else {
+                    OnlineLyricsOutcome.FOUND
+                },
+                debug = result.debug,
+            )
+
+            is LrclibSearchResult.NoNetwork -> LyricsSearchResult(
+                candidates = emptyList(),
+                online = OnlineLyricsOutcome.NO_NETWORK,
+                debug = result.debug,
+            )
+
+            is LrclibSearchResult.Error -> LyricsSearchResult(
+                candidates = emptyList(),
+                online = OnlineLyricsOutcome.ERROR,
+                debug = result.debug,
+            )
+        }
+    }
+
+    /** Saves the candidate the user tapped so future loads show it without searching again. */
+    suspend fun selectCandidate(
+        songUri: String,
+        candidate: OnlineLyricsCandidate,
+    ): LyricsContent? = withContext(Dispatchers.IO) {
+        val parsed = LrcParser.parse(candidate.lyrics)
+        if (parsed.isEmpty) return@withContext null
+        overrideDao.delete(songUri)
+        selectionDao.upsert(
+            LyricsSelectionEntity(
+                songUri = songUri,
+                lrclibId = candidate.id,
+                trackName = candidate.title,
+                artistName = candidate.artist,
+                albumName = candidate.album,
+                durationSeconds = candidate.durationSeconds,
+                content = candidate.lyrics,
+                synced = candidate.synced,
+                selectedAtMs = System.currentTimeMillis(),
+            ),
+        )
+        LyricsContent(
+            raw = candidate.lyrics,
+            source = LyricsSource.ONLINE,
+            parsed = parsed,
+        )
     }
 
     suspend fun importLyrics(songUri: String, sourceUri: Uri): LyricsContent? =
@@ -244,6 +316,18 @@ class LyricsRepository @Inject constructor(
                     source = LyricsSource.MANUAL,
                     parsed = parsed,
                     fileName = override.fileName,
+                )
+            }
+        }
+
+        val selection = selectionDao.get(song.uri)
+        if (selection != null) {
+            val parsed = LrcParser.parse(selection.content)
+            if (!parsed.isEmpty) {
+                return LyricsContent(
+                    raw = selection.content,
+                    source = LyricsSource.ONLINE,
+                    parsed = parsed,
                 )
             }
         }

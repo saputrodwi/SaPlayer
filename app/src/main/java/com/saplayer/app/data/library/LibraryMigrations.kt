@@ -57,3 +57,21 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL("ALTER TABLE songs ADD COLUMN genre TEXT")
     }
 }
+
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS lyrics_selections (" +
+                "songUri TEXT NOT NULL, " +
+                "lrclibId INTEGER NOT NULL, " +
+                "trackName TEXT NOT NULL, " +
+                "artistName TEXT NOT NULL, " +
+                "albumName TEXT NOT NULL, " +
+                "durationSeconds INTEGER NOT NULL, " +
+                "content TEXT NOT NULL, " +
+                "synced INTEGER NOT NULL, " +
+                "selectedAtMs INTEGER NOT NULL, " +
+                "PRIMARY KEY(songUri))",
+        )
+    }
+}
