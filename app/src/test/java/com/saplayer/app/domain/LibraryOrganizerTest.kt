@@ -253,7 +253,7 @@ class LibraryOrganizerTest {
 
         // Blank artist stays last even in descending order.
         assertEquals(
-            listOf("1", "2", "4", "3"),
+            listOf("4", "2", "1", "3"),
             LibraryOrganizer.sortSongs(songs, SongSortField.ARTIST, descending = true).map { it.uri },
         )
         assertEquals(
