@@ -7,11 +7,14 @@ import androidx.lifecycle.viewModelScope
 import com.saplayer.app.R
 import com.saplayer.app.data.library.LibraryRepository
 import com.saplayer.app.data.library.PlaylistRepository
+import com.saplayer.app.data.settings.LibraryViewPreferencesRepository
 import com.saplayer.app.data.work.LibraryScanScheduler
 import com.saplayer.app.domain.LibraryOrganizer
 import com.saplayer.app.domain.PlaylistOrganizer
 import com.saplayer.app.domain.model.AutoPlaylist
+import com.saplayer.app.domain.model.LibraryFilter
 import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.SongSortField
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -32,6 +35,7 @@ class LibraryViewModel @Inject constructor(
     private val repository: LibraryRepository,
     private val playlistRepository: PlaylistRepository,
     private val scheduler: LibraryScanScheduler,
+    private val viewPreferencesRepository: LibraryViewPreferencesRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -43,21 +47,36 @@ class LibraryViewModel @Inject constructor(
     private var hasScannedOnOpen = false
     private var periodicScanScheduled = false
 
+    private val failureAndPreferences = combine(
+        failure,
+        viewPreferencesRepository.preferences,
+    ) { currentFailure, preferences -> currentFailure to preferences }
+
     val uiState: StateFlow<LibraryUiState> = combine(
         repository.songs,
         playlistRepository.playlists,
         query,
         scanning,
-        failure,
-    ) { songs, playlists, currentQuery, isScanning, currentFailure ->
-        val filtered = LibraryOrganizer.filterSongs(songs, currentQuery)
+        failureAndPreferences,
+    ) { songs, playlists, currentQuery, isScanning, controls ->
+        val currentFailure = controls.first
+        val preferences = controls.second
+        val querySongs = LibraryOrganizer.sortSongs(
+            songs = LibraryOrganizer.filterSongs(songs, currentQuery),
+            sort = preferences.songSort,
+            descending = preferences.songSortDescending,
+        )
         LibraryUiState(
             query = currentQuery,
-            songs = filtered,
+            songs = LibraryOrganizer.applyFilter(querySongs, preferences.songFilter),
+            querySongs = querySongs,
             allSongs = songs,
-            albums = LibraryOrganizer.groupAlbums(filtered),
-            artists = LibraryOrganizer.groupArtists(filtered),
-            folders = LibraryOrganizer.buildFolderTree(filtered),
+            songSort = preferences.songSort,
+            songSortDescending = preferences.songSortDescending,
+            songFilter = preferences.songFilter,
+            albums = LibraryOrganizer.groupAlbums(querySongs),
+            artists = LibraryOrganizer.groupArtists(querySongs),
+            folders = LibraryOrganizer.buildFolderTree(querySongs),
             playlists = playlists,
             favoriteSongs = PlaylistOrganizer.songsFor(AutoPlaylist.FAVORITES, songs),
             recentlyAddedSongs = PlaylistOrganizer.songsFor(AutoPlaylist.RECENTLY_ADDED, songs),
@@ -75,6 +94,24 @@ class LibraryViewModel @Inject constructor(
 
     fun setQuery(value: String) {
         query.value = value
+    }
+
+    fun setSongSort(sort: SongSortField) {
+        viewModelScope.launch {
+            viewPreferencesRepository.setSongSort(sort)
+        }
+    }
+
+    fun setSongSortDescending(descending: Boolean) {
+        viewModelScope.launch {
+            viewPreferencesRepository.setSongSortDescending(descending)
+        }
+    }
+
+    fun setSongFilter(filter: LibraryFilter) {
+        viewModelScope.launch {
+            viewPreferencesRepository.setSongFilter(filter)
+        }
     }
 
     /**

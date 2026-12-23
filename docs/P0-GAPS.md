@@ -16,7 +16,7 @@ Keputusan cakupan:
 - [ ] 5. **FR-1.3** — belum ada konfigurasi audio sink untuk output high-res 192 kHz/24-bit (float output); perlu konfigurasi dan verifikasi perangkat. **(dipindah ke M6b — Audio Hi-Res)**
 - [ ] 6. **FR-1.4** — pengaturan format audio yang disertakan/dikecualikan saat pemindaian belum ada.
 - [x] 7. **FR-3.2** — scroll cepat berindeks huruf A–Z belum ada. **(selesai)**
-- [ ] 8. **FR-3.3** — filter dan urutan yang dapat disimpan belum ada; tab Lagu juga belum punya 6 pilihan urutan (judul, artis, album, tanggal ditambahkan, durasi, jumlah putar).
+- [x] 8. **FR-3.3** — filter dan urutan yang dapat disimpan belum ada; tab Lagu juga belum punya 6 pilihan urutan (judul, artis, album, tanggal ditambahkan, durasi, jumlah putar). **(selesai)**
 - [ ] 9. **FR-3.4** — tampilan daftar/grid untuk Album dan Artis (serta pengaturan ukuran sampul) belum ada.
 - [ ] 10. **§3.3 tab utama** — tab **Genre** belum ada; model `Song`/Room dan scanner belum menyimpan metadata genre.
 - [ ] 11. **FR-2.6** — pengaturan folder disertakan/dikecualikan dan durasi minimum yang dapat diubah belum ada (baru aturan hardcoded 30 detik + daftar folder diabaikan).

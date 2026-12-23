@@ -50,8 +50,10 @@ import com.saplayer.app.data.scanner.AudioPermissions
 import com.saplayer.app.domain.LibraryOrganizer
 import com.saplayer.app.domain.PlaylistOrganizer
 import com.saplayer.app.domain.model.AutoPlaylist
+import com.saplayer.app.domain.model.LibraryFilter
 import com.saplayer.app.domain.model.Playlist
 import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.SongSortField
 import com.saplayer.app.domain.model.SongSource
 import com.saplayer.app.library.LibraryFailure
 import com.saplayer.app.library.LibraryUiState
@@ -171,6 +173,9 @@ fun LibraryRoute(
         detail = detail,
         snackbarHostState = snackbarHostState,
         onQueryChange = viewModel::setQuery,
+        onSongSortChange = viewModel::setSongSort,
+        onSongSortDirectionChange = viewModel::setSongSortDescending,
+        onSongFilterChange = viewModel::setSongFilter,
         onTabSelected = onTabSelected,
         onDetailSelected = onDetailSelected,
         onRequestPermission = { permissionLauncher.launch(audioPermission) },
@@ -209,6 +214,9 @@ fun LibraryScreen(
     detail: LibraryDetail?,
     snackbarHostState: SnackbarHostState,
     onQueryChange: (String) -> Unit,
+    onSongSortChange: (SongSortField) -> Unit = {},
+    onSongSortDirectionChange: (Boolean) -> Unit = {},
+    onSongFilterChange: (LibraryFilter) -> Unit = {},
     onTabSelected: (LibraryTab) -> Unit,
     onDetailSelected: (LibraryDetail?) -> Unit,
     onRequestPermission: () -> Unit,
@@ -515,6 +523,9 @@ fun LibraryScreen(
                                 onAddToPlaylist = { addToPlaylistSong = it },
                                 onPlayNext = enqueueNext,
                                 onAddToQueue = enqueueEnd,
+                                onSortChange = onSongSortChange,
+                                onDirectionChange = onSongSortDirectionChange,
+                                onFilterChange = onSongFilterChange,
                                 modifier = Modifier.fillMaxSize(),
                             )
 
@@ -679,53 +690,77 @@ private fun SongsTab(
     onAddToPlaylist: (Song) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
+    onSortChange: (SongSortField) -> Unit,
+    onDirectionChange: (Boolean) -> Unit,
+    onFilterChange: (LibraryFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val labels = remember(state.songs) { state.songs.map { it.title } }
-    when {
-        state.songs.isNotEmpty() -> {
-            val addToPlaylistLabel = stringResource(R.string.playlist_add_to)
-            val playNextLabel = stringResource(R.string.action_play_next)
-            val addToQueueLabel = stringResource(R.string.action_add_to_queue)
-            AlphabetIndexedLazyList(
-                labels = labels,
-                modifier = modifier,
-            ) {
-                itemsIndexed(
-                    items = state.songs,
-                    key = { _, song -> song.uri },
-                ) { index, song ->
-                    SongRow(
-                        song = song,
-                        onClick = { onPlaySongs(state.songs, index) },
-                        onToggleFavorite = { onToggleFavorite(song, !song.isFavorite) },
-                        trailing = {
-                            SongOverflowMenu(
-                                actions = listOf(
-                                    playNextLabel to { onPlayNext(song) },
-                                    addToQueueLabel to { onAddToQueue(song) },
-                                    addToPlaylistLabel to { onAddToPlaylist(song) },
-                                ),
-                            )
-                        },
-                    )
+    val showIndex = state.songSort == SongSortField.TITLE && !state.songSortDescending
+    Column(modifier = modifier) {
+        if (state.totalSongCount > 0) {
+            SongSortBar(
+                sort = state.songSort,
+                descending = state.songSortDescending,
+                filter = state.songFilter,
+                onSortChange = onSortChange,
+                onDirectionChange = onDirectionChange,
+                onFilterChange = onFilterChange,
+            )
+        }
+        val contentModifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
+        when {
+            state.songs.isNotEmpty() -> {
+                val addToPlaylistLabel = stringResource(R.string.playlist_add_to)
+                val playNextLabel = stringResource(R.string.action_play_next)
+                val addToQueueLabel = stringResource(R.string.action_add_to_queue)
+                AlphabetIndexedLazyList(
+                    labels = labels,
+                    modifier = contentModifier,
+                    showIndex = showIndex,
+                ) {
+                    itemsIndexed(
+                        items = state.songs,
+                        key = { _, song -> song.uri },
+                    ) { index, song ->
+                        SongRow(
+                            song = song,
+                            onClick = { onPlaySongs(state.songs, index) },
+                            onToggleFavorite = { onToggleFavorite(song, !song.isFavorite) },
+                            trailing = {
+                                SongOverflowMenu(
+                                    actions = listOf(
+                                        playNextLabel to { onPlayNext(song) },
+                                        addToQueueLabel to { onAddToQueue(song) },
+                                        addToPlaylistLabel to { onAddToPlaylist(song) },
+                                    ),
+                                )
+                            },
+                        )
+                    }
                 }
             }
-        }
 
-        state.query.isNotBlank() -> {
-            SearchEmptyMessage(query = state.query, modifier = modifier)
-        }
+            state.query.isNotBlank() -> {
+                SearchEmptyMessage(query = state.query, modifier = contentModifier)
+            }
 
-        else -> {
-            LibraryEmptyState(
-                hasAudioPermission = hasAudioPermission,
-                isScanning = state.isScanning,
-                onRequestPermission = onRequestPermission,
-                onScan = onScan,
-                onAddFolder = onAddFolder,
-                modifier = modifier,
-            )
+            state.songFilter == LibraryFilter.FAVORITES && state.totalSongCount > 0 -> {
+                NoFavoritesMessage(modifier = contentModifier)
+            }
+
+            else -> {
+                LibraryEmptyState(
+                    hasAudioPermission = hasAudioPermission,
+                    isScanning = state.isScanning,
+                    onRequestPermission = onRequestPermission,
+                    onScan = onScan,
+                    onAddFolder = onAddFolder,
+                    modifier = contentModifier,
+                )
+            }
         }
     }
 }

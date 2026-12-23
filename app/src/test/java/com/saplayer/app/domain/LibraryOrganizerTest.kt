@@ -1,6 +1,8 @@
 package com.saplayer.app.domain
 
+import com.saplayer.app.domain.model.LibraryFilter
 import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.SongSortField
 import com.saplayer.app.domain.model.SongSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -15,6 +17,9 @@ class LibraryOrganizerTest {
         album: String? = null,
         folderKey: String = "Music",
         durationMs: Long = 180_000L,
+        dateAddedMs: Long = 0L,
+        playCount: Int = 0,
+        isFavorite: Boolean = false,
     ) = Song(
         uri = uri,
         source = SongSource.MEDIASTORE,
@@ -26,9 +31,11 @@ class LibraryOrganizerTest {
         durationMs = durationMs,
         trackNumber = null,
         year = null,
-        dateAddedMs = 0L,
+        dateAddedMs = dateAddedMs,
         sizeBytes = 0L,
         lastModifiedMs = 0L,
+        playCount = playCount,
+        isFavorite = isFavorite,
     )
 
     @Test
@@ -160,5 +167,95 @@ class LibraryOrganizerTest {
             LibraryOrganizer.songsInFolder(songs, "").map { it.uri },
         )
         assertTrue(LibraryOrganizer.songsInFolder(songs, "Missing").isEmpty())
+    }
+
+    @Test
+    fun applyFilter_keepsAllOrOnlyFavorites() {
+        val songs = listOf(
+            song("1", "A", isFavorite = true),
+            song("2", "B"),
+            song("3", "C", isFavorite = true),
+        )
+
+        assertEquals(listOf("1", "2", "3"), LibraryOrganizer.applyFilter(songs, LibraryFilter.ALL).map { it.uri })
+        assertEquals(listOf("1", "3"), LibraryOrganizer.applyFilter(songs, LibraryFilter.FAVORITES).map { it.uri })
+    }
+
+    @Test
+    fun sortSongs_supportsAllSixFields() {
+        val songs = listOf(
+            song(
+                uri = "1",
+                title = "Bravo",
+                artist = "Zed",
+                album = "Late",
+                durationMs = 200_000L,
+                dateAddedMs = 300L,
+                playCount = 1,
+            ),
+            song(
+                uri = "2",
+                title = "alpha",
+                artist = "Ayu",
+                album = "Early",
+                durationMs = 450_000L,
+                dateAddedMs = 100L,
+                playCount = 5,
+            ),
+            song(
+                uri = "3",
+                title = "Charlie",
+                artist = "Mika",
+                album = "Late",
+                durationMs = 100_000L,
+                dateAddedMs = 500L,
+                playCount = 3,
+            ),
+        )
+
+        assertEquals(
+            listOf("2", "1", "3"),
+            LibraryOrganizer.sortSongs(songs, SongSortField.TITLE).map { it.uri },
+        )
+        assertEquals(
+            listOf("2", "3", "1"),
+            LibraryOrganizer.sortSongs(songs, SongSortField.ARTIST).map { it.uri },
+        )
+        assertEquals(
+            listOf("2", "1", "3"),
+            LibraryOrganizer.sortSongs(songs, SongSortField.ALBUM).map { it.uri },
+        )
+        assertEquals(
+            listOf("3", "1", "2"),
+            LibraryOrganizer.sortSongs(songs, SongSortField.DATE_ADDED).map { it.uri },
+        )
+        assertEquals(
+            listOf("3", "1", "2"),
+            LibraryOrganizer.sortSongs(songs, SongSortField.DURATION).map { it.uri },
+        )
+        assertEquals(
+            listOf("2", "3", "1"),
+            LibraryOrganizer.sortSongs(songs, SongSortField.PLAY_COUNT).map { it.uri },
+        )
+    }
+
+    @Test
+    fun sortSongs_directionAndTieBreakersAreDeterministic() {
+        val songs = listOf(
+            song("2", "Same", artist = "Beta", album = "Mix"),
+            song("1", "Same", artist = "Alpha", album = "Mix"),
+            song("4", "Bravo", artist = "Gamma", album = "Mix"),
+            song("3", "Zed", artist = null, album = "Mix"),
+        )
+
+        // Blank artist stays last even in descending order.
+        assertEquals(
+            listOf("1", "2", "4", "3"),
+            LibraryOrganizer.sortSongs(songs, SongSortField.ARTIST, descending = true).map { it.uri },
+        )
+        assertEquals(
+            listOf("3", "1", "2", "4"),
+            LibraryOrganizer.sortSongs(songs, SongSortField.TITLE, descending = true).map { it.uri },
+        )
     }
 }

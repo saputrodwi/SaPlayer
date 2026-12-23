@@ -1,7 +1,9 @@
 package com.saplayer.app.ui.library
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -54,7 +57,9 @@ import com.saplayer.app.R
 import com.saplayer.app.domain.model.AlbumSummary
 import com.saplayer.app.domain.model.ArtistSummary
 import com.saplayer.app.domain.model.FolderNode
+import com.saplayer.app.domain.model.LibraryFilter
 import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.SongSortField
 import com.saplayer.app.domain.model.toArtworkRef
 import com.saplayer.app.player.formatDuration
 import com.saplayer.app.ui.artwork.AlbumArtwork
@@ -298,6 +303,99 @@ fun SearchEmptyMessage(
         body = null,
         modifier = modifier,
     )
+}
+
+@Composable
+fun NoFavoritesMessage(modifier: Modifier = Modifier) {
+    LibraryMessage(
+        title = stringResource(R.string.library_no_favorites),
+        body = null,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun SongSortBar(
+    sort: SongSortField,
+    descending: Boolean,
+    filter: LibraryFilter,
+    onSortChange: (SongSortField) -> Unit,
+    onDirectionChange: (Boolean) -> Unit,
+    onFilterChange: (LibraryFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LibraryFilter.entries.forEach { option ->
+            FilterChip(
+                selected = filter == option,
+                onClick = { onFilterChange(option) },
+                label = { Text(text = stringResource(option.labelRes())) },
+                modifier = Modifier.padding(end = Spacing.xs),
+            )
+        }
+        Box(modifier = Modifier.padding(start = Spacing.xs)) {
+            TextButton(onClick = { sortMenuExpanded = true }) {
+                Text(
+                    text = stringResource(R.string.sort_by_format, stringResource(sort.labelRes())),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            DropdownMenu(
+                expanded = sortMenuExpanded,
+                onDismissRequest = { sortMenuExpanded = false },
+            ) {
+                SongSortField.entries.forEach { field ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = stringResource(field.labelRes()),
+                                color = if (field == sort) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            )
+                        },
+                        onClick = {
+                            sortMenuExpanded = false
+                            onSortChange(field)
+                        },
+                    )
+                }
+            }
+        }
+        TextButton(onClick = { onDirectionChange(!descending) }) {
+            Text(
+                text = stringResource(
+                    if (descending) R.string.sort_descending else R.string.sort_ascending,
+                ),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+@StringRes
+private fun SongSortField.labelRes(): Int = when (this) {
+    SongSortField.TITLE -> R.string.sort_title
+    SongSortField.ARTIST -> R.string.sort_artist
+    SongSortField.ALBUM -> R.string.sort_album
+    SongSortField.DATE_ADDED -> R.string.sort_date_added
+    SongSortField.DURATION -> R.string.sort_duration
+    SongSortField.PLAY_COUNT -> R.string.sort_play_count
+}
+
+@StringRes
+private fun LibraryFilter.labelRes(): Int = when (this) {
+    LibraryFilter.ALL -> R.string.filter_all
+    LibraryFilter.FAVORITES -> R.string.filter_favorites
 }
 
 @Composable

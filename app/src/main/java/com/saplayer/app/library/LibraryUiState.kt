@@ -4,8 +4,10 @@ import androidx.compose.runtime.Immutable
 import com.saplayer.app.domain.model.AlbumSummary
 import com.saplayer.app.domain.model.ArtistSummary
 import com.saplayer.app.domain.model.FolderNode
+import com.saplayer.app.domain.model.LibraryFilter
 import com.saplayer.app.domain.model.Playlist
 import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.SongSortField
 
 enum class LibraryFailure {
     SCAN_FAILED,
@@ -18,7 +20,11 @@ enum class LibraryFailure {
 data class LibraryUiState(
     val query: String = "",
     val songs: List<Song> = emptyList(),
+    val querySongs: List<Song> = emptyList(),
     val allSongs: List<Song> = emptyList(),
+    val songSort: SongSortField = SongSortField.TITLE,
+    val songSortDescending: Boolean = false,
+    val songFilter: LibraryFilter = LibraryFilter.ALL,
     val albums: List<AlbumSummary> = emptyList(),
     val artists: List<ArtistSummary> = emptyList(),
     val folders: List<FolderNode> = emptyList(),

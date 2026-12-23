@@ -52,10 +52,13 @@ import kotlinx.coroutines.launch
 fun AlphabetIndexedLazyList(
     labels: List<String>,
     modifier: Modifier = Modifier,
+    showIndex: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
-    val sections = remember(labels) { AlphabetIndexRules.build(labels) }
-    val showIndex = sections.size > 1
+    val sections = remember(labels, showIndex) {
+        if (showIndex) AlphabetIndexRules.build(labels) else emptyList()
+    }
+    val showRail = sections.size > 1
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     Box(modifier = modifier) {
@@ -65,12 +68,12 @@ fun AlphabetIndexedLazyList(
             contentPadding = PaddingValues(
                 start = Spacing.lg,
                 top = Spacing.xs,
-                end = if (showIndex) Spacing.touchTarget else Spacing.lg,
+                end = if (showRail) Spacing.touchTarget else Spacing.lg,
                 bottom = Spacing.xs,
             ),
             content = content,
         )
-        if (showIndex) {
+        if (showRail) {
             AlphabetIndexBar(
                 sections = sections,
                 onSelect = { index ->

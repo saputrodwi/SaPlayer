@@ -4,7 +4,9 @@ import com.saplayer.app.domain.model.AlbumSummary
 import com.saplayer.app.domain.model.ArtistSummary
 import com.saplayer.app.domain.model.toArtworkRef
 import com.saplayer.app.domain.model.FolderNode
+import com.saplayer.app.domain.model.LibraryFilter
 import com.saplayer.app.domain.model.Song
+import com.saplayer.app.domain.model.SongSortField
 import java.util.Locale
 
 object LibraryOrganizer {
@@ -19,6 +21,72 @@ object LibraryOrganizer {
                 song.folderKey.lowercase(Locale.ROOT).contains(needle) ||
                 song.displayName.lowercase(Locale.ROOT).contains(needle)
         }
+    }
+
+    fun applyFilter(songs: List<Song>, filter: LibraryFilter): List<Song> = when (filter) {
+        LibraryFilter.ALL -> songs
+        LibraryFilter.FAVORITES -> songs.filter { it.isFavorite }
+    }
+
+    /**
+     * Sorts songs for the Songs tab (FR-3.3) with deterministic title/URI tie-breakers.
+     * Blank/null text values always sort after named values in either direction.
+     */
+    fun sortSongs(
+        songs: List<Song>,
+        sort: SongSortField,
+        descending: Boolean = sort.defaultDescending,
+    ): List<Song> {
+        val comparator = Comparator<Song> { first, second ->
+            val primary = when (sort) {
+                SongSortField.TITLE -> compareText(first.title, second.title, descending)
+                SongSortField.ARTIST -> compareText(first.artist, second.artist, descending)
+                SongSortField.ALBUM -> compareText(first.album, second.album, descending)
+                SongSortField.DATE_ADDED -> compareLong(
+                    first.dateAddedMs,
+                    second.dateAddedMs,
+                    descending,
+                )
+                SongSortField.DURATION -> compareLong(
+                    first.durationMs,
+                    second.durationMs,
+                    descending,
+                )
+                SongSortField.PLAY_COUNT -> compareLong(
+                    first.playCount.toLong(),
+                    second.playCount.toLong(),
+                    descending,
+                )
+            }
+            if (primary != 0) {
+                primary
+            } else {
+                val byTitle = compareText(first.title, second.title, descending = false)
+                if (byTitle != 0) byTitle else first.uri.compareTo(second.uri)
+            }
+        }
+        return songs.sortedWith(comparator)
+    }
+
+    private fun compareLong(first: Long, second: Long, descending: Boolean): Int {
+        val ascending = first.compareTo(second)
+        return if (descending) -ascending else ascending
+    }
+
+    private fun compareText(first: String?, second: String?, descending: Boolean): Int {
+        val left = first?.trim().orEmpty()
+        val right = second?.trim().orEmpty()
+        val leftBlank = left.isEmpty()
+        val rightBlank = right.isEmpty()
+        if (leftBlank || rightBlank) {
+            return when {
+                leftBlank && rightBlank -> 0
+                leftBlank -> 1
+                else -> -1
+            }
+        }
+        val ascending = left.lowercase(Locale.ROOT).compareTo(right.lowercase(Locale.ROOT))
+        return if (descending) -ascending else ascending
     }
 
     fun albumKey(song: Song): String = song.album?.trim().orEmpty().lowercase(Locale.ROOT)
