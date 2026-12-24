@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -66,6 +68,7 @@ import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.NotificationSettings
 import com.saplayer.app.domain.model.NotificationStyle
 import com.saplayer.app.domain.model.ThemeMode
+import com.saplayer.app.ui.components.SaSegmentedControl
 import com.saplayer.app.ui.theme.LocalGradientColors
 import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
@@ -162,7 +165,7 @@ fun SettingsScreen(
                     SettingsField(
                         label = stringResource(R.string.settings_section_mode),
                     ) {
-                        SettingsSegmentedControl(
+                        SaSegmentedControl(
                             options = ThemeMode.entries.map { mode ->
                                 mode to stringResource(mode.labelRes())
                             },
@@ -178,7 +181,7 @@ fun SettingsScreen(
                     SettingsField(
                         label = stringResource(R.string.settings_section_gradient),
                     ) {
-                        SettingsSegmentedControl(
+                        SaSegmentedControl(
                             options = GradientIntensity.entries.map { intensity ->
                                 intensity to stringResource(intensity.labelRes())
                             },
@@ -248,7 +251,7 @@ fun SettingsScreen(
                     SettingsField(
                         label = stringResource(R.string.notification_style_label),
                     ) {
-                        SettingsSegmentedControl(
+                        SaSegmentedControl(
                             options = NotificationStyle.entries.map { style ->
                                 style to stringResource(style.labelRes())
                             },
@@ -265,7 +268,7 @@ fun SettingsScreen(
                     }
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                     ) {
                         SwitchOptionRow(
                             label = stringResource(R.string.notification_dynamic_color),
@@ -285,7 +288,7 @@ fun SettingsScreen(
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                         ) {
                             SwitchOptionRow(
                                 label = stringResource(R.string.notification_button_shuffle),
@@ -332,7 +335,7 @@ fun SettingsScreen(
                         SettingsField(
                             label = stringResource(R.string.lyrics_online_mode_label),
                         ) {
-                            SettingsSegmentedControl(
+                            SaSegmentedControl(
                                 options = listOf(
                                     false to stringResource(R.string.lyrics_online_mode_manual),
                                     true to stringResource(R.string.lyrics_online_mode_auto),
@@ -529,7 +532,7 @@ private fun SettingsGroup(
         ) {
             Column(
                 modifier = Modifier.padding(Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                 content = content,
             )
         }
@@ -569,91 +572,74 @@ private fun PreviewCard(modifier: Modifier = Modifier) {
             )
             .padding(Spacing.lg),
     ) {
-        Text(
-            text = stringResource(R.string.now_playing),
-            style = MaterialTheme.typography.labelMedium,
-            color = gradient.onHero,
-        )
-        Spacer(modifier = Modifier.height(Spacing.xs))
-        Text(
-            text = stringResource(R.string.settings_preview_track),
-            style = MaterialTheme.typography.titleMedium,
-            color = gradient.onHero,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(modifier = Modifier.height(Spacing.xxs))
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.bodySmall,
-            color = gradient.onHero,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(modifier = Modifier.height(Spacing.md))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(Sizes.miniProgressHeight)
-                .clip(MaterialTheme.shapes.extraSmall)
-                .background(gradient.onHero),
-        )
-    }
-}
-
-@Composable
-private fun <T> SettingsSegmentedControl(
-    options: List<Pair<T, String>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(Spacing.xxs),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
-    ) {
-        options.forEach { (option, label) ->
-            val isSelected = option == selected
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                    )
-                    .selectable(
-                        selected = isSelected,
-                        onClick = { onSelect(option) },
-                        role = Role.RadioButton,
-                    )
-                    .defaultMinSize(minHeight = Spacing.touchTarget)
-                    .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+                    .size(Sizes.swatch)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(gradient.onHero.copy(alpha = PREVIEW_ICON_CONTAINER_ALPHA)),
                 contentAlignment = Alignment.Center,
             ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_sa_wave_motif),
+                    contentDescription = null,
+                    modifier = Modifier.size(Sizes.iconMedium),
+                    tint = gradient.onHero,
+                )
+            }
+            Spacer(modifier = Modifier.width(Spacing.md))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    text = stringResource(R.string.now_playing),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = gradient.onHero.copy(alpha = PREVIEW_TEXT_SECONDARY_ALPHA),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(Spacing.xxs))
+                Text(
+                    text = stringResource(R.string.settings_preview_track),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = gradient.onHero,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = gradient.onHero.copy(alpha = PREVIEW_TEXT_SECONDARY_ALPHA),
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+        Spacer(modifier = Modifier.height(Spacing.lg))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(Sizes.sliderTrackHeight)
+                .clip(CircleShape)
+                .background(gradient.onHero.copy(alpha = PREVIEW_TRACK_ALPHA)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(PREVIEW_PROGRESS_FRACTION)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(gradient.onHero.copy(alpha = PREVIEW_PROGRESS_ALPHA)),
+            )
+        }
     }
 }
+
+private const val PREVIEW_ICON_CONTAINER_ALPHA = 0.18f
+private const val PREVIEW_TEXT_SECONDARY_ALPHA = 0.82f
+private const val PREVIEW_TRACK_ALPHA = 0.22f
+private const val PREVIEW_PROGRESS_ALPHA = 0.92f
+private const val PREVIEW_PROGRESS_FRACTION = 0.42f
 
 @Composable
 private fun ThemeSwatchBox(
