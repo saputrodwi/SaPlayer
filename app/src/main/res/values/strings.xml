@@ -97,6 +97,8 @@
     <string name="action_show_queue">Show queue</string>
     <string name="action_show_player">Show now playing</string>
     <string name="action_shuffle">Shuffle</string>
+    <string name="action_shuffle_on">Shuffle on</string>
+    <string name="action_shuffle_off">Shuffle off</string>
     <string name="action_repeat_off">Repeat off</string>
     <string name="action_repeat_all">Repeat all</string>
     <string name="action_repeat_one">Repeat one</string>

@@ -370,17 +370,18 @@ class SaPlayerNotificationProvider(
             if (hasShuffle) View.VISIBLE else View.GONE,
         )
         if (hasShuffle) {
-            views.setImageViewResource(R.id.notif_shuffle, R.drawable.ic_sa_shuffle)
-            views.setInt(
+            views.setImageViewResource(
                 R.id.notif_shuffle,
-                "setColorFilter",
-                if (status.shuffleEnabled) {
-                    ContextCompat.getColor(appContext, R.color.notification_on_background)
-                } else {
-                    ContextCompat.getColor(appContext, R.color.notification_on_background_tertiary)
-                },
+                notificationShuffleIconRes(status.shuffleEnabled),
             )
-            bindAction(views, R.id.notif_shuffle, buttons, actions, NotificationButton.SHUFFLE)
+            bindAction(
+                views,
+                R.id.notif_shuffle,
+                buttons,
+                actions,
+                NotificationButton.SHUFFLE,
+                status,
+            )
         }
 
         val hasRepeat = buttons.contains(NotificationButton.REPEAT)
@@ -389,22 +390,23 @@ class SaPlayerNotificationProvider(
             if (hasRepeat) View.VISIBLE else View.GONE,
         )
         if (hasRepeat) {
-            views.setImageViewResource(R.id.notif_repeat, repeatIcon(status.repeatMode))
-            views.setInt(
+            views.setImageViewResource(
                 R.id.notif_repeat,
-                "setColorFilter",
-                if (status.repeatMode == RepeatMode.OFF) {
-                    ContextCompat.getColor(appContext, R.color.notification_on_background_tertiary)
-                } else {
-                    ContextCompat.getColor(appContext, R.color.notification_on_background)
-                },
+                notificationRepeatIconRes(status.repeatMode),
             )
-            bindAction(views, R.id.notif_repeat, buttons, actions, NotificationButton.REPEAT)
+            bindAction(
+                views,
+                R.id.notif_repeat,
+                buttons,
+                actions,
+                NotificationButton.REPEAT,
+                status,
+            )
         }
 
-        bindAction(views, R.id.notif_prev, buttons, actions, NotificationButton.PREVIOUS)
+        bindAction(views, R.id.notif_prev, buttons, actions, NotificationButton.PREVIOUS, status)
         bindPlayPause(views, R.id.notif_play_pause, buttons, actions, status)
-        bindAction(views, R.id.notif_next, buttons, actions, NotificationButton.NEXT)
+        bindAction(views, R.id.notif_next, buttons, actions, NotificationButton.NEXT, status)
         return views
     }
 
@@ -437,6 +439,7 @@ class SaPlayerNotificationProvider(
         buttons: List<NotificationButton>,
         actions: List<NotificationCompat.Action>,
         button: NotificationButton,
+        status: NotificationStatus,
     ) {
         val index = buttons.indexOf(button)
         if (index >= 0) {
@@ -444,10 +447,16 @@ class SaPlayerNotificationProvider(
                 views.setOnClickPendingIntent(viewId, intent)
             }
         }
-        if (button == NotificationButton.SHUFFLE) {
-            views.setContentDescription(viewId, appContext.getString(R.string.action_shuffle))
-        } else if (button == NotificationButton.REPEAT) {
-            views.setContentDescription(viewId, appContext.getString(R.string.action_repeat))
+        when (button) {
+            NotificationButton.SHUFFLE -> views.setContentDescription(
+                viewId,
+                appContext.getString(shuffleDescriptionRes(status.shuffleEnabled)),
+            )
+            NotificationButton.REPEAT -> views.setContentDescription(
+                viewId,
+                appContext.getString(repeatDescriptionRes(status.repeatMode)),
+            )
+            else -> Unit
         }
     }
 
@@ -461,16 +470,16 @@ class SaPlayerNotificationProvider(
             NotificationButton.SHUFFLE -> actionFactory.createCustomActionFromCustomCommandButton(
                 mediaSession,
                 customCommandButton(
-                    iconRes = R.drawable.ic_sa_shuffle,
-                    titleRes = R.string.action_shuffle,
+                    iconRes = notificationShuffleIconRes(status.shuffleEnabled),
+                    titleRes = shuffleDescriptionRes(status.shuffleEnabled),
                     command = TOGGLE_SHUFFLE_COMMAND,
                 ),
             )
             NotificationButton.REPEAT -> actionFactory.createCustomActionFromCustomCommandButton(
                 mediaSession,
                 customCommandButton(
-                    iconRes = repeatIcon(status.repeatMode),
-                    titleRes = R.string.action_repeat,
+                    iconRes = notificationRepeatIconRes(status.repeatMode),
+                    titleRes = repeatDescriptionRes(status.repeatMode),
                     command = TOGGLE_REPEAT_COMMAND,
                 ),
             )
@@ -558,11 +567,6 @@ class SaPlayerNotificationProvider(
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
             else -> Player.REPEAT_MODE_OFF
         }
-    }
-
-    private fun repeatIcon(repeatMode: RepeatMode): Int = when (repeatMode) {
-        RepeatMode.OFF, RepeatMode.ALL -> R.drawable.ic_sa_repeat
-        RepeatMode.ONE -> R.drawable.ic_sa_repeat_one
     }
 
     private fun displayCover(
@@ -762,12 +766,14 @@ class SaPlayerNotificationProvider(
             style: NotificationStyle,
             showShuffle: Boolean,
             showRepeat: Boolean,
+            shuffleEnabled: Boolean = false,
+            repeatMode: RepeatMode = RepeatMode.OFF,
         ): List<CommandButton> =
             NotificationPolicy.expandedButtons(style, showShuffle, showRepeat).map { button ->
                 when (button) {
                     NotificationButton.SHUFFLE -> CommandButton.Builder()
-                        .setIconResId(R.drawable.ic_sa_shuffle)
-                        .setDisplayName(context.getString(R.string.action_shuffle))
+                        .setIconResId(notificationShuffleIconRes(shuffleEnabled))
+                        .setDisplayName(context.getString(shuffleDescriptionRes(shuffleEnabled)))
                         .setSessionCommand(TOGGLE_SHUFFLE_COMMAND)
                         .build()
                     NotificationButton.PREVIOUS -> CommandButton.Builder()
@@ -786,11 +792,31 @@ class SaPlayerNotificationProvider(
                         .setPlayerCommand(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
                         .build()
                     NotificationButton.REPEAT -> CommandButton.Builder()
-                        .setIconResId(R.drawable.ic_sa_repeat)
-                        .setDisplayName(context.getString(R.string.action_repeat))
+                        .setIconResId(notificationRepeatIconRes(repeatMode))
+                        .setDisplayName(context.getString(repeatDescriptionRes(repeatMode)))
                         .setSessionCommand(TOGGLE_REPEAT_COMMAND)
                         .build()
                 }
             }
     }
+}
+
+private fun notificationShuffleIconRes(enabled: Boolean): Int =
+    if (enabled) R.drawable.ic_notif_shuffle_on else R.drawable.ic_notif_shuffle_off
+
+private fun notificationRepeatIconRes(repeatMode: RepeatMode): Int = when (repeatMode) {
+    RepeatMode.OFF -> R.drawable.ic_notif_repeat_off
+    RepeatMode.ALL -> R.drawable.ic_notif_repeat_all
+    RepeatMode.ONE -> R.drawable.ic_notif_repeat_one
+}
+
+@StringRes
+private fun shuffleDescriptionRes(enabled: Boolean): Int =
+    if (enabled) R.string.action_shuffle_on else R.string.action_shuffle_off
+
+@StringRes
+private fun repeatDescriptionRes(repeatMode: RepeatMode): Int = when (repeatMode) {
+    RepeatMode.OFF -> R.string.action_repeat_off
+    RepeatMode.ALL -> R.string.action_repeat_all
+    RepeatMode.ONE -> R.string.action_repeat_one
 }

@@ -96,9 +96,11 @@
     <string name="action_show_queue">Tampilkan antrean</string>
     <string name="action_show_player">Tampilkan pemutar</string>
     <string name="action_shuffle">Acak</string>
-    <string name="action_repeat_off">Ulangi mati</string>
-    <string name="action_repeat_all">Ulangi semua</string>
-    <string name="action_repeat_one">Ulangi satu</string>
+    <string name="action_shuffle_on">Acak aktif</string>
+    <string name="action_shuffle_off">Acak nonaktif</string>
+    <string name="action_repeat_off">Ulang nonaktif</string>
+    <string name="action_repeat_all">Ulang semua</string>
+    <string name="action_repeat_one">Ulang satu</string>
     <string name="settings_title">Pengaturan</string>
     <string name="settings_section_preview">Pratinjau langsung</string>
     <string name="settings_preview_track">Contoh lagu</string>

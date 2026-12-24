@@ -130,12 +130,7 @@ class PlaybackService : MediaSessionService() {
             }
             stopping = false
             syncWidgetProgressTicker()
-            if (events.containsAny(
-                    Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
-                    Player.EVENT_REPEAT_MODE_CHANGED,
-                    Player.EVENT_POSITION_DISCONTINUITY,
-                )
-            ) {
+            if (events.containsAny(Player.EVENT_POSITION_DISCONTINUITY)) {
                 refreshNotification()
             }
             pushWidgetSnapshot()
@@ -168,6 +163,14 @@ class PlaybackService : MediaSessionService() {
             if (isPlaying) {
                 recordCurrentPlayIfNeeded()
             }
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            handlePlaybackModeChanged()
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            handlePlaybackModeChanged()
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -759,6 +762,11 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    private fun handlePlaybackModeChanged() {
+        applyMediaButtonPreferences()
+        refreshNotification()
+    }
+
     private fun applyMediaButtonPreferences() {
         val session = mediaSession ?: return
         try {
@@ -768,13 +776,23 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    private fun mediaButtonPreferencesFor(context: Context): List<CommandButton> =
-        SaPlayerNotificationProvider.mediaButtonPreferences(
+    private fun mediaButtonPreferencesFor(context: Context): List<CommandButton> {
+        val player = exoPlayer
+        return SaPlayerNotificationProvider.mediaButtonPreferences(
             context = context,
             style = notificationSettings.style,
             showShuffle = notificationSettings.showShuffleButton,
             showRepeat = notificationSettings.showRepeatButton,
+            shuffleEnabled = player?.shuffleModeEnabled == true,
+            repeatMode = playerRepeatMode(player),
         )
+    }
+
+    private fun playerRepeatMode(player: Player?): RepeatMode = when (player?.repeatMode) {
+        Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+        Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+        else -> RepeatMode.OFF
+    }
 
     private fun notificationStatus(): SaPlayerNotificationProvider.NotificationStatus {
         val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -800,11 +818,7 @@ class PlaybackService : MediaSessionService() {
                 isPowerSaveMode(),
             ),
             shuffleEnabled = player?.shuffleModeEnabled == true,
-            repeatMode = when (player?.repeatMode) {
-                Player.REPEAT_MODE_ALL -> RepeatMode.ALL
-                Player.REPEAT_MODE_ONE -> RepeatMode.ONE
-                else -> RepeatMode.OFF
-            },
+            repeatMode = playerRepeatMode(player),
         )
     }
 

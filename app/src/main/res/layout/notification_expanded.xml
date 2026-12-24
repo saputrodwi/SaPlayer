@@ -93,9 +93,9 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:background="@android:color/transparent"
-            android:contentDescription="@string/action_shuffle"
+            android:contentDescription="@string/action_shuffle_off"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_sa_shuffle"
+            android:src="@drawable/ic_notif_shuffle_off"
             android:tint="@color/notification_on_background" />
 
         <ImageButton
@@ -136,9 +136,9 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:background="@android:color/transparent"
-            android:contentDescription="@string/action_repeat"
+            android:contentDescription="@string/action_repeat_off"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_sa_repeat"
+            android:src="@drawable/ic_notif_repeat_off"
             android:tint="@color/notification_on_background" />
     </LinearLayout>
 </LinearLayout>
