@@ -10,26 +10,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +58,7 @@ import com.saplayer.app.player.SleepTimerState
 import com.saplayer.app.player.formatDuration
 import com.saplayer.app.ui.artwork.AlbumArtwork
 import com.saplayer.app.ui.artwork.MusicNotePlaceholder
+import com.saplayer.app.ui.components.SaSlider
 import com.saplayer.app.ui.theme.LocalGradientColors
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
@@ -74,7 +71,7 @@ fun PlayerTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+            .padding(horizontal = Spacing.xs, vertical = Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
@@ -89,6 +86,16 @@ fun PlayerTopBar(
                 )
             }
         }
+        Text(
+            text = stringResource(R.string.now_playing),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .padding(start = if (onBack != null) Spacing.xs else Spacing.lg)
+                .semantics { heading() },
+        )
         Spacer(modifier = Modifier.weight(1f))
     }
 }
@@ -129,14 +136,36 @@ fun NowPlayingBody(
         0f
     }
     val shownFraction = dragFraction ?: progress
+    val shownPositionMs = (shownFraction * durationMs).toLong()
+    val progressDescription = stringResource(
+        R.string.player_progress_description,
+        formatDuration(shownPositionMs),
+        formatDuration(durationMs),
+    )
     Column(
         modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
+            .fillMaxSize()
+            .padding(horizontal = Spacing.xl, vertical = Spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ArtworkTile(artworkRef = artworkRef)
-        Spacer(modifier = Modifier.height(Spacing.xl))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                val side = minOf(maxWidth, maxHeight, Sizes.artworkMax)
+                ArtworkTile(
+                    artworkRef = artworkRef,
+                    modifier = Modifier.size(side),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(Spacing.md))
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
@@ -221,8 +250,8 @@ fun NowPlayingBody(
                 onClick = onOpenSleepTimer ?: {},
             )
         }
-        Spacer(modifier = Modifier.height(Spacing.lg))
-        Slider(
+        Spacer(modifier = Modifier.height(Spacing.sm))
+        SaSlider(
             value = shownFraction,
             onValueChange = { dragFraction = it },
             onValueChangeFinished = {
@@ -233,21 +262,25 @@ fun NowPlayingBody(
                 dragFraction = null
             },
             modifier = Modifier.fillMaxWidth(),
+            valueRange = 0f..1f,
             enabled = durationKnown,
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-            ),
+            animateChanges = durationKnown && dragFraction == null && isPlaying,
+            contentDescription = progressDescription,
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.xs),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = formatDuration((shownFraction * durationMs).toLong()),
+                text = formatDuration(shownPositionMs),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (durationKnown) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
             Text(
                 text = formatDuration(durationMs),
@@ -255,7 +288,7 @@ fun NowPlayingBody(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(modifier = Modifier.height(Spacing.lg))
+        Spacer(modifier = Modifier.height(Spacing.md))
         TransportControls(
             isPlaying = isPlaying,
             isBuffering = isBuffering,
@@ -303,7 +336,7 @@ fun NowPlayingBody(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(Spacing.md))
+        Spacer(modifier = Modifier.height(Spacing.xs))
     }
 }
 
@@ -353,10 +386,7 @@ private fun ArtworkTile(
 ) {
     AlbumArtwork(
         ref = artworkRef,
-        modifier = modifier
-            .widthIn(max = Sizes.artworkMax)
-            .fillMaxWidth()
-            .aspectRatio(1f),
+        modifier = modifier,
         placeholder = { MusicNotePlaceholder(glyphSize = Sizes.artworkGlyph) },
         shape = MaterialTheme.shapes.extraLarge,
         contentDescription = stringResource(R.string.album_artwork),

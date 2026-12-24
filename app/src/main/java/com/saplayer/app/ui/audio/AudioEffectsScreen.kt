@@ -25,8 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +54,7 @@ import com.saplayer.app.domain.model.EFFECT_STRENGTH_MAX
 import com.saplayer.app.domain.model.EqualizerPreset
 import com.saplayer.app.player.AudioEffectCapabilities
 import com.saplayer.app.player.AudioEffectsState
+import com.saplayer.app.ui.components.SaSlider
 import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
@@ -129,8 +128,8 @@ fun AudioEffectsScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.xxl),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                    .padding(bottom = Spacing.huge),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xl),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     SwitchRow(
@@ -198,7 +197,7 @@ fun AudioEffectsScreen(
                                 style = MaterialTheme.typography.labelLarge,
                             )
                         }
-                        Spacer(modifier = Modifier.height(Spacing.xs))
+                        Spacer(modifier = Modifier.height(Spacing.sm))
                     }
                     Text(
                         text = stringResource(R.string.audio_external_hint),
@@ -214,12 +213,12 @@ fun AudioEffectsScreen(
                         checked = settings.gaplessEnabled,
                         onCheckedChange = onGaplessChange,
                     )
-                    Spacer(modifier = Modifier.height(Spacing.md))
+                    Spacer(modifier = Modifier.height(Spacing.lg))
                     CrossfadeControl(
                         seconds = settings.crossfadeSeconds,
                         onCommit = onCrossfadeChange,
                     )
-                    Spacer(modifier = Modifier.height(Spacing.md))
+                    Spacer(modifier = Modifier.height(Spacing.lg))
                     PlaybackRateSlider(
                         title = stringResource(R.string.audio_speed_title),
                         description = stringResource(R.string.audio_speed_desc),
@@ -230,7 +229,7 @@ fun AudioEffectsScreen(
                         snapPercent = { PlaybackSpeedRules.snapPercent(it) },
                         onCommit = onPlaybackSpeedChange,
                     )
-                    Spacer(modifier = Modifier.height(Spacing.md))
+                    Spacer(modifier = Modifier.height(Spacing.lg))
                     PlaybackRateSlider(
                         title = stringResource(R.string.audio_pitch_title),
                         description = stringResource(R.string.audio_pitch_desc),
@@ -252,7 +251,7 @@ fun AudioEffectsScreen(
                             modifier = Modifier.padding(horizontal = Spacing.xs),
                         )
                     }
-                    Spacer(modifier = Modifier.height(Spacing.md))
+                    Spacer(modifier = Modifier.height(Spacing.lg))
                     SwitchRow(
                         title = stringResource(R.string.audio_resume_reconnect_title),
                         description = stringResource(R.string.audio_resume_reconnect_desc),
@@ -316,7 +315,7 @@ private fun AudioSection(
                 .padding(horizontal = Spacing.xs)
                 .semantics { heading() },
         )
-        Spacer(modifier = Modifier.height(Spacing.xs))
+        Spacer(modifier = Modifier.height(Spacing.sm))
         content()
     }
 }
@@ -435,7 +434,7 @@ private fun EqualizerBands(
     }
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         frequencies.forEachIndexed { index, frequencyHz ->
             val levelsWith = { newLevelMb: Int ->
@@ -481,7 +480,10 @@ private fun BandSliderRow(
     } else {
         low
     }
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -500,7 +502,7 @@ private fun BandSliderRow(
         }
         if (hasRange) {
             val label = EqualizerCurves.formatBandFrequency(frequencyHz)
-            Slider(
+            SaSlider(
                 value = currentValue,
                 onValueChange = { raw ->
                     dragValue = raw
@@ -516,11 +518,7 @@ private fun BandSliderRow(
                     onCommit(committed)
                 },
                 valueRange = low..high,
-                colors = sliderColors(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = Spacing.touchTarget)
-                    .semantics { contentDescription = label },
+                modifier = Modifier.semantics { contentDescription = label },
             )
         }
     }
@@ -541,14 +539,17 @@ private fun StrengthSlider(
     val baseStrength = pendingCommit ?: strength
     val currentValue = (dragValue ?: baseStrength.toFloat()).coerceIn(0f, maxStrength)
     val percent = (currentValue / maxStrength * 100f).roundToInt().coerceIn(0, 100)
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
         Text(
             text = stringResource(R.string.audio_percent, percent),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.End),
         )
-        Slider(
+        SaSlider(
             value = currentValue,
             onValueChange = { raw ->
                 dragValue = raw
@@ -564,11 +565,7 @@ private fun StrengthSlider(
                 onCommit(committed)
             },
             valueRange = 0f..maxStrength,
-            colors = sliderColors(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = Spacing.touchTarget)
-                .semantics { contentDescription = label },
+            modifier = Modifier.semantics { contentDescription = label },
         )
     }
 }
@@ -587,7 +584,10 @@ private fun CrossfadeControl(
     val currentValue = (dragValue ?: baseSeconds.toFloat()).coerceIn(0f, maxSeconds)
     val rounded = currentValue.roundToInt().coerceIn(0, CrossfadeRules.MAX_SECONDS)
     val label = stringResource(R.string.audio_crossfade_title)
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -613,7 +613,7 @@ private fun CrossfadeControl(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Slider(
+        SaSlider(
             value = currentValue,
             onValueChange = { dragValue = it },
             onValueChangeFinished = {
@@ -625,11 +625,7 @@ private fun CrossfadeControl(
                 onCommit(committed)
             },
             valueRange = 0f..maxSeconds,
-            colors = sliderColors(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = Spacing.touchTarget)
-                .semantics { contentDescription = label },
+            modifier = Modifier.semantics { contentDescription = label },
         )
     }
 }
@@ -654,7 +650,10 @@ private fun PlaybackRateSlider(
     val basePercent = pendingCommit ?: percent
     val currentValue = (dragPercent ?: basePercent.toFloat()).coerceIn(minValue, maxValue)
     val shownPercent = snapPercent(currentValue.roundToInt())
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -679,7 +678,7 @@ private fun PlaybackRateSlider(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Slider(
+        SaSlider(
             value = currentValue,
             onValueChange = { dragPercent = it },
             onValueChangeFinished = {
@@ -691,21 +690,10 @@ private fun PlaybackRateSlider(
                 onCommit(committed)
             },
             valueRange = minValue..maxValue,
-            colors = sliderColors(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = Spacing.touchTarget)
-                .semantics { contentDescription = title },
+            modifier = Modifier.semantics { contentDescription = title },
         )
     }
 }
-
-@Composable
-private fun sliderColors() = SliderDefaults.colors(
-    thumbColor = MaterialTheme.colorScheme.primary,
-    activeTrackColor = MaterialTheme.colorScheme.primary,
-    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-)
 
 @StringRes
 private fun EqualizerPreset.labelRes(): Int = when (this) {
