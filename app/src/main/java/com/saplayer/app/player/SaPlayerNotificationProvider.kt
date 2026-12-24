@@ -302,9 +302,9 @@ class SaPlayerNotificationProvider(
         )
         views.setTextViewText(R.id.notif_compact_title, title)
         views.setTextViewText(R.id.notif_compact_text, contentText)
-        bindAction(views, R.id.notif_compact_prev, buttons, actions, NotificationButton.PREVIOUS)
+        bindAction(views, R.id.notif_compact_prev, buttons, actions, NotificationButton.PREVIOUS, status)
         bindPlayPause(views, R.id.notif_compact_play_pause, buttons, actions, status)
-        bindAction(views, R.id.notif_compact_next, buttons, actions, NotificationButton.NEXT)
+        bindAction(views, R.id.notif_compact_next, buttons, actions, NotificationButton.NEXT, status)
         return views
     }
 
