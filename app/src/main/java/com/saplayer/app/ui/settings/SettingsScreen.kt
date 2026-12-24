@@ -655,7 +655,7 @@ private fun NotificationStylePreview(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (rich && showShuffle) {
-                NotificationPreviewControl(iconRes = R.drawable.ic_notif_shuffle_off)
+                NotificationPreviewControl(iconRes = R.drawable.ic_sa_shuffle)
             }
             NotificationPreviewControl(iconRes = R.drawable.ic_sa_skip_previous)
             NotificationPreviewControl(
@@ -664,7 +664,7 @@ private fun NotificationStylePreview(
             )
             NotificationPreviewControl(iconRes = R.drawable.ic_sa_skip_next)
             if (rich && showRepeat) {
-                NotificationPreviewControl(iconRes = R.drawable.ic_notif_repeat_off)
+                NotificationPreviewControl(iconRes = R.drawable.ic_sa_repeat)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
