@@ -51,7 +51,8 @@
         android:background="@android:color/transparent"
         android:contentDescription="@string/action_previous"
         android:scaleType="centerInside"
-        android:src="@drawable/ic_skip_previous" />
+        android:src="@drawable/ic_sa_skip_previous"
+        android:tint="@color/notification_on_background" />
 
     <ImageButton
         android:id="@+id/notif_compact_play_pause"
@@ -69,5 +70,6 @@
         android:background="@android:color/transparent"
         android:contentDescription="@string/action_next"
         android:scaleType="centerInside"
-        android:src="@drawable/ic_skip_next" />
+        android:src="@drawable/ic_sa_skip_next"
+        android:tint="@color/notification_on_background" />
 </LinearLayout>

@@ -209,7 +209,7 @@ private fun CompactWidget(snapshot: WidgetSnapshot, theme: WidgetTheme) {
         }
         if (snapshot.hasTrack) {
             WidgetIcon(
-                iconRes = R.drawable.ic_skip_previous,
+                iconRes = R.drawable.ic_sa_skip_previous,
                 action = actionRunCallback<WidgetPreviousAction>(),
                 contentDescription = context.getString(R.string.action_previous),
                 tint = colors.onBackground,
@@ -227,7 +227,7 @@ private fun CompactWidget(snapshot: WidgetSnapshot, theme: WidgetTheme) {
                 iconPadding = Spacing.md,
             )
             WidgetIcon(
-                iconRes = R.drawable.ic_skip_next,
+                iconRes = R.drawable.ic_sa_skip_next,
                 action = actionRunCallback<WidgetNextAction>(),
                 contentDescription = context.getString(R.string.action_next),
                 tint = colors.onBackground,
@@ -407,7 +407,7 @@ private fun WidgetControls(snapshot: WidgetSnapshot, colors: WidgetColors, iconS
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WidgetIcon(
-            iconRes = R.drawable.ic_shuffle,
+            iconRes = R.drawable.ic_sa_shuffle,
             action = actionRunCallback<WidgetShuffleAction>(),
             contentDescription = context.getString(R.string.action_shuffle),
             tint = if (snapshot.shuffleEnabled) colors.primary else colors.onSurfaceVariant,
@@ -415,7 +415,7 @@ private fun WidgetControls(snapshot: WidgetSnapshot, colors: WidgetColors, iconS
             iconPadding = iconSize * 0.25f,
         )
         WidgetIcon(
-            iconRes = R.drawable.ic_skip_previous,
+            iconRes = R.drawable.ic_sa_skip_previous,
             action = actionRunCallback<WidgetPreviousAction>(),
             contentDescription = context.getString(R.string.action_previous),
             tint = colors.onBackground,
@@ -433,7 +433,7 @@ private fun WidgetControls(snapshot: WidgetSnapshot, colors: WidgetColors, iconS
             iconPadding = iconSize * 0.25f,
         )
         WidgetIcon(
-            iconRes = R.drawable.ic_skip_next,
+            iconRes = R.drawable.ic_sa_skip_next,
             action = actionRunCallback<WidgetNextAction>(),
             contentDescription = context.getString(R.string.action_next),
             tint = colors.onBackground,
@@ -442,9 +442,9 @@ private fun WidgetControls(snapshot: WidgetSnapshot, colors: WidgetColors, iconS
         )
         WidgetIcon(
             iconRes = if (snapshot.repeatOrdinal == 2) {
-                R.drawable.ic_repeat_one
+                R.drawable.ic_sa_repeat_one
             } else {
-                R.drawable.ic_repeat
+                R.drawable.ic_sa_repeat
             },
             action = actionRunCallback<WidgetRepeatAction>(),
             contentDescription = context.getString(R.string.action_repeat),
@@ -617,7 +617,7 @@ private object WidgetTileCache {
             radius,
             paint,
         )
-        val glyph = ContextCompat.getDrawable(appContext, R.drawable.ic_music_note)
+        val glyph = ContextCompat.getDrawable(appContext, R.drawable.ic_sa_song)
         if (glyph != null) {
             val glyphSize = (size * 0.4f).toInt()
             val left = (size - glyphSize) / 2

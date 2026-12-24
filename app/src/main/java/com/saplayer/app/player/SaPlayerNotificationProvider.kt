@@ -372,7 +372,7 @@ class SaPlayerNotificationProvider(
         if (hasShuffle) {
             views.setImageViewResource(
                 R.id.notif_shuffle,
-                if (status.shuffleEnabled) R.drawable.ic_shuffle else R.drawable.ic_shuffle_off,
+                if (status.shuffleEnabled) R.drawable.ic_sa_shuffle else R.drawable.ic_sa_shuffle_off,
             )
             bindAction(views, R.id.notif_shuffle, buttons, actions, NotificationButton.SHUFFLE)
         }
@@ -447,9 +447,9 @@ class SaPlayerNotificationProvider(
                 mediaSession,
                 customCommandButton(
                     iconRes = if (status.shuffleEnabled) {
-                        R.drawable.ic_shuffle
+                        R.drawable.ic_sa_shuffle
                     } else {
-                        R.drawable.ic_shuffle_off
+                        R.drawable.ic_sa_shuffle_off
                     },
                     titleRes = R.string.action_shuffle,
                     command = TOGGLE_SHUFFLE_COMMAND,
@@ -465,7 +465,7 @@ class SaPlayerNotificationProvider(
             )
             NotificationButton.PREVIOUS -> actionFactory.createMediaAction(
                 mediaSession,
-                IconCompat.createWithResource(appContext, R.drawable.ic_skip_previous),
+                IconCompat.createWithResource(appContext, R.drawable.ic_sa_skip_previous),
                 appContext.getString(R.string.action_previous),
                 Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
             )
@@ -482,7 +482,7 @@ class SaPlayerNotificationProvider(
             )
             NotificationButton.NEXT -> actionFactory.createMediaAction(
                 mediaSession,
-                IconCompat.createWithResource(appContext, R.drawable.ic_skip_next),
+                IconCompat.createWithResource(appContext, R.drawable.ic_sa_skip_next),
                 appContext.getString(R.string.action_next),
                 Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
             )
@@ -550,9 +550,9 @@ class SaPlayerNotificationProvider(
     }
 
     private fun repeatIcon(repeatMode: RepeatMode): Int = when (repeatMode) {
-        RepeatMode.OFF -> R.drawable.ic_repeat_off
-        RepeatMode.ALL -> R.drawable.ic_repeat
-        RepeatMode.ONE -> R.drawable.ic_repeat_one
+        RepeatMode.OFF -> R.drawable.ic_sa_repeat_off
+        RepeatMode.ALL -> R.drawable.ic_sa_repeat
+        RepeatMode.ONE -> R.drawable.ic_sa_repeat_one
     }
 
     private fun displayCover(
@@ -648,7 +648,7 @@ class SaPlayerNotificationProvider(
             radius,
             paint,
         )
-        val glyph = ContextCompat.getDrawable(appContext, R.drawable.ic_music_note)
+        val glyph = ContextCompat.getDrawable(appContext, R.drawable.ic_sa_song)
         if (glyph != null) {
             val glyphSize = (sizePx * COVER_GLYPH_RATIO).toInt()
             val left = (sizePx - glyphSize) / 2
@@ -756,12 +756,12 @@ class SaPlayerNotificationProvider(
             NotificationPolicy.expandedButtons(style, showShuffle, showRepeat).map { button ->
                 when (button) {
                     NotificationButton.SHUFFLE -> CommandButton.Builder()
-                        .setIconResId(R.drawable.ic_shuffle)
+                        .setIconResId(R.drawable.ic_sa_shuffle)
                         .setDisplayName(context.getString(R.string.action_shuffle))
                         .setSessionCommand(TOGGLE_SHUFFLE_COMMAND)
                         .build()
                     NotificationButton.PREVIOUS -> CommandButton.Builder()
-                        .setIconResId(R.drawable.ic_skip_previous)
+                        .setIconResId(R.drawable.ic_sa_skip_previous)
                         .setDisplayName(context.getString(R.string.action_previous))
                         .setPlayerCommand(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
                         .build()
@@ -771,12 +771,12 @@ class SaPlayerNotificationProvider(
                         .setPlayerCommand(Player.COMMAND_PLAY_PAUSE)
                         .build()
                     NotificationButton.NEXT -> CommandButton.Builder()
-                        .setIconResId(R.drawable.ic_skip_next)
+                        .setIconResId(R.drawable.ic_sa_skip_next)
                         .setDisplayName(context.getString(R.string.action_next))
                         .setPlayerCommand(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
                         .build()
                     NotificationButton.REPEAT -> CommandButton.Builder()
-                        .setIconResId(R.drawable.ic_repeat)
+                        .setIconResId(R.drawable.ic_sa_repeat)
                         .setDisplayName(context.getString(R.string.action_repeat))
                         .setSessionCommand(TOGGLE_REPEAT_COMMAND)
                         .build()
