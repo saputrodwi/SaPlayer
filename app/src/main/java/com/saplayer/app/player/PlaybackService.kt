@@ -483,13 +483,19 @@ class PlaybackService : MediaSessionService() {
 
     private fun handleSleepTimerCommand(command: SleepTimerCommand) {
         when (command) {
-            is SleepTimerCommand.StartCountdown -> startSleepCountdown(command.minutes)
-            SleepTimerCommand.StopAfterCurrentTrack -> {
+            is SleepTimerCommand.StartCountdown -> {
+                startSleepCountdown(command.minutes, command.fadeOutEnabled)
+            }
+            is SleepTimerCommand.StopAfterCurrentTrack -> {
                 cancelCountdown()
                 sleepTimerController.updateState(
-                    SleepTimerState(type = SleepTimerType.AFTER_CURRENT_TRACK),
+                    SleepTimerState(
+                        type = SleepTimerType.AFTER_CURRENT_TRACK,
+                        fadeOutEnabled = command.fadeOutEnabled,
+                    ),
                 )
                 syncPauseAtEnd()
+                syncVolumeTicker()
                 updateOutputVolume()
                 refreshNotification()
             }
@@ -499,9 +505,11 @@ class PlaybackService : MediaSessionService() {
                     SleepTimerState(
                         type = SleepTimerType.AFTER_SONGS,
                         remainingSongs = SleepTimerRules.clampSongCount(command.count),
+                        fadeOutEnabled = command.fadeOutEnabled,
                     ),
                 )
                 syncPauseAtEnd()
+                syncVolumeTicker()
                 updateOutputVolume()
                 refreshNotification()
             }
@@ -509,15 +517,21 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    private fun startSleepCountdown(minutes: Int) {
+    private fun startSleepCountdown(minutes: Int, fadeOutEnabled: Boolean) {
         cancelCountdown()
         val totalMs = SleepTimerRules.clampMinutes(minutes) * 60_000L
         countdownRemainingMs = totalMs
         lastNotifiedSecond = SleepTimerRules.displaySeconds(totalMs)
         sleepTimerController.updateState(
-            SleepTimerState(type = SleepTimerType.COUNTDOWN, remainingMs = totalMs),
+            SleepTimerState(
+                type = SleepTimerType.COUNTDOWN,
+                remainingMs = totalMs,
+                totalMs = totalMs,
+                fadeOutEnabled = fadeOutEnabled,
+            ),
         )
         syncPauseAtEnd()
+        syncVolumeTicker()
         updateOutputVolume()
         refreshNotification()
         sleepTimerJob = serviceScope.launch {
@@ -537,7 +551,12 @@ class PlaybackService : MediaSessionService() {
                 if (shownSecond != lastNotifiedSecond) {
                     lastNotifiedSecond = shownSecond
                     sleepTimerController.updateState(
-                        SleepTimerState(type = SleepTimerType.COUNTDOWN, remainingMs = remaining),
+                        SleepTimerState(
+                            type = SleepTimerType.COUNTDOWN,
+                            remainingMs = remaining,
+                            totalMs = totalMs,
+                            fadeOutEnabled = fadeOutEnabled,
+                        ),
                     )
                     refreshNotification()
                 }
@@ -561,6 +580,7 @@ class PlaybackService : MediaSessionService() {
         exoPlayer?.pause()
         sleepTimerController.updateState(SleepTimerState())
         syncPauseAtEnd()
+        syncVolumeTicker()
         updateOutputVolume()
         refreshNotification()
     }
@@ -579,6 +599,7 @@ class PlaybackService : MediaSessionService() {
             }
         }
         syncPauseAtEnd()
+        syncVolumeTicker()
         updateOutputVolume()
         refreshNotification()
     }
@@ -597,6 +618,7 @@ class PlaybackService : MediaSessionService() {
                     SleepTimerState(
                         type = SleepTimerType.AFTER_SONGS,
                         remainingSongs = remainingAfter,
+                        fadeOutEnabled = state.fadeOutEnabled,
                     ),
                 )
                 val player = exoPlayer
@@ -618,6 +640,7 @@ class PlaybackService : MediaSessionService() {
                 }
                 player.setPauseAtEndOfMediaItems(true)
                 player.play()
+                syncVolumeTicker()
                 updateOutputVolume()
                 refreshNotification()
             }
@@ -654,7 +677,13 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun syncVolumeTicker() {
-        val shouldRun = currentSettings.crossfadeSeconds > 0 && exoPlayer?.isPlaying == true
+        val sleepState = sleepTimerController.state.value
+        val sleepFadeActive = sleepState.fadeOutEnabled && (
+            sleepState.type == SleepTimerType.AFTER_CURRENT_TRACK ||
+                (sleepState.type == SleepTimerType.AFTER_SONGS && sleepState.remainingSongs <= 1)
+            )
+        val shouldRun = (currentSettings.crossfadeSeconds > 0 || sleepFadeActive) &&
+            exoPlayer?.isPlaying == true
         if (shouldRun) {
             if (volumeTickerJob?.isActive != true) {
                 volumeTickerJob = serviceScope.launch {
@@ -673,13 +702,7 @@ class PlaybackService : MediaSessionService() {
     private fun updateOutputVolume() {
         val player = exoPlayer ?: return
         val sleepState = sleepTimerController.state.value
-        val sleepGain = if (sleepState.type == SleepTimerType.COUNTDOWN) {
-            SleepTimerRules.countdownGain(
-                countdownRemainingMs.takeIf { it > 0L } ?: sleepState.remainingMs,
-            )
-        } else {
-            1f
-        }
+        val sleepGain = sleepTimerGain(player, sleepState)
         val crossfadeSeconds = currentSettings.crossfadeSeconds
         var crossfadeGain = 1f
         if (crossfadeSeconds > 0) {
@@ -700,6 +723,30 @@ class PlaybackService : MediaSessionService() {
         if (abs(player.volume - gain) > VOLUME_EPSILON) {
             player.volume = gain
         }
+    }
+
+    private fun sleepTimerGain(player: Player, state: SleepTimerState): Float {
+        if (!state.fadeOutEnabled) return 1f
+        return when (state.type) {
+            SleepTimerType.COUNTDOWN -> SleepTimerRules.countdownGain(
+                countdownRemainingMs.takeIf { it > 0L } ?: state.remainingMs,
+            )
+            SleepTimerType.AFTER_CURRENT_TRACK -> trackEndFadeGain(player)
+            SleepTimerType.AFTER_SONGS -> if (state.remainingSongs <= 1) {
+                trackEndFadeGain(player)
+            } else {
+                1f
+            }
+            SleepTimerType.OFF -> 1f
+        }
+    }
+
+    private fun trackEndFadeGain(player: Player): Float {
+        val duration = player.duration
+        if (duration <= 0L) return 1f
+        val remainingMs = (duration - player.currentPosition.coerceAtLeast(0L))
+            .coerceAtLeast(0L)
+        return SleepTimerRules.countdownGain(remainingMs)
     }
 
     private fun recordCurrentPlayIfNeeded() {

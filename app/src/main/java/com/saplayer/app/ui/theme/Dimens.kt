@@ -27,6 +27,8 @@ object Sizes {
     val cardBorderWidth = 1.dp
     val selectedBorderWidth = 2.dp
     val themeSwatch = 72.dp
+    val sleepTimerRing = 176.dp
+    val sleepTimerRingStroke = 8.dp
     val dialogListMaxHeight = 320.dp
 }
 

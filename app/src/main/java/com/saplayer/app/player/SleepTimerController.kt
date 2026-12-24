@@ -19,14 +19,27 @@ data class SleepTimerState(
     val type: SleepTimerType = SleepTimerType.OFF,
     val remainingMs: Long = 0L,
     val remainingSongs: Int = 0,
+    val totalMs: Long = 0L,
+    val fadeOutEnabled: Boolean = true,
 ) {
     val isActive: Boolean get() = type != SleepTimerType.OFF
 }
 
 sealed interface SleepTimerCommand {
-    data class StartCountdown(val minutes: Int) : SleepTimerCommand
-    data object StopAfterCurrentTrack : SleepTimerCommand
-    data class StopAfterSongs(val count: Int) : SleepTimerCommand
+    data class StartCountdown(
+        val minutes: Int,
+        val fadeOutEnabled: Boolean = true,
+    ) : SleepTimerCommand
+
+    data class StopAfterCurrentTrack(
+        val fadeOutEnabled: Boolean = true,
+    ) : SleepTimerCommand
+
+    data class StopAfterSongs(
+        val count: Int,
+        val fadeOutEnabled: Boolean = true,
+    ) : SleepTimerCommand
+
     data object Cancel : SleepTimerCommand
 }
 
@@ -49,16 +62,26 @@ class SleepTimerController @Inject constructor() {
         }
     }
 
-    fun startCountdown(minutes: Int) {
-        dispatch(SleepTimerCommand.StartCountdown(SleepTimerRules.clampMinutes(minutes)))
+    fun startCountdown(minutes: Int, fadeOutEnabled: Boolean = true) {
+        dispatch(
+            SleepTimerCommand.StartCountdown(
+                minutes = SleepTimerRules.clampMinutes(minutes),
+                fadeOutEnabled = fadeOutEnabled,
+            ),
+        )
     }
 
-    fun stopAfterCurrentTrack() {
-        dispatch(SleepTimerCommand.StopAfterCurrentTrack)
+    fun stopAfterCurrentTrack(fadeOutEnabled: Boolean = true) {
+        dispatch(SleepTimerCommand.StopAfterCurrentTrack(fadeOutEnabled))
     }
 
-    fun stopAfterSongs(count: Int) {
-        dispatch(SleepTimerCommand.StopAfterSongs(SleepTimerRules.clampSongCount(count)))
+    fun stopAfterSongs(count: Int, fadeOutEnabled: Boolean = true) {
+        dispatch(
+            SleepTimerCommand.StopAfterSongs(
+                count = SleepTimerRules.clampSongCount(count),
+                fadeOutEnabled = fadeOutEnabled,
+            ),
+        )
     }
 
     fun cancel() {

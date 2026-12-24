@@ -171,12 +171,15 @@
     <string name="sleep_timer_title">Timer tidur</string>
     <string name="sleep_timer_section_countdown">Hitung mundur</string>
     <string name="sleep_timer_preset_minutes">%1$d mnt</string>
-    <string name="sleep_timer_custom_label">Menit (1–720)</string>
-    <string name="sleep_timer_start">Mulai</string>
+    <string name="sleep_timer_start">Mulai timer</string>
     <string name="sleep_timer_section_after">Berhenti setelah</string>
     <string name="sleep_timer_after_current">Setelah lagu ini</string>
-    <string name="sleep_timer_songs_field_label">Lagu (1–99)</string>
-    <string name="sleep_timer_cancel">Matikan timer</string>
+    <string name="sleep_timer_cancel">Batalkan</string>
+    <string name="sleep_timer_fade_label">Volume mengecil perlahan di akhir</string>
+    <string name="sleep_timer_remaining">Sisa waktu</string>
+    <string name="sleep_timer_add_five">+5 mnt</string>
+    <string name="sleep_timer_decrease_songs">Kurangi jumlah lagu</string>
+    <string name="sleep_timer_increase_songs">Tambah jumlah lagu</string>
     <string name="sleep_timer_status_countdown">Tidur %1$s</string>
     <string name="sleep_timer_status_after_song">Tidur: setelah lagu ini</string>
     <string name="sleep_timer_status_songs">Tidur: %1$s</string>
@@ -184,6 +187,9 @@
     <string name="sleep_timer_notification_after_song">Timer tidur: setelah lagu ini</string>
     <string name="sleep_timer_notification_songs">Timer tidur: %1$s</string>
 
+    <plurals name="sleep_timer_after_songs_count">
+        <item quantity="other">Setelah %1$d lagu</item>
+    </plurals>
     <plurals name="sleep_tracks_left">
         <item quantity="other">%1$d lagu lagi</item>
     </plurals>

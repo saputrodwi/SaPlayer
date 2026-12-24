@@ -1,8 +1,16 @@
 package com.saplayer.app.player
 
+import kotlin.math.roundToInt
+
 /** Pure sleep timer math and input parsing, kept free of Android APIs for JVM tests. */
 object SleepTimerRules {
 
+    const val SLIDER_MIN_MINUTES: Int = 5
+    const val SLIDER_MAX_MINUTES: Int = 120
+    const val SLIDER_STEP_MINUTES: Int = 5
+    const val DEFAULT_SLIDER_MINUTES: Int = 30
+    const val EXTEND_STEP_MINUTES: Int = 5
+    val PRESET_MINUTES: List<Int> = listOf(5, 15, 30, 45, 60)
     const val MIN_CUSTOM_MINUTES: Int = 1
     const val MAX_CUSTOM_MINUTES: Int = 720
     const val MIN_SONG_COUNT: Int = 1
@@ -13,6 +21,20 @@ object SleepTimerRules {
     fun clampMinutes(minutes: Int): Int = minutes.coerceIn(MIN_CUSTOM_MINUTES, MAX_CUSTOM_MINUTES)
 
     fun clampSongCount(count: Int): Int = count.coerceIn(MIN_SONG_COUNT, MAX_SONG_COUNT)
+
+    fun snapSliderMinutes(value: Float): Int {
+        val snapped = (value / SLIDER_STEP_MINUTES.toFloat()).roundToInt() * SLIDER_STEP_MINUTES
+        return snapped.coerceIn(SLIDER_MIN_MINUTES, SLIDER_MAX_MINUTES)
+    }
+
+    fun remainingMinutesRoundedUp(remainingMs: Long): Int =
+        if (remainingMs <= 0L) 0 else ((remainingMs + 59_999L) / 60_000L).toInt()
+
+    fun addMinutesToRemaining(remainingMs: Long, extraMinutes: Int): Int =
+        clampMinutes(remainingMinutesRoundedUp(remainingMs) + extraMinutes.coerceAtLeast(0))
+
+    fun countdownProgress(remainingMs: Long, totalMs: Long): Float =
+        if (totalMs <= 0L) 0f else (remainingMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
 
     fun parseMinutesInput(text: String): Int? =
         text.trim().toIntOrNull()?.takeIf { it > 0 }?.let(::clampMinutes)

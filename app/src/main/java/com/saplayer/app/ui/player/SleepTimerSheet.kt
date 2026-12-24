@@ -1,52 +1,56 @@
 package com.saplayer.app.ui.player
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.saplayer.app.R
 import com.saplayer.app.player.SleepTimerRules
@@ -55,7 +59,11 @@ import com.saplayer.app.player.SleepTimerType
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
 
-private val SLEEP_TIMER_PRESET_MINUTES = listOf(5, 10, 15, 30, 45, 60)
+private enum class SleepTimerDraftMode {
+    DURATION,
+    AFTER_CURRENT,
+    AFTER_SONGS,
+}
 
 /** Remaining time / active mode text shared by the Now Playing chip and the sheet header. */
 @Composable
@@ -95,7 +103,7 @@ fun SleepTimerStatusChip(
         },
         leadingIcon = {
             Icon(
-                painter = painterResource(R.drawable.ic_sleep_timer),
+                painter = painterResource(R.drawable.ic_sa_sleep_timer),
                 contentDescription = null,
                 modifier = Modifier.size(Sizes.iconSmall),
             )
@@ -108,21 +116,21 @@ fun SleepTimerStatusChip(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SleepTimerSheet(
     state: SleepTimerState,
     onDismiss: () -> Unit,
-    onStartCountdown: (Int) -> Unit,
-    onStopAfterCurrentTrack: () -> Unit,
-    onStopAfterSongs: (Int) -> Unit,
+    onStartCountdown: (Int, Boolean) -> Unit,
+    onStopAfterCurrentTrack: (Boolean) -> Unit,
+    onStopAfterSongs: (Int, Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var customMinutes by remember { mutableStateOf("") }
-    var songCount by remember { mutableStateOf("1") }
-    val parsedCustomMinutes = SleepTimerRules.parseMinutesInput(customMinutes)
-    val parsedSongCount = SleepTimerRules.parseSongCountInput(songCount)
+    var selectedMinutes by remember { mutableIntStateOf(SleepTimerRules.DEFAULT_SLIDER_MINUTES) }
+    var draftMode by remember { mutableStateOf(SleepTimerDraftMode.DURATION) }
+    var songCount by remember { mutableIntStateOf(1) }
+    var fadeOutEnabled by remember { mutableStateOf(true) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -131,11 +139,10 @@ fun SleepTimerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.lg)
                 .padding(bottom = Spacing.xxl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -154,159 +161,172 @@ fun SleepTimerSheet(
                     modifier = Modifier.size(Spacing.touchTarget),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        painter = painterResource(R.drawable.ic_sa_close),
                         contentDescription = stringResource(R.string.action_close),
                         modifier = Modifier.size(Sizes.iconMedium),
                     )
                 }
             }
             if (state.isActive) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            start = Spacing.lg,
-                            end = Spacing.sm,
-                            top = Spacing.sm,
-                            bottom = Spacing.sm,
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_sleep_timer),
-                            contentDescription = null,
-                            modifier = Modifier.size(Sizes.iconSmall),
-                        )
-                        Spacer(modifier = Modifier.width(Spacing.sm))
-                        Text(
-                            text = sleepTimerStatusText(state),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(
-                            onClick = {
-                                onCancel()
-                                onDismiss()
-                            },
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            ),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_cancel),
-                                style = MaterialTheme.typography.labelLarge,
+                SleepTimerActiveContent(
+                    state = state,
+                    onAddFiveMinutes = {
+                        val newMinutes = if (state.type == SleepTimerType.COUNTDOWN) {
+                            SleepTimerRules.addMinutesToRemaining(
+                                remainingMs = state.remainingMs,
+                                extraMinutes = SleepTimerRules.EXTEND_STEP_MINUTES,
                             )
+                        } else {
+                            SleepTimerRules.EXTEND_STEP_MINUTES
                         }
-                    }
-                }
-            }
-            SectionLabel(text = stringResource(R.string.sleep_timer_section_countdown))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                SLEEP_TIMER_PRESET_MINUTES.forEach { minutes ->
-                    FilterChip(
-                        selected = false,
-                        onClick = {
-                            onStartCountdown(minutes)
-                            onDismiss()
+                        onStartCountdown(newMinutes, state.fadeOutEnabled)
+                    },
+                    onCancel = {
+                        onCancel()
+                        onDismiss()
+                    },
+                )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    SectionLabel(text = stringResource(R.string.sleep_timer_section_countdown))
+                    Text(
+                        text = stringResource(
+                            R.string.sleep_timer_preset_minutes,
+                            selectedMinutes,
+                        ),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Slider(
+                        value = selectedMinutes.toFloat(),
+                        onValueChange = { value ->
+                            selectedMinutes = SleepTimerRules.snapSliderMinutes(value)
+                            draftMode = SleepTimerDraftMode.DURATION
                         },
-                        label = {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_preset_minutes, minutes),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                            )
+                        valueRange = SleepTimerRules.SLIDER_MIN_MINUTES.toFloat()..
+                            SleepTimerRules.SLIDER_MAX_MINUTES.toFloat(),
+                        steps = SLEEP_TIMER_SLIDER_STEPS,
+                        colors = SliderDefaults.colors(
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    SleepTimerPresetRow(
+                        selectedMinutes = selectedMinutes.takeIf {
+                            draftMode == SleepTimerDraftMode.DURATION
+                        },
+                        onSelect = { minutes ->
+                            selectedMinutes = minutes
+                            draftMode = SleepTimerDraftMode.DURATION
                         },
                     )
                 }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = customMinutes,
-                    onValueChange = { input ->
-                        if (input.length <= 4 && input.all { it.isDigit() }) {
-                            customMinutes = input
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    label = { Text(stringResource(R.string.sleep_timer_custom_label)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done,
-                    ),
-                )
-                Button(
-                    onClick = {
-                        parsedCustomMinutes?.let { minutes ->
-                            onStartCountdown(minutes)
-                            onDismiss()
-                        }
-                    },
-                    enabled = parsedCustomMinutes != null,
-                    modifier = Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    SectionLabel(text = stringResource(R.string.sleep_timer_section_after))
+                    SleepTimerChoiceRow(
+                        selected = draftMode == SleepTimerDraftMode.AFTER_CURRENT,
+                        onClick = { draftMode = SleepTimerDraftMode.AFTER_CURRENT },
+                        label = stringResource(R.string.sleep_timer_after_current),
+                    )
+                    SleepTimerChoiceRow(
+                        selected = draftMode == SleepTimerDraftMode.AFTER_SONGS,
+                        onClick = { draftMode = SleepTimerDraftMode.AFTER_SONGS },
+                        label = pluralStringResource(
+                            R.plurals.sleep_timer_after_songs_count,
+                            songCount,
+                            songCount,
+                        ),
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        songCount = SleepTimerRules.clampSongCount(songCount - 1)
+                                        draftMode = SleepTimerDraftMode.AFTER_SONGS
+                                    },
+                                    enabled = songCount > SleepTimerRules.MIN_SONG_COUNT,
+                                    modifier = Modifier.size(Spacing.touchTarget),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_sa_minus),
+                                        contentDescription = stringResource(
+                                            R.string.sleep_timer_decrease_songs,
+                                        ),
+                                        modifier = Modifier.size(Sizes.iconMedium),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        songCount = SleepTimerRules.clampSongCount(songCount + 1)
+                                        draftMode = SleepTimerDraftMode.AFTER_SONGS
+                                    },
+                                    enabled = songCount < SleepTimerRules.MAX_SONG_COUNT,
+                                    modifier = Modifier.size(Spacing.touchTarget),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_sa_add),
+                                        contentDescription = stringResource(
+                                            R.string.sleep_timer_increase_songs,
+                                        ),
+                                        modifier = Modifier.size(Sizes.iconMedium),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .toggleable(
+                            value = fadeOutEnabled,
+                            onValueChange = { fadeOutEnabled = it },
+                            role = Role.Switch,
+                        )
+                        .defaultMinSize(minHeight = Spacing.touchTarget)
+                        .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = stringResource(R.string.sleep_timer_start),
-                        style = MaterialTheme.typography.labelLarge,
+                        text = stringResource(R.string.sleep_timer_fade_label),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(modifier = Modifier.width(Spacing.md))
+                    Switch(
+                        checked = fadeOutEnabled,
+                        onCheckedChange = null,
                     )
                 }
-            }
-            SectionLabel(text = stringResource(R.string.sleep_timer_section_after))
-            OutlinedButton(
-                onClick = {
-                    onStopAfterCurrentTrack()
-                    onDismiss()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = Spacing.touchTarget),
-            ) {
-                Text(
-                    text = stringResource(R.string.sleep_timer_after_current),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = songCount,
-                    onValueChange = { input ->
-                        if (input.length <= 2 && input.all { it.isDigit() }) {
-                            songCount = input
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    label = { Text(stringResource(R.string.sleep_timer_songs_field_label)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done,
-                    ),
-                )
                 Button(
                     onClick = {
-                        parsedSongCount?.let { count ->
-                            onStopAfterSongs(count)
-                            onDismiss()
+                        when (draftMode) {
+                            SleepTimerDraftMode.DURATION -> {
+                                onStartCountdown(selectedMinutes, fadeOutEnabled)
+                            }
+                            SleepTimerDraftMode.AFTER_CURRENT -> {
+                                onStopAfterCurrentTrack(fadeOutEnabled)
+                            }
+                            SleepTimerDraftMode.AFTER_SONGS -> {
+                                onStopAfterSongs(songCount, fadeOutEnabled)
+                            }
                         }
+                        onDismiss()
                     },
-                    enabled = parsedSongCount != null,
-                    modifier = Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = Spacing.touchTarget),
                 ) {
                     Text(
                         text = stringResource(R.string.sleep_timer_start),
@@ -315,6 +335,211 @@ fun SleepTimerSheet(
                 }
             }
         }
+    }
+}
+
+private val SLEEP_TIMER_SLIDER_STEPS: Int =
+    (SleepTimerRules.SLIDER_MAX_MINUTES - SleepTimerRules.SLIDER_MIN_MINUTES) /
+        SleepTimerRules.SLIDER_STEP_MINUTES - 1
+
+@Composable
+private fun SleepTimerActiveContent(
+    state: SleepTimerState,
+    onAddFiveMinutes: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isCountdown = state.type == SleepTimerType.COUNTDOWN
+    val progress = if (isCountdown) {
+        SleepTimerRules.countdownProgress(state.remainingMs, state.totalMs)
+            .takeIf { state.totalMs > 0L }
+            ?: 1f
+    } else {
+        1f
+    }
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val progressColor = MaterialTheme.colorScheme.primary
+    val ringStroke = Sizes.sleepTimerRingStroke
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+    ) {
+        Box(
+            modifier = Modifier.size(Sizes.sleepTimerRing),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stroke = Stroke(width = ringStroke.toPx(), cap = StrokeCap.Round)
+                drawArc(
+                    color = trackColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = stroke,
+                )
+                if (progress > 0f) {
+                    drawArc(
+                        color = progressColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress,
+                        useCenter = false,
+                        style = stroke,
+                    )
+                }
+            }
+            if (isCountdown) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                ) {
+                    Text(
+                        text = SleepTimerRules.formatCountdown(state.remainingMs),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.sleep_timer_remaining),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Text(
+                    text = sleepTimerStatusText(state),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = Spacing.xl),
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            FilledTonalButton(
+                onClick = onAddFiveMinutes,
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = Spacing.touchTarget),
+            ) {
+                Text(
+                    text = stringResource(R.string.sleep_timer_add_five),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            OutlinedButton(
+                onClick = onCancel,
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = Spacing.touchTarget),
+            ) {
+                Text(
+                    text = stringResource(R.string.sleep_timer_cancel),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SleepTimerPresetRow(
+    selectedMinutes: Int?,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(Spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+    ) {
+        SleepTimerRules.PRESET_MINUTES.forEach { minutes ->
+            val selected = minutes == selectedMinutes
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(
+                        if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        },
+                    )
+                    .selectable(
+                        selected = selected,
+                        onClick = { onSelect(minutes) },
+                        role = Role.RadioButton,
+                    )
+                    .defaultMinSize(minHeight = Spacing.touchTarget)
+                    .padding(horizontal = Spacing.xxs, vertical = Spacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.sleep_timer_preset_minutes, minutes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SleepTimerChoiceRow(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+            )
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            )
+            .defaultMinSize(minHeight = Spacing.touchTarget)
+            .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = Spacing.xs),
+        )
+        trailing?.invoke()
     }
 }
 

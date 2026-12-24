@@ -531,16 +531,16 @@ class PlayerViewModel @Inject constructor(
         _uiState.update { it.copy(failure = null) }
     }
 
-    fun startSleepTimer(minutes: Int) {
-        sleepTimerController.startCountdown(minutes)
+    fun startSleepTimer(minutes: Int, fadeOutEnabled: Boolean = true) {
+        sleepTimerController.startCountdown(minutes, fadeOutEnabled)
     }
 
-    fun stopAfterCurrentTrack() {
-        sleepTimerController.stopAfterCurrentTrack()
+    fun stopAfterCurrentTrack(fadeOutEnabled: Boolean = true) {
+        sleepTimerController.stopAfterCurrentTrack(fadeOutEnabled)
     }
 
-    fun stopAfterSongs(count: Int) {
-        sleepTimerController.stopAfterSongs(count)
+    fun stopAfterSongs(count: Int, fadeOutEnabled: Boolean = true) {
+        sleepTimerController.stopAfterSongs(count, fadeOutEnabled)
     }
 
     fun cancelSleepTimer() {

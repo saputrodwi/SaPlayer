@@ -61,6 +61,49 @@ class SleepTimerRulesTest {
         assertEquals("1:00:00", SleepTimerRules.formatCountdown(3_600_000L))
     }
 
+
+    @Test
+    fun snapsSliderAndExtendsRemainingMinutes() {
+        assertEquals(5, SleepTimerRules.snapSliderMinutes(0f))
+        assertEquals(30, SleepTimerRules.snapSliderMinutes(28f))
+        assertEquals(30, SleepTimerRules.snapSliderMinutes(31f))
+        assertEquals(120, SleepTimerRules.snapSliderMinutes(200f))
+        assertEquals(4, SleepTimerRules.remainingMinutesRoundedUp(180_500L))
+        assertEquals(0, SleepTimerRules.remainingMinutesRoundedUp(0L))
+        assertEquals(35, SleepTimerRules.addMinutesToRemaining(1_800_000L, 5))
+        assertEquals(720, SleepTimerRules.addMinutesToRemaining(719 * 60_000L, 5))
+    }
+
+    @Test
+    fun countdownProgressTracksTotalAndRemaining() {
+        assertEquals(0.5f, SleepTimerRules.countdownProgress(150_000L, 300_000L), 0.0001f)
+        assertEquals(1f, SleepTimerRules.countdownProgress(400_000L, 300_000L), 0.0001f)
+        assertEquals(0f, SleepTimerRules.countdownProgress(10_000L, 0L), 0.0001f)
+    }
+
+    @Test
+    fun fadeOutFlagIsForwardedInCommands() {
+        val controller = SleepTimerController()
+        val commands = mutableListOf<SleepTimerCommand>()
+        controller.setCommandHandler { commands.add(it) }
+        controller.startCountdown(15, fadeOutEnabled = false)
+        controller.stopAfterCurrentTrack(fadeOutEnabled = false)
+        controller.stopAfterSongs(2, fadeOutEnabled = false)
+        assertEquals(SleepTimerCommand.StartCountdown(15, false), commands[0])
+        assertEquals(SleepTimerCommand.StopAfterCurrentTrack(false), commands[1])
+        assertEquals(SleepTimerCommand.StopAfterSongs(2, false), commands[2])
+
+        val active = SleepTimerState(
+            type = SleepTimerType.COUNTDOWN,
+            remainingMs = 120_000L,
+            totalMs = 300_000L,
+            fadeOutEnabled = false,
+        )
+        controller.updateState(active)
+        assertEquals(300_000L, controller.state.value.totalMs)
+        assertFalse(controller.state.value.fadeOutEnabled)
+    }
+
     @Test
     fun controllerClampsCommandsAndTracksState() {
         val controller = SleepTimerController()
@@ -72,9 +115,9 @@ class SleepTimerRulesTest {
         controller.stopAfterCurrentTrack()
         controller.cancel()
 
-        assertEquals(SleepTimerCommand.StartCountdown(1), commands[0])
-        assertEquals(SleepTimerCommand.StopAfterSongs(99), commands[1])
-        assertEquals(SleepTimerCommand.StopAfterCurrentTrack, commands[2])
+        assertEquals(SleepTimerCommand.StartCountdown(1, true), commands[0])
+        assertEquals(SleepTimerCommand.StopAfterSongs(99, true), commands[1])
+        assertEquals(SleepTimerCommand.StopAfterCurrentTrack(true), commands[2])
         assertEquals(SleepTimerCommand.Cancel, commands[3])
 
         val active = SleepTimerState(type = SleepTimerType.COUNTDOWN, remainingMs = 4_000L)

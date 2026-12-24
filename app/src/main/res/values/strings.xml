@@ -172,12 +172,15 @@
     <string name="sleep_timer_title">Sleep timer</string>
     <string name="sleep_timer_section_countdown">Timer</string>
     <string name="sleep_timer_preset_minutes">%1$d min</string>
-    <string name="sleep_timer_custom_label">Minutes (1–720)</string>
-    <string name="sleep_timer_start">Start</string>
+    <string name="sleep_timer_start">Start timer</string>
     <string name="sleep_timer_section_after">Stop after</string>
     <string name="sleep_timer_after_current">After this song</string>
-    <string name="sleep_timer_songs_field_label">Songs (1–99)</string>
-    <string name="sleep_timer_cancel">Turn off timer</string>
+    <string name="sleep_timer_cancel">Cancel</string>
+    <string name="sleep_timer_fade_label">Fade out volume at the end</string>
+    <string name="sleep_timer_remaining">Time remaining</string>
+    <string name="sleep_timer_add_five">+5 min</string>
+    <string name="sleep_timer_decrease_songs">Decrease song count</string>
+    <string name="sleep_timer_increase_songs">Increase song count</string>
     <string name="sleep_timer_status_countdown">Sleep %1$s</string>
     <string name="sleep_timer_status_after_song">Sleep: after this song</string>
     <string name="sleep_timer_status_songs">Sleep: %1$s</string>
@@ -185,6 +188,10 @@
     <string name="sleep_timer_notification_after_song">Sleep timer: after this song</string>
     <string name="sleep_timer_notification_songs">Sleep timer: %1$s</string>
 
+    <plurals name="sleep_timer_after_songs_count">
+        <item quantity="one">After %1$d song</item>
+        <item quantity="other">After %1$d songs</item>
+    </plurals>
     <plurals name="sleep_tracks_left">
         <item quantity="one">%1$d track left</item>
         <item quantity="other">%1$d tracks left</item>

@@ -143,9 +143,15 @@ fun PlayerRoute(
         showQueue = showQueue,
         onOpenQueue = onOpenQueue,
         sleepTimerState = sleepTimerState,
-        onStartSleepTimer = viewModel::startSleepTimer,
-        onStopAfterCurrentTrack = viewModel::stopAfterCurrentTrack,
-        onStopAfterSongs = viewModel::stopAfterSongs,
+        onStartSleepTimer = { minutes, fadeOut ->
+            viewModel.startSleepTimer(minutes, fadeOut)
+        },
+        onStopAfterCurrentTrack = { fadeOut ->
+            viewModel.stopAfterCurrentTrack(fadeOut)
+        },
+        onStopAfterSongs = { count, fadeOut ->
+            viewModel.stopAfterSongs(count, fadeOut)
+        },
         onCancelSleepTimer = viewModel::cancelSleepTimer,
         modifier = modifier,
     )
@@ -172,9 +178,9 @@ fun PlayerScreen(
     showQueue: Boolean = false,
     onOpenQueue: (() -> Unit)? = null,
     sleepTimerState: SleepTimerState = SleepTimerState(),
-    onStartSleepTimer: (Int) -> Unit = {},
-    onStopAfterCurrentTrack: () -> Unit = {},
-    onStopAfterSongs: (Int) -> Unit = {},
+    onStartSleepTimer: (Int, Boolean) -> Unit = { _, _ -> },
+    onStopAfterCurrentTrack: (Boolean) -> Unit = {},
+    onStopAfterSongs: (Int, Boolean) -> Unit = { _, _ -> },
     onCancelSleepTimer: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -322,9 +328,9 @@ private fun PlayerContent(
     showQueue: Boolean = false,
     onOpenQueue: (() -> Unit)? = null,
     sleepTimerState: SleepTimerState = SleepTimerState(),
-    onStartSleepTimer: (Int) -> Unit = {},
-    onStopAfterCurrentTrack: () -> Unit = {},
-    onStopAfterSongs: (Int) -> Unit = {},
+    onStartSleepTimer: (Int, Boolean) -> Unit = { _, _ -> },
+    onStopAfterCurrentTrack: (Boolean) -> Unit = {},
+    onStopAfterSongs: (Int, Boolean) -> Unit = { _, _ -> },
     onCancelSleepTimer: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
