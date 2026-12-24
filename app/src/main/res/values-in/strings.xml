@@ -309,9 +309,10 @@
     <string name="notification_style_standard">Standar</string>
     <string name="notification_style_standard_desc">Kontrol media sistem dengan sebelumnya, putar/jeda, dan berikutnya.</string>
     <string name="notification_style_rich">Kaya animasi</string>
-    <string name="notification_style_rich_desc">Kartu diperluas dengan sampul, bilah progres, hingga lima kontrol, dan equalizer bergerak.</string>
+    <string name="notification_style_rich_desc">Kartu diperluas dengan sampul, bilah progres, dan hingga lima kontrol.</string>
     <string name="notification_preview_standard_caption">Kartu media sistem standar dengan tiga kontrol pemutaran.</string>
-    <string name="notification_preview_rich_caption">Kartu kaya beranimasi dengan sampul, progres, equalizer, dan kontrol tambahan. Sebagian skin perangkat menggantinya dengan kartu media bawaan.</string>
+    <string name="notification_preview_device_note">Tampilan di HP-mu bisa berbeda; beberapa HP memakai kartu media bawaan sistem.</string>
+    <string name="notification_preview_rich_caption">Kartu kaya dengan sampul, progres, dan kontrol tambahan.</string>
     <string name="notification_dynamic_color">Warna dinamis</string>
     <string name="notification_dynamic_color_desc">Warnai notifikasi mengikuti tema aktif dan warna sampul.</string>
     <string name="notification_lock_screen">Tampilkan di layar kunci</string>

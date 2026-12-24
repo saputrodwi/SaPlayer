@@ -655,7 +655,7 @@ private fun NotificationStylePreview(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (rich && showShuffle) {
-                NotificationPreviewControl(iconRes = R.drawable.ic_sa_shuffle)
+                NotificationPreviewControl(iconRes = R.drawable.ic_notif_shuffle_off)
             }
             NotificationPreviewControl(iconRes = R.drawable.ic_sa_skip_previous)
             NotificationPreviewControl(
@@ -664,20 +664,27 @@ private fun NotificationStylePreview(
             )
             NotificationPreviewControl(iconRes = R.drawable.ic_sa_skip_next)
             if (rich && showRepeat) {
-                NotificationPreviewControl(iconRes = R.drawable.ic_sa_repeat)
+                NotificationPreviewControl(iconRes = R.drawable.ic_notif_repeat_off)
             }
         }
-        Text(
-            text = stringResource(
-                if (rich) {
-                    R.string.notification_preview_rich_caption
-                } else {
-                    R.string.notification_preview_standard_caption
-                },
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(
+                text = stringResource(
+                    if (rich) {
+                        R.string.notification_preview_rich_caption
+                    } else {
+                        R.string.notification_preview_standard_caption
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.notification_preview_device_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

@@ -312,9 +312,10 @@
     <string name="notification_style_standard">Standard</string>
     <string name="notification_style_standard_desc">System media controls with previous, play/pause, and next.</string>
     <string name="notification_style_rich">Rich animated</string>
-    <string name="notification_style_rich_desc">Expanded card with cover art, progress bar, up to five controls, and a moving equalizer.</string>
+    <string name="notification_style_rich_desc">Expanded card with cover art, progress bar, and up to five controls.</string>
     <string name="notification_preview_standard_caption">Standard system media card with previous, play/pause, and next.</string>
-    <string name="notification_preview_rich_caption">Animated rich card with cover, progress, equalizer, and extra controls. Some device skins replace it with their own media card.</string>
+    <string name="notification_preview_device_note">Appearance may vary on your phone; some phones use the built-in system media card.</string>
+    <string name="notification_preview_rich_caption">Rich card with cover, progress, and extra controls.</string>
     <string name="notification_dynamic_color">Dynamic color</string>
     <string name="notification_dynamic_color_desc">Tint the notification with the active theme and cover colors.</string>
     <string name="notification_lock_screen">Show on lock screen</string>
