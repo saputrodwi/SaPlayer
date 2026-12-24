@@ -79,7 +79,8 @@ fun PlayerTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.xs, vertical = Spacing.xxs),
+            .heightIn(min = Spacing.touchTarget)
+            .padding(horizontal = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
@@ -153,27 +154,22 @@ fun NowPlayingBody(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = Spacing.xl, vertical = Spacing.xs),
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             contentAlignment = Alignment.Center,
         ) {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                val side = minOf(maxWidth, maxHeight, Sizes.artworkMax)
-                ArtworkTile(
-                    artworkRef = artworkRef,
-                    modifier = Modifier.size(side),
-                )
-            }
+            val side = minOf(maxWidth, maxHeight, Sizes.artworkMax)
+            ArtworkTile(
+                artworkRef = artworkRef,
+                modifier = Modifier.size(side),
+            )
         }
-        Spacer(modifier = Modifier.height(Spacing.md))
+        Spacer(modifier = Modifier.height(Spacing.sm))
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
@@ -181,7 +177,9 @@ fun NowPlayingBody(
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { heading() },
         )
         Spacer(modifier = Modifier.height(Spacing.xs))
         Text(
@@ -191,6 +189,7 @@ fun NowPlayingBody(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
         )
         if (onToggleFavorite != null || onOpenLyrics != null) {
             Spacer(modifier = Modifier.height(Spacing.sm))
@@ -258,7 +257,7 @@ fun NowPlayingBody(
                 onClick = onOpenSleepTimer ?: {},
             )
         }
-        Spacer(modifier = Modifier.height(Spacing.sm))
+        Spacer(modifier = Modifier.height(Spacing.xs))
         SaSlider(
             value = shownFraction,
             onValueChange = { dragFraction = it },
@@ -296,7 +295,7 @@ fun NowPlayingBody(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(modifier = Modifier.height(Spacing.md))
+        Spacer(modifier = Modifier.height(Spacing.sm))
         TransportControls(
             isPlaying = isPlaying,
             isBuffering = isBuffering,
@@ -344,7 +343,6 @@ fun NowPlayingBody(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(Spacing.xs))
     }
 }
 
@@ -366,7 +364,7 @@ private fun PlayerActionButton(
             .defaultMinSize(minHeight = Spacing.touchTarget)
             .clip(MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+            .padding(horizontal = Spacing.xs, vertical = Spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
