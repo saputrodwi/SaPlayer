@@ -346,11 +346,10 @@ class PlaybackService : MediaSessionService() {
                     Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 SaPlayerNotificationProvider.ACTION_TOGGLE_REPEAT -> {
-                    player.repeatMode = when (player.repeatMode) {
-                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                        else -> Player.REPEAT_MODE_OFF
-                    }
+                    player.repeatMode = player.repeatMode
+                        .toRepeatMode()
+                        .next()
+                        .toPlayerRepeatMode()
                     Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 else -> Futures.immediateFuture(
@@ -788,11 +787,8 @@ class PlaybackService : MediaSessionService() {
         )
     }
 
-    private fun playerRepeatMode(player: Player?): RepeatMode = when (player?.repeatMode) {
-        Player.REPEAT_MODE_ALL -> RepeatMode.ALL
-        Player.REPEAT_MODE_ONE -> RepeatMode.ONE
-        else -> RepeatMode.OFF
-    }
+    private fun playerRepeatMode(player: Player?): RepeatMode =
+        player?.repeatMode?.toRepeatMode() ?: RepeatMode.OFF
 
     private fun notificationStatus(): SaPlayerNotificationProvider.NotificationStatus {
         val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==

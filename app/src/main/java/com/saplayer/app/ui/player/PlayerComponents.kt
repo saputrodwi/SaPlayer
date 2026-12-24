@@ -428,8 +428,20 @@ private fun TransportControls(
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_sa_shuffle),
-                contentDescription = stringResource(R.string.action_shuffle),
+                painter = painterResource(
+                    if (shuffleEnabled) {
+                        R.drawable.ic_sa_shuffle
+                    } else {
+                        R.drawable.ic_sa_shuffle_off
+                    },
+                ),
+                contentDescription = stringResource(
+                    if (shuffleEnabled) {
+                        R.string.action_shuffle_on
+                    } else {
+                        R.string.action_shuffle_off
+                    },
+                ),
                 modifier = Modifier.size(Sizes.iconMedium),
                 tint = if (shuffleEnabled) activeTint else inactiveTint,
             )
@@ -498,10 +510,10 @@ private fun TransportControls(
         ) {
             Icon(
                 painter = painterResource(
-                    if (repeatMode == RepeatMode.ONE) {
-                        R.drawable.ic_sa_repeat_one
-                    } else {
-                        R.drawable.ic_sa_repeat
+                    when (repeatMode) {
+                        RepeatMode.OFF -> R.drawable.ic_sa_repeat_off
+                        RepeatMode.ALL -> R.drawable.ic_sa_repeat
+                        RepeatMode.ONE -> R.drawable.ic_sa_repeat_one
                     },
                 ),
                 contentDescription = repeatDescription,

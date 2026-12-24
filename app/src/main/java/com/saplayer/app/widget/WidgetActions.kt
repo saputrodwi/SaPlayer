@@ -13,6 +13,8 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.saplayer.app.MainActivity
 import com.saplayer.app.player.PlaybackService
+import com.saplayer.app.player.toPlayerRepeatMode
+import com.saplayer.app.player.toRepeatMode
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
@@ -81,11 +83,10 @@ object WidgetPlaybackCommands {
                         controller.shuffleModeEnabled = !controller.shuffleModeEnabled
                     }
                     CYCLE_REPEAT -> {
-                        controller.repeatMode = when (controller.repeatMode) {
-                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                            else -> Player.REPEAT_MODE_OFF
-                        }
+                        controller.repeatMode = controller.repeatMode
+                            .toRepeatMode()
+                            .next()
+                            .toPlayerRepeatMode()
                     }
                 }
             } catch (e: CancellationException) {

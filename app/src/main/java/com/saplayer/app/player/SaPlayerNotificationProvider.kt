@@ -562,11 +562,7 @@ class SaPlayerNotificationProvider(
     }
 
     private fun cycleRepeat(player: Player) {
-        player.repeatMode = when (player.repeatMode) {
-            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-            else -> Player.REPEAT_MODE_OFF
-        }
+        player.repeatMode = player.repeatMode.toRepeatMode().next().toPlayerRepeatMode()
     }
 
     private fun displayCover(

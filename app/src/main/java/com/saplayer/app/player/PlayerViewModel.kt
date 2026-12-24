@@ -603,18 +603,6 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    private fun Int.toRepeatMode(): RepeatMode = when (this) {
-        Player.REPEAT_MODE_ALL -> RepeatMode.ALL
-        Player.REPEAT_MODE_ONE -> RepeatMode.ONE
-        else -> RepeatMode.OFF
-    }
-
-    private fun RepeatMode.toPlayerRepeatMode(): Int = when (this) {
-        RepeatMode.OFF -> Player.REPEAT_MODE_OFF
-        RepeatMode.ALL -> Player.REPEAT_MODE_ALL
-        RepeatMode.ONE -> Player.REPEAT_MODE_ONE
-    }
-
     private fun loadLyrics(uri: String?, force: Boolean = false) {
         if (!force && uri == loadedLyricsUri) return
         loadedLyricsUri = uri
