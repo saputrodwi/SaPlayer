@@ -135,6 +135,7 @@
     <string name="action_close">Close</string>
     <string name="action_open_audio_effects">Audio effects</string>
     <string name="player_action_queue">Queue</string>
+    <string name="player_progress_description">Playback position %1$s of %2$s</string>
     <string name="action_sleep_timer">Sleep timer</string>
     <string name="audio_title">Equalizer &amp; audio</string>
     <string name="audio_effects_title">Audio effects</string>
