@@ -24,6 +24,9 @@ object Sizes {
     val artworkMax = 320.dp
     val artworkGlyph = 72.dp
     val miniProgressHeight = 2.dp
+    val cardBorderWidth = 1.dp
+    val selectedBorderWidth = 2.dp
+    val themeSwatch = 72.dp
     val dialogListMaxHeight = 320.dp
 }
 

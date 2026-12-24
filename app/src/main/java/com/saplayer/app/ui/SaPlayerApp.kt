@@ -317,6 +317,11 @@ private fun SaPlayerRoot(
                 modifier = Modifier.fillMaxSize(),
                 viewModel = settingsViewModel,
                 onBack = { navController.popBackStack() },
+                onOpenAudioEffects = {
+                    navController.navigate(SaPlayerRoutes.AUDIO_EFFECTS) {
+                        launchSingleTop = true
+                    }
+                },
             )
         }
         composable(SaPlayerRoutes.AUDIO_EFFECTS) {

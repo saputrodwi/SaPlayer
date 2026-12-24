@@ -96,6 +96,8 @@
     <string name="settings_title">Pengaturan</string>
     <string name="settings_section_preview">Pratinjau langsung</string>
     <string name="settings_preview_track">Contoh lagu</string>
+    <string name="settings_section_appearance">Tampilan</string>
+    <string name="settings_section_playback">Pemutaran</string>
     <string name="settings_section_theme">Tema</string>
     <string name="settings_section_mode">Mode tampilan</string>
     <string name="settings_section_gradient">Intensitas gradasi</string>

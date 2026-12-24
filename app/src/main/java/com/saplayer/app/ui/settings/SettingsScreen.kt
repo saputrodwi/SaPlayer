@@ -3,8 +3,12 @@ package com.saplayer.app.ui.settings
 import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,14 +26,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,14 +45,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saplayer.app.BuildConfig
 import com.saplayer.app.R
 import com.saplayer.app.domain.model.AppSettings
@@ -68,11 +72,14 @@ import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
 import com.saplayer.app.ui.theme.ThemePalettes
 
+private const val THEME_GRID_COLUMNS = 2
+
 @Composable
 fun SettingsRoute(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     onBack: () -> Unit,
+    onOpenAudioEffects: (() -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -97,6 +104,7 @@ fun SettingsRoute(
         onSetNotificationShuffleButton = viewModel::setNotificationShuffleButton,
         onSetNotificationRepeatButton = viewModel::setNotificationRepeatButton,
         onBack = onBack,
+        onOpenAudioEffects = onOpenAudioEffects,
         modifier = modifier,
     )
 }
@@ -120,6 +128,7 @@ fun SettingsScreen(
     onSetNotificationRepeatButton: (Boolean) -> Unit,
     onBack: () -> Unit,
     scanSummary: LibraryScanSummary? = null,
+    onOpenAudioEffects: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var showOnlinePrivacyDialog by remember { mutableStateOf(false) }
@@ -140,101 +149,167 @@ fun SettingsScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.lg)
                     .padding(bottom = Spacing.xxl),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
-                SettingsSection(title = stringResource(R.string.settings_section_preview)) {
-                    PreviewCard()
+                SettingsGroup(
+                    title = stringResource(R.string.settings_section_appearance),
+                    modifier = Modifier.padding(top = Spacing.xl),
+                ) {
+                    SettingsField(
+                        label = stringResource(R.string.settings_section_preview),
+                    ) {
+                        PreviewCard()
+                    }
+                    SettingsField(
+                        label = stringResource(R.string.settings_section_mode),
+                    ) {
+                        SettingsSegmentedControl(
+                            options = ThemeMode.entries.map { mode ->
+                                mode to stringResource(mode.labelRes())
+                            },
+                            selected = settings.mode,
+                            onSelect = onModeSelected,
+                        )
+                        Text(
+                            text = stringResource(settings.mode.descriptionRes()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    SettingsField(
+                        label = stringResource(R.string.settings_section_gradient),
+                    ) {
+                        SettingsSegmentedControl(
+                            options = GradientIntensity.entries.map { intensity ->
+                                intensity to stringResource(intensity.labelRes())
+                            },
+                            selected = settings.gradientIntensity,
+                            onSelect = onIntensitySelected,
+                        )
+                        Text(
+                            text = stringResource(
+                                settings.gradientIntensity.descriptionRes(),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                SettingsSection(title = stringResource(R.string.settings_section_theme)) {
+                SettingsGroup(
+                    title = stringResource(R.string.settings_section_theme),
+                    modifier = Modifier.padding(top = Spacing.xl),
+                ) {
                     val themeOptions = AppTheme.entries.filter { theme ->
                         theme != AppTheme.MATERIAL_YOU ||
                             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                     }
-                    themeOptions.forEach { theme ->
-                        ThemeOptionRow(
-                            label = stringResource(theme.labelRes()),
-                            swatchBrush = themeSwatchBrush(theme, settings.gradientIntensity),
-                            selected = settings.theme == theme,
-                            onClick = { onThemeSelected(theme) },
-                        )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        themeOptions.chunked(THEME_GRID_COLUMNS).forEach { rowThemes ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            ) {
+                                rowThemes.forEach { theme ->
+                                    ThemeSwatchBox(
+                                        label = stringResource(theme.labelRes()),
+                                        swatchBrush = themeSwatchBrush(
+                                            theme = theme,
+                                            intensity = settings.gradientIntensity,
+                                        ),
+                                        selected = settings.theme == theme,
+                                        onClick = { onThemeSelected(theme) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                repeat(THEME_GRID_COLUMNS - rowThemes.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
                     }
                 }
-                SettingsSection(title = stringResource(R.string.settings_section_mode)) {
-                    ThemeMode.entries.forEach { mode ->
-                        ChoiceOptionRow(
-                            label = stringResource(mode.labelRes()),
-                            description = stringResource(mode.descriptionRes()),
-                            selected = settings.mode == mode,
-                            onClick = { onModeSelected(mode) },
+                SettingsGroup(
+                    title = stringResource(R.string.settings_section_playback),
+                    modifier = Modifier.padding(top = Spacing.xl),
+                ) {
+                    SettingsNavRow(
+                        iconRes = R.drawable.ic_sa_equalizer,
+                        title = stringResource(R.string.audio_effects_title),
+                        description = stringResource(R.string.audio_effects_desc),
+                        onClick = onOpenAudioEffects,
+                    )
+                }
+                SettingsGroup(
+                    title = stringResource(R.string.settings_section_notification),
+                    modifier = Modifier.padding(top = Spacing.xl),
+                ) {
+                    SettingsField(
+                        label = stringResource(R.string.notification_style_label),
+                    ) {
+                        SettingsSegmentedControl(
+                            options = NotificationStyle.entries.map { style ->
+                                style to stringResource(style.labelRes())
+                            },
+                            selected = notificationSettings.style,
+                            onSelect = onNotificationStyleSelected,
+                        )
+                        Text(
+                            text = stringResource(
+                                notificationSettings.style.descriptionRes(),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-                SettingsSection(title = stringResource(R.string.settings_section_gradient)) {
-                    GradientIntensity.entries.forEach { intensity ->
-                        ChoiceOptionRow(
-                            label = stringResource(intensity.labelRes()),
-                            description = stringResource(intensity.descriptionRes()),
-                            selected = settings.gradientIntensity == intensity,
-                            onClick = { onIntensitySelected(intensity) },
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                    ) {
+                        SwitchOptionRow(
+                            label = stringResource(R.string.notification_dynamic_color),
+                            description = stringResource(R.string.notification_dynamic_color_desc),
+                            checked = notificationSettings.dynamicColor,
+                            onCheckedChange = onSetNotificationDynamicColor,
+                        )
+                        SwitchOptionRow(
+                            label = stringResource(R.string.notification_lock_screen),
+                            description = stringResource(R.string.notification_lock_screen_desc),
+                            checked = notificationSettings.showOnLockScreen,
+                            onCheckedChange = onSetNotificationLockScreen,
                         )
                     }
-                }
-                SettingsSection(title = stringResource(R.string.settings_section_notification)) {
-                    Text(
-                        text = stringResource(R.string.notification_style_label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(
-                            horizontal = Spacing.xs,
-                            vertical = Spacing.sm,
-                        ),
-                    )
-                    NotificationStyle.entries.forEach { style ->
-                        ChoiceOptionRow(
-                            label = stringResource(style.labelRes()),
-                            description = stringResource(style.descriptionRes()),
-                            selected = notificationSettings.style == style,
-                            onClick = { onNotificationStyleSelected(style) },
-                        )
+                    SettingsField(
+                        label = stringResource(R.string.notification_buttons_label),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                        ) {
+                            SwitchOptionRow(
+                                label = stringResource(R.string.notification_button_shuffle),
+                                description = stringResource(
+                                    R.string.notification_button_shuffle_desc,
+                                ),
+                                checked = notificationSettings.showShuffleButton,
+                                onCheckedChange = onSetNotificationShuffleButton,
+                            )
+                            SwitchOptionRow(
+                                label = stringResource(R.string.notification_button_repeat),
+                                description = stringResource(
+                                    R.string.notification_button_repeat_desc,
+                                ),
+                                checked = notificationSettings.showRepeatButton,
+                                onCheckedChange = onSetNotificationRepeatButton,
+                            )
+                        }
                     }
-                    SwitchOptionRow(
-                        label = stringResource(R.string.notification_dynamic_color),
-                        description = stringResource(R.string.notification_dynamic_color_desc),
-                        checked = notificationSettings.dynamicColor,
-                        onCheckedChange = onSetNotificationDynamicColor,
-                    )
-                    SwitchOptionRow(
-                        label = stringResource(R.string.notification_lock_screen),
-                        description = stringResource(R.string.notification_lock_screen_desc),
-                        checked = notificationSettings.showOnLockScreen,
-                        onCheckedChange = onSetNotificationLockScreen,
-                    )
-                    Text(
-                        text = stringResource(R.string.notification_buttons_label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(
-                            horizontal = Spacing.xs,
-                            vertical = Spacing.sm,
-                        ),
-                    )
-                    SwitchOptionRow(
-                        label = stringResource(R.string.notification_button_shuffle),
-                        description = stringResource(R.string.notification_button_shuffle_desc),
-                        checked = notificationSettings.showShuffleButton,
-                        onCheckedChange = onSetNotificationShuffleButton,
-                    )
-                    SwitchOptionRow(
-                        label = stringResource(R.string.notification_button_repeat),
-                        description = stringResource(R.string.notification_button_repeat_desc),
-                        checked = notificationSettings.showRepeatButton,
-                        onCheckedChange = onSetNotificationRepeatButton,
-                    )
                 }
-                SettingsSection(title = stringResource(R.string.settings_section_library_scan)) {
-                    LibraryScanSummaryContent(scanSummary = scanSummary)
-                }
-                SettingsSection(title = stringResource(R.string.settings_section_lyrics)) {
+                SettingsGroup(
+                    title = stringResource(R.string.settings_section_lyrics),
+                    modifier = Modifier.padding(top = Spacing.xl),
+                ) {
                     SwitchOptionRow(
                         label = stringResource(R.string.lyrics_online_title),
                         description = stringResource(R.string.lyrics_online_desc),
@@ -254,28 +329,36 @@ fun SettingsScreen(
                             checked = lyricsSettings.wifiOnly,
                             onCheckedChange = onSetWifiOnly,
                         )
-                        Text(
-                            text = stringResource(R.string.lyrics_online_mode_label),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(
-                                horizontal = Spacing.xs,
-                                vertical = Spacing.sm,
-                            ),
-                        )
-                        ChoiceOptionRow(
-                            label = stringResource(R.string.lyrics_online_mode_manual),
-                            description = stringResource(R.string.lyrics_online_mode_manual_desc),
-                            selected = !lyricsSettings.autoSearch,
-                            onClick = { onSetAutoSearch(false) },
-                        )
-                        ChoiceOptionRow(
-                            label = stringResource(R.string.lyrics_online_mode_auto),
-                            description = stringResource(R.string.lyrics_online_mode_auto_desc),
-                            selected = lyricsSettings.autoSearch,
-                            onClick = { onSetAutoSearch(true) },
-                        )
+                        SettingsField(
+                            label = stringResource(R.string.lyrics_online_mode_label),
+                        ) {
+                            SettingsSegmentedControl(
+                                options = listOf(
+                                    false to stringResource(R.string.lyrics_online_mode_manual),
+                                    true to stringResource(R.string.lyrics_online_mode_auto),
+                                ),
+                                selected = lyricsSettings.autoSearch,
+                                onSelect = onSetAutoSearch,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (lyricsSettings.autoSearch) {
+                                        R.string.lyrics_online_mode_auto_desc
+                                    } else {
+                                        R.string.lyrics_online_mode_manual_desc
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
+                }
+                SettingsGroup(
+                    title = stringResource(R.string.settings_section_library_scan),
+                    modifier = Modifier.padding(top = Spacing.xl),
+                ) {
+                    LibraryScanSummaryContent(scanSummary = scanSummary)
                 }
             }
         }
@@ -314,7 +397,7 @@ private fun LibraryScanSummaryContent(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         if (scanSummary == null) {
             Text(
@@ -404,7 +487,7 @@ private fun SettingsHeader(
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                painter = painterResource(R.drawable.ic_sa_back),
                 contentDescription = stringResource(R.string.action_back),
                 modifier = Modifier.size(Sizes.iconMedium),
             )
@@ -420,7 +503,7 @@ private fun SettingsHeader(
 }
 
 @Composable
-private fun SettingsSection(
+private fun SettingsGroup(
     title: String,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -428,13 +511,46 @@ private fun SettingsSection(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .padding(horizontal = Spacing.xs)
                 .semantics { heading() },
         )
-        Spacer(modifier = Modifier.height(Spacing.xs))
+        Spacer(modifier = Modifier.height(Spacing.md))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(
+                width = Sizes.cardBorderWidth,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            ),
+        ) {
+            Column(
+                modifier = Modifier.padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsField(
+    label: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
         content()
     }
 }
@@ -486,40 +602,166 @@ private fun PreviewCard(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ThemeOptionRow(
-    label: String,
-    swatchBrush: Brush,
-    selected: Boolean,
-    onClick: () -> Unit,
+private fun <T> SettingsSegmentedControl(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(Spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+    ) {
+        options.forEach { (option, label) ->
+            val isSelected = option == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        },
+                    )
+                    .selectable(
+                        selected = isSelected,
+                        onClick = { onSelect(option) },
+                        role = Role.RadioButton,
+                    )
+                    .defaultMinSize(minHeight = Spacing.touchTarget)
+                    .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeSwatchBox(
+    label: String,
+    swatchBrush: Brush,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
             .selectable(
                 selected = selected,
                 onClick = onClick,
                 role = Role.RadioButton,
             )
+            .padding(Spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(Sizes.themeSwatch)
+                .clip(MaterialTheme.shapes.medium)
+                .background(swatchBrush)
+                .border(
+                    width = if (selected) {
+                        Sizes.selectedBorderWidth
+                    } else {
+                        Sizes.cardBorderWidth
+                    },
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    },
+                    shape = MaterialTheme.shapes.medium,
+                ),
+        )
+        Spacer(modifier = Modifier.height(Spacing.sm))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun SettingsNavRow(
+    @DrawableRes iconRes: Int,
+    title: String,
+    description: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val enabled = onClick != null
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = { onClick?.invoke() },
+            )
             .defaultMinSize(minHeight = Spacing.touchTarget)
             .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(Sizes.swatch)
-                .clip(MaterialTheme.shapes.small)
-                .background(swatchBrush),
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.iconMedium),
+            tint = if (enabled) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
         )
         Spacer(modifier = Modifier.width(Spacing.md))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(modifier = Modifier.width(Spacing.sm))
+        Icon(
+            painter = painterResource(R.drawable.ic_sa_chevron_right),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.iconMedium),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        RadioButton(selected = selected, onClick = null)
     }
 }
 
@@ -561,44 +803,6 @@ private fun SwitchOptionRow(
             checked = checked,
             onCheckedChange = null,
         )
-    }
-}
-
-@Composable
-private fun ChoiceOptionRow(
-    label: String,
-    description: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .selectable(
-                selected = selected,
-                onClick = onClick,
-                role = Role.RadioButton,
-            )
-            .defaultMinSize(minHeight = Spacing.touchTarget)
-            .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(modifier = Modifier.width(Spacing.md))
-        RadioButton(selected = selected, onClick = null)
     }
 }
 
@@ -699,45 +903,7 @@ private fun SettingsScreenPreview() {
             onSetNotificationShuffleButton = {},
             onSetNotificationRepeatButton = {},
             onBack = {},
-        )
-    }
-}
-
-@Preview(name = "Settings AMOLED Ocean", showBackground = true)
-@Composable
-private fun SettingsScreenAmoledPreview() {
-    SaPlayerTheme(
-        themeMode = ThemeMode.AMOLED,
-        theme = AppTheme.OCEAN_BREEZE,
-        gradientIntensity = GradientIntensity.FULL,
-    ) {
-        SettingsScreen(
-            settings = AppSettings(
-                theme = AppTheme.OCEAN_BREEZE,
-                mode = ThemeMode.AMOLED,
-                gradientIntensity = GradientIntensity.FULL,
-            ),
-            lyricsSettings = LyricsSettings(
-                onlineEnabled = true,
-                autoSearch = true,
-                privacyAcknowledged = true,
-            ),
-            onThemeSelected = {},
-            onModeSelected = {},
-            onIntensitySelected = {},
-            onSetOnlineEnabled = {},
-            onSetWifiOnly = {},
-            onSetAutoSearch = {},
-            onAcknowledgeOnlinePrivacy = {},
-            notificationSettings = NotificationSettings(
-                style = NotificationStyle.RICH,
-            ),
-            onNotificationStyleSelected = {},
-            onSetNotificationDynamicColor = {},
-            onSetNotificationLockScreen = {},
-            onSetNotificationShuffleButton = {},
-            onSetNotificationRepeatButton = {},
-            onBack = {},
+            onOpenAudioEffects = {},
         )
     }
 }
