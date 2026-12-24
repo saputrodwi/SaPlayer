@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -321,11 +321,15 @@ fun SongSortBar(
     modifier: Modifier = Modifier,
 ) {
     var sortMenuExpanded by remember { mutableStateOf(false) }
+    val sortLabel = stringResource(sort.shortLabelRes())
+    val directionLabel = stringResource(
+        if (descending) R.string.sort_descending else R.string.sort_ascending,
+    )
+    val sortDescription = stringResource(R.string.sort_by_state, sortLabel, directionLabel)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.lg)
-            .horizontalScroll(rememberScrollState()),
+            .padding(horizontal = Spacing.lg),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -333,7 +337,14 @@ fun SongSortBar(
             FilterChip(
                 selected = filter == option,
                 onClick = { onFilterChange(option) },
-                label = { Text(text = stringResource(option.labelRes())) },
+                label = {
+                    Text(
+                        text = stringResource(option.labelRes()),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                modifier = Modifier.weight(1f),
             )
         }
         Box {
@@ -341,8 +352,10 @@ fun SongSortBar(
                 onClick = { sortMenuExpanded = true },
                 label = {
                     Text(
-                        text = stringResource(R.string.sort_action),
+                        text = sortLabel,
                         style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 leadingIcon = {
@@ -352,6 +365,20 @@ fun SongSortBar(
                         modifier = Modifier.size(Sizes.iconSmall),
                     )
                 },
+                trailingIcon = {
+                    Icon(
+                        painter = painterResource(
+                            if (descending) {
+                                R.drawable.ic_sa_arrow_down
+                            } else {
+                                R.drawable.ic_sa_arrow_up
+                            },
+                        ),
+                        contentDescription = null,
+                        modifier = Modifier.size(Sizes.iconSmall),
+                    )
+                },
+                modifier = Modifier.semantics { contentDescription = sortDescription },
             )
             DropdownMenu(
                 expanded = sortMenuExpanded,
@@ -387,20 +414,76 @@ fun SongSortBar(
                         },
                     )
                 }
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.sort_ascending),
+                            color = if (!descending) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_sa_arrow_up),
+                            contentDescription = null,
+                            modifier = Modifier.size(Sizes.iconMedium),
+                            tint = if (!descending) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    },
+                    onClick = {
+                        sortMenuExpanded = false
+                        onDirectionChange(false)
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.sort_descending),
+                            color = if (descending) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_sa_arrow_down),
+                            contentDescription = null,
+                            modifier = Modifier.size(Sizes.iconMedium),
+                            tint = if (descending) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    },
+                    onClick = {
+                        sortMenuExpanded = false
+                        onDirectionChange(true)
+                    },
+                )
             }
         }
-        AssistChip(
-            onClick = { onDirectionChange(!descending) },
-            label = {
-                Text(
-                    text = stringResource(
-                        if (descending) R.string.sort_descending else R.string.sort_ascending,
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            },
-        )
     }
+}
+
+@StringRes
+private fun SongSortField.shortLabelRes(): Int = when (this) {
+    SongSortField.TITLE -> R.string.sort_title
+    SongSortField.ARTIST -> R.string.sort_artist
+    SongSortField.ALBUM -> R.string.sort_album
+    SongSortField.DATE_ADDED -> R.string.sort_date_short
+    SongSortField.DURATION -> R.string.sort_duration
+    SongSortField.PLAY_COUNT -> R.string.sort_play_count_short
 }
 
 @StringRes
@@ -481,12 +564,21 @@ fun SongRow(
     val secondary = song.artist?.takeIf { it.isNotBlank() }
         ?: song.album?.takeIf { it.isNotBlank() }
         ?: unknownArtist
+    val subtitle = if (showDuration) {
+        stringResource(
+            R.string.song_subtitle_with_duration,
+            secondary,
+            formatDuration(song.durationMs),
+        )
+    } else {
+        secondary
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .defaultMinSize(minHeight = Spacing.touchTarget)
-            .padding(vertical = Spacing.xs),
+            .padding(vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AlbumArtwork(
@@ -495,7 +587,7 @@ fun SongRow(
             placeholder = { MusicNotePlaceholder(glyphSize = Sizes.iconSmall) },
             shape = MaterialTheme.shapes.small,
         )
-        Spacer(modifier = Modifier.width(Spacing.md))
+        Spacer(modifier = Modifier.width(Spacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = song.title,
@@ -505,19 +597,11 @@ fun SongRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = secondary,
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (showDuration) {
-            Spacer(modifier = Modifier.width(Spacing.md))
-            Text(
-                text = formatDuration(song.durationMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (onToggleFavorite != null) {

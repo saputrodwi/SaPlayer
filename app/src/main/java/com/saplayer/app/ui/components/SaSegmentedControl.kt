@@ -21,11 +21,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.saplayer.app.ui.theme.Spacing
 
-private const val GRID_COLUMNS = 2
+private const val DEFAULT_GRID_COLUMNS = 2
 
 /**
- * Single-choice segmented control. Two options stay on one row; three or more wrap into a
- * two-column grid so every label keeps a comfortable width and stays on a single line.
+ * Single-choice segmented control. Options stay on one row up to [columns]; longer option sets
+ * wrap into a grid of [columns] columns so every label keeps a comfortable width.
  */
 @Composable
 fun <T> SaSegmentedControl(
@@ -33,7 +33,9 @@ fun <T> SaSegmentedControl(
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    columns: Int = DEFAULT_GRID_COLUMNS,
 ) {
+    val gridColumns = columns.coerceAtLeast(1)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -42,7 +44,7 @@ fun <T> SaSegmentedControl(
             .padding(Spacing.xxs),
         verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
     ) {
-        if (options.size <= GRID_COLUMNS) {
+        if (options.size <= gridColumns) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
@@ -57,7 +59,7 @@ fun <T> SaSegmentedControl(
                 }
             }
         } else {
-            options.chunked(GRID_COLUMNS).forEach { rowOptions ->
+            options.chunked(gridColumns).forEach { rowOptions ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
@@ -70,7 +72,7 @@ fun <T> SaSegmentedControl(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    repeat(GRID_COLUMNS - rowOptions.size) {
+                    repeat(gridColumns - rowOptions.size) {
                         Spacer(modifier = Modifier.weight(1f))
                     }
                 }

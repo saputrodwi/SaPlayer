@@ -37,6 +37,7 @@
     <string name="tab_songs">Songs</string>
     <string name="tab_albums">Albums</string>
     <string name="tab_artists">Artists</string>
+    <string name="tab_collection">Collection</string>
     <string name="tab_genres">Genres</string>
     <string name="tab_folders">Folders</string>
     <string name="permission_grant">Allow access</string>
@@ -49,6 +50,11 @@
     <string name="filter_favorites">Favorites</string>
     <string name="sort_action">Sort</string>
     <string name="sort_by_format">Sort: %1$s</string>
+    <string name="sort_by_state">Sort: %1$s, %2$s</string>
+    <string name="sort_date_short">Date</string>
+    <string name="sort_play_count_short">Plays</string>
+    <string name="song_subtitle_with_duration">%1$s · %2$s</string>
+    <string name="library_cover_size_value">Cover: %1$s</string>
     <string name="sort_title">Title</string>
     <string name="sort_artist">Artist</string>
     <string name="sort_album">Album</string>

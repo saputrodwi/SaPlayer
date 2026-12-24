@@ -37,6 +37,7 @@
     <string name="tab_songs">Lagu</string>
     <string name="tab_albums">Album</string>
     <string name="tab_artists">Artis</string>
+    <string name="tab_collection">Koleksi</string>
     <string name="tab_genres">Genre</string>
     <string name="tab_folders">Folder</string>
     <string name="permission_grant">Izinkan akses</string>
@@ -49,6 +50,11 @@
     <string name="filter_favorites">Favorit</string>
     <string name="sort_action">Urutkan</string>
     <string name="sort_by_format">Urutkan: %1$s</string>
+    <string name="sort_by_state">Urutkan: %1$s, %2$s</string>
+    <string name="sort_date_short">Tanggal</string>
+    <string name="sort_play_count_short">Diputar</string>
+    <string name="song_subtitle_with_duration">%1$s · %2$s</string>
+    <string name="library_cover_size_value">Sampul: %1$s</string>
     <string name="sort_title">Judul</string>
     <string name="sort_artist">Artis</string>
     <string name="sort_album">Album</string>

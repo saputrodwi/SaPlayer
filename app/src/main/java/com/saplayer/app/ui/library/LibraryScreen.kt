@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
@@ -63,6 +66,7 @@ import com.saplayer.app.library.LibraryViewModel
 import com.saplayer.app.player.PlayerUiState
 import com.saplayer.app.player.PlayerViewModel
 import com.saplayer.app.player.QueueItem
+import com.saplayer.app.ui.components.SaSegmentedControl
 import com.saplayer.app.ui.player.MiniPlayerBar
 import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
@@ -76,6 +80,19 @@ enum class LibraryTab {
     GENRE,
     PLAYLISTS,
     FOLDERS,
+}
+
+private val COLLECTION_TABS = listOf(LibraryTab.PLAYLISTS, LibraryTab.GENRE, LibraryTab.FOLDERS)
+private const val COLLECTION_TAB_COLUMNS = 3
+
+private enum class LibraryNavItem(
+    @StringRes val labelRes: Int,
+    @DrawableRes val iconRes: Int,
+) {
+    SONGS(R.string.tab_songs, R.drawable.ic_sa_song),
+    ALBUMS(R.string.tab_albums, R.drawable.ic_sa_album),
+    ARTISTS(R.string.tab_artists, R.drawable.ic_sa_artist),
+    COLLECTION(R.string.tab_collection, R.drawable.ic_sa_collection),
 }
 
 sealed interface LibraryDetail {
@@ -279,6 +296,23 @@ fun LibraryScreen(
     var addSongsTarget by remember { mutableStateOf<Playlist?>(null) }
     var addToPlaylistSong by remember { mutableStateOf<Song?>(null) }
     val tabStateHolder = rememberSaveableStateHolder()
+    var lastCollectionTab by rememberSaveable { mutableStateOf(LibraryTab.PLAYLISTS) }
+    val activeCollectionTab = if (selectedTab in COLLECTION_TABS) {
+        selectedTab
+    } else {
+        lastCollectionTab
+    }
+    LaunchedEffect(selectedTab) {
+        if (selectedTab in COLLECTION_TABS) {
+            lastCollectionTab = selectedTab
+        }
+    }
+    val selectedNavItem = when (selectedTab) {
+        LibraryTab.SONGS -> LibraryNavItem.SONGS
+        LibraryTab.ALBUMS -> LibraryNavItem.ALBUMS
+        LibraryTab.ARTISTS -> LibraryNavItem.ARTISTS
+        LibraryTab.GENRE, LibraryTab.PLAYLISTS, LibraryTab.FOLDERS -> LibraryNavItem.COLLECTION
+    }
 
     val currentDetail = detail
     val manualPlaylist = (currentDetail as? LibraryDetail.Playlist)?.let { playlistDetail ->
@@ -319,15 +353,36 @@ fun LibraryScreen(
                     )
                 }
                 NavigationBar {
-                    LibraryTab.entries.forEach { tab ->
+                    LibraryNavItem.entries.forEach { item ->
+                        val selected = selectedNavItem == item
                         NavigationBarItem(
-                            selected = selectedTab == tab,
-                            onClick = { onTabSelected(tab) },
-                            icon = { LibraryTabIcon(tab) },
+                            selected = selected,
+                            onClick = {
+                                when (item) {
+                                    LibraryNavItem.SONGS -> onTabSelected(LibraryTab.SONGS)
+                                    LibraryNavItem.ALBUMS -> onTabSelected(LibraryTab.ALBUMS)
+                                    LibraryNavItem.ARTISTS -> onTabSelected(LibraryTab.ARTISTS)
+                                    LibraryNavItem.COLLECTION -> {
+                                        onTabSelected(activeCollectionTab)
+                                    }
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(item.iconRes),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(Sizes.iconMedium),
+                                )
+                            },
                             label = {
                                 Text(
-                                    text = stringResource(tab.labelRes()),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = stringResource(item.labelRes),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) {
+                                        FontWeight.SemiBold
+                                    } else {
+                                        FontWeight.Normal
+                                    },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -565,6 +620,20 @@ fun LibraryScreen(
                         ),
                     )
                 }
+                if (selectedTab in COLLECTION_TABS) {
+                    SaSegmentedControl(
+                        options = COLLECTION_TABS.map { tab ->
+                            tab to stringResource(tab.labelRes())
+                        },
+                        selected = selectedTab,
+                        onSelect = onTabSelected,
+                        columns = COLLECTION_TAB_COLUMNS,
+                        modifier = Modifier.padding(
+                            horizontal = Spacing.lg,
+                            vertical = Spacing.xs,
+                        ),
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -709,47 +778,6 @@ fun LibraryScreen(
                 createForSong = song
             },
             onDismiss = { addToPlaylistSong = null },
-        )
-    }
-}
-
-@Composable
-private fun LibraryTabIcon(tab: LibraryTab) {
-    when (tab) {
-        LibraryTab.SONGS -> Icon(
-            painter = painterResource(R.drawable.ic_sa_song),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.iconMedium),
-        )
-
-        LibraryTab.ALBUMS -> Icon(
-            painter = painterResource(R.drawable.ic_sa_album),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.iconMedium),
-        )
-
-        LibraryTab.ARTISTS -> Icon(
-            painter = painterResource(R.drawable.ic_sa_artist),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.iconMedium),
-        )
-
-        LibraryTab.GENRE -> Icon(
-            painter = painterResource(R.drawable.ic_sa_genre),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.iconMedium),
-        )
-
-        LibraryTab.PLAYLISTS -> Icon(
-            painter = painterResource(R.drawable.ic_sa_playlist),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.iconMedium),
-        )
-
-        LibraryTab.FOLDERS -> Icon(
-            painter = painterResource(R.drawable.ic_sa_folder),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.iconMedium),
         )
     }
 }
