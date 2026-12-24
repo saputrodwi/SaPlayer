@@ -583,12 +583,13 @@ fun SongOverflowMenu(
             onDismissRequest = { expanded = false },
         ) {
             actions.forEach { action ->
+                val iconRes = action.iconRes
                 DropdownMenuItem(
                     text = { Text(text = action.label) },
-                    leadingIcon = if (action.iconRes != null) {
+                    leadingIcon = if (iconRes != null) {
                         {
                             Icon(
-                                painter = painterResource(action.iconRes),
+                                painter = painterResource(iconRes),
                                 contentDescription = null,
                                 modifier = Modifier.size(Sizes.iconMedium),
                             )
