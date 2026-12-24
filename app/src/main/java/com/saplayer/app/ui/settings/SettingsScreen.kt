@@ -3,6 +3,12 @@ package com.saplayer.app.ui.settings
 import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -74,6 +80,8 @@ import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
 import com.saplayer.app.ui.theme.ThemePalettes
+import kotlin.math.PI
+import kotlin.math.sin
 
 private const val THEME_GRID_COLUMNS = 2
 
@@ -264,6 +272,12 @@ fun SettingsScreen(
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        NotificationStylePreview(
+                            style = notificationSettings.style,
+                            showShuffle = notificationSettings.showShuffleButton,
+                            showRepeat = notificationSettings.showRepeatButton,
+                            modifier = Modifier.padding(top = Spacing.xs),
                         )
                     }
                     Column(
@@ -559,6 +573,167 @@ private fun SettingsField(
 }
 
 @Composable
+private fun NotificationStylePreview(
+    style: NotificationStyle,
+    showShuffle: Boolean,
+    showRepeat: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val rich = style == NotificationStyle.RICH
+    val surfaceColor = if (rich) {
+        MaterialTheme.colorScheme.primary.copy(alpha = PREVIEW_RICH_SURFACE_ALPHA)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(surfaceColor)
+            .padding(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(Sizes.brandMarkSmall)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_sa_wave_motif),
+                    contentDescription = null,
+                    modifier = Modifier.size(Sizes.iconSmall),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+            Spacer(modifier = Modifier.width(Spacing.sm))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_preview_track),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (rich) {
+                NotificationPreviewEqualizer()
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(Sizes.miniProgressHeight)
+                .clip(CircleShape)
+                .background(
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = PREVIEW_TRACK_ALPHA),
+                ),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(PREVIEW_PROGRESS_FRACTION)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (rich && showShuffle) {
+                NotificationPreviewControl(iconRes = R.drawable.ic_sa_shuffle)
+            }
+            NotificationPreviewControl(iconRes = R.drawable.ic_sa_skip_previous)
+            NotificationPreviewControl(
+                iconRes = R.drawable.ic_play,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            NotificationPreviewControl(iconRes = R.drawable.ic_sa_skip_next)
+            if (rich && showRepeat) {
+                NotificationPreviewControl(iconRes = R.drawable.ic_sa_repeat)
+            }
+        }
+        Text(
+            text = stringResource(
+                if (rich) {
+                    R.string.notification_preview_rich_caption
+                } else {
+                    R.string.notification_preview_standard_caption
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun NotificationPreviewControl(
+    @DrawableRes iconRes: Int,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Box(
+        modifier = Modifier.size(Sizes.brandMarkSmall),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.iconMedium),
+            tint = tint,
+        )
+    }
+}
+
+@Composable
+private fun NotificationPreviewEqualizer(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = PREVIEW_EQUALIZER_TRANSITION_LABEL)
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = PREVIEW_EQUALIZER_CYCLE_MS,
+                easing = LinearEasing,
+            ),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = PREVIEW_EQUALIZER_PHASE_LABEL,
+    )
+    Row(
+        modifier = modifier.height(Sizes.iconMedium),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        repeat(PREVIEW_BAR_COUNT) { index ->
+            val wave = (sin(phase.toDouble() * 2.0 * PI + index * PREVIEW_BAR_PHASE_STEP) + 1.0) / 2.0
+            val fraction = PREVIEW_BAR_MIN_FRACTION + wave.toFloat() * (1f - PREVIEW_BAR_MIN_FRACTION)
+            Box(
+                modifier = Modifier
+                    .width(Sizes.sliderTrackHeight)
+                    .height(Sizes.iconMedium * fraction)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+    }
+}
+
+@Composable
 private fun PreviewCard(modifier: Modifier = Modifier) {
     val gradient = LocalGradientColors.current
     Column(
@@ -635,6 +810,13 @@ private fun PreviewCard(modifier: Modifier = Modifier) {
     }
 }
 
+private const val PREVIEW_RICH_SURFACE_ALPHA = 0.12f
+private const val PREVIEW_EQUALIZER_CYCLE_MS = 900
+private const val PREVIEW_EQUALIZER_TRANSITION_LABEL = "notificationPreviewEqualizer"
+private const val PREVIEW_EQUALIZER_PHASE_LABEL = "notificationPreviewPhase"
+private const val PREVIEW_BAR_COUNT = 4
+private const val PREVIEW_BAR_MIN_FRACTION = 0.28f
+private const val PREVIEW_BAR_PHASE_STEP = 1.1
 private const val PREVIEW_ICON_CONTAINER_ALPHA = 0.18f
 private const val PREVIEW_TEXT_SECONDARY_ALPHA = 0.82f
 private const val PREVIEW_TRACK_ALPHA = 0.22f

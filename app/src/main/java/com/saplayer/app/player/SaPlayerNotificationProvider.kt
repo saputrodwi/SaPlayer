@@ -370,9 +370,15 @@ class SaPlayerNotificationProvider(
             if (hasShuffle) View.VISIBLE else View.GONE,
         )
         if (hasShuffle) {
-            views.setImageViewResource(
+            views.setImageViewResource(R.id.notif_shuffle, R.drawable.ic_sa_shuffle)
+            views.setInt(
                 R.id.notif_shuffle,
-                if (status.shuffleEnabled) R.drawable.ic_sa_shuffle else R.drawable.ic_sa_shuffle_off,
+                "setColorFilter",
+                if (status.shuffleEnabled) {
+                    ContextCompat.getColor(appContext, R.color.notification_on_background)
+                } else {
+                    ContextCompat.getColor(appContext, R.color.notification_on_background_tertiary)
+                },
             )
             bindAction(views, R.id.notif_shuffle, buttons, actions, NotificationButton.SHUFFLE)
         }
@@ -384,6 +390,15 @@ class SaPlayerNotificationProvider(
         )
         if (hasRepeat) {
             views.setImageViewResource(R.id.notif_repeat, repeatIcon(status.repeatMode))
+            views.setInt(
+                R.id.notif_repeat,
+                "setColorFilter",
+                if (status.repeatMode == RepeatMode.OFF) {
+                    ContextCompat.getColor(appContext, R.color.notification_on_background_tertiary)
+                } else {
+                    ContextCompat.getColor(appContext, R.color.notification_on_background)
+                },
+            )
             bindAction(views, R.id.notif_repeat, buttons, actions, NotificationButton.REPEAT)
         }
 
@@ -446,11 +461,7 @@ class SaPlayerNotificationProvider(
             NotificationButton.SHUFFLE -> actionFactory.createCustomActionFromCustomCommandButton(
                 mediaSession,
                 customCommandButton(
-                    iconRes = if (status.shuffleEnabled) {
-                        R.drawable.ic_sa_shuffle
-                    } else {
-                        R.drawable.ic_sa_shuffle_off
-                    },
+                    iconRes = R.drawable.ic_sa_shuffle,
                     titleRes = R.string.action_shuffle,
                     command = TOGGLE_SHUFFLE_COMMAND,
                 ),
@@ -550,8 +561,7 @@ class SaPlayerNotificationProvider(
     }
 
     private fun repeatIcon(repeatMode: RepeatMode): Int = when (repeatMode) {
-        RepeatMode.OFF -> R.drawable.ic_sa_repeat_off
-        RepeatMode.ALL -> R.drawable.ic_sa_repeat
+        RepeatMode.OFF, RepeatMode.ALL -> R.drawable.ic_sa_repeat
         RepeatMode.ONE -> R.drawable.ic_sa_repeat_one
     }
 

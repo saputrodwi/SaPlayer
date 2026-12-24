@@ -30,6 +30,8 @@ import com.saplayer.app.ui.theme.Spacing
 
 private const val THUMB_DRAG_SCALE = 1.25f
 private const val PROGRESS_ANIMATION_MS = 500
+private const val PROGRESS_ANIMATION_LABEL = "saSliderProgress"
+private const val THUMB_SCALE_ANIMATION_LABEL = "saSliderThumbScale"
 
 /**
  * Custom Material 3 slider with a round thumb and pill track instead of the default vertical
@@ -58,7 +60,7 @@ fun SaSlider(
     val animatedFraction by animateFloatAsState(
         targetValue = fraction,
         animationSpec = tween(durationMillis = PROGRESS_ANIMATION_MS, easing = LinearEasing),
-        label = "saSliderProgress",
+        label = PROGRESS_ANIMATION_LABEL,
     )
     val shownFraction = if (animateChanges) animatedFraction else fraction
 
@@ -71,7 +73,7 @@ fun SaSlider(
     var dragging by remember { mutableStateOf(false) }
     val thumbScale by animateFloatAsState(
         targetValue = if (dragging) THUMB_DRAG_SCALE else 1f,
-        label = "saSliderThumbScale",
+        label = THUMB_SCALE_ANIMATION_LABEL,
     )
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
