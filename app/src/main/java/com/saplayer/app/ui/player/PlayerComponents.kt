@@ -41,6 +41,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,12 +58,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saplayer.app.R
+import com.saplayer.app.domain.NotificationThemeRules
 import com.saplayer.app.domain.model.ArtworkRef
 import com.saplayer.app.player.RepeatMode
 import com.saplayer.app.player.SleepTimerState
 import com.saplayer.app.player.formatDuration
 import com.saplayer.app.ui.artwork.AlbumArtwork
 import com.saplayer.app.ui.artwork.MusicNotePlaceholder
+import com.saplayer.app.ui.artwork.rememberAlbumArtwork
 import com.saplayer.app.ui.components.SaSlider
 import com.saplayer.app.ui.theme.LocalGradientColors
 import com.saplayer.app.ui.theme.Sizes
@@ -393,6 +399,49 @@ private fun ArtworkTile(
         shape = MaterialTheme.shapes.extraLarge,
         contentDescription = stringResource(R.string.album_artwork),
     )
+}
+
+/**
+ * Subtle vertical gradient tinted by the dominant cover color, falling back to the theme
+ * primary when a track has no usable artwork. Blended into the theme background so text
+ * contrast from the Material color scheme stays intact.
+ */
+@Composable
+fun rememberPlayerBackgroundColors(artworkRef: ArtworkRef?): List<Color> {
+    val background = MaterialTheme.colorScheme.background
+    val fallbackAccent = MaterialTheme.colorScheme.primary
+    val artwork = rememberAlbumArtwork(artworkRef)
+    val accent = remember(artwork, fallbackAccent) {
+        artwork?.let { bitmap ->
+            Color(dominantArtworkAccent(bitmap, fallbackAccent.toArgb()))
+        } ?: fallbackAccent
+    }
+    return remember(background, accent) {
+        listOf(
+            lerp(background, accent, PLAYER_BACKGROUND_TOP_TINT),
+            lerp(background, accent, PLAYER_BACKGROUND_MIDDLE_TINT),
+            background,
+        )
+    }
+}
+
+private fun dominantArtworkAccent(bitmap: ImageBitmap, fallback: Int): Int {
+    val androidBitmap = bitmap.asAndroidBitmap()
+    val width = androidBitmap.width
+    val height = androidBitmap.height
+    if (width <= 0 || height <= 0) return fallback
+    val samples = IntArray(ARTWORK_SAMPLE_EDGE * ARTWORK_SAMPLE_EDGE)
+    var index = 0
+    for (row in 0 until ARTWORK_SAMPLE_EDGE) {
+        val y = ((row * 2 + 1) * height / (ARTWORK_SAMPLE_EDGE * 2))
+            .coerceIn(0, height - 1)
+        for (column in 0 until ARTWORK_SAMPLE_EDGE) {
+            val x = ((column * 2 + 1) * width / (ARTWORK_SAMPLE_EDGE * 2))
+                .coerceIn(0, width - 1)
+            samples[index++] = androidBitmap.getPixel(x, y)
+        }
+    }
+    return NotificationThemeRules.dominantAccent(samples, fallback)
 }
 
 @Composable
@@ -733,3 +782,6 @@ private fun TransportIcon(
 }
 
 private const val TRANSPORT_INACTIVE_ALPHA = 0.55f
+private const val ARTWORK_SAMPLE_EDGE = 16
+private const val PLAYER_BACKGROUND_TOP_TINT = 0.16f
+private const val PLAYER_BACKGROUND_MIDDLE_TINT = 0.05f

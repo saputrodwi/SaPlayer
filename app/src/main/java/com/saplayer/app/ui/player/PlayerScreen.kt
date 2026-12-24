@@ -336,18 +336,14 @@ private fun PlayerContent(
 ) {
     val currentItem = state.currentItem
     val unknownTitle = stringResource(R.string.unknown_title)
+    val backgroundColors = rememberPlayerBackgroundColors(state.artworkRef)
     var showSleepTimerSheet by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surfaceContainer,
-                            MaterialTheme.colorScheme.background,
-                        ),
-                    ),
+                    brush = Brush.verticalGradient(colors = backgroundColors),
                 ),
         )
         Column(modifier = Modifier.fillMaxSize()) {
