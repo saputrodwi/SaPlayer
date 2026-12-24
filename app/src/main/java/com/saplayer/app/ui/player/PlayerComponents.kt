@@ -24,6 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -448,10 +449,10 @@ private fun TransportControls(
             enabled = hasPrevious,
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_sa_skip_previous),
+            TransportIcon(
+                iconRes = R.drawable.ic_sa_skip_previous,
                 contentDescription = stringResource(R.string.action_previous),
-                modifier = Modifier.size(Sizes.iconMedium),
+                tint = LocalContentColor.current,
             )
         }
         Box(
@@ -495,10 +496,10 @@ private fun TransportControls(
             enabled = hasNext,
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_sa_skip_next),
+            TransportIcon(
+                iconRes = R.drawable.ic_sa_skip_next,
                 contentDescription = stringResource(R.string.action_next),
-                modifier = Modifier.size(Sizes.iconMedium),
+                tint = LocalContentColor.current,
             )
         }
         IconButton(
@@ -706,11 +707,10 @@ private fun TransportIcon(
     @DrawableRes iconRes: Int,
     contentDescription: String?,
     tint: Color,
-    modifier: Modifier = Modifier,
     showActiveDot: Boolean = false,
 ) {
     Box(
-        modifier = modifier.size(Spacing.touchTarget),
+        modifier = Modifier.size(Spacing.touchTarget),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
