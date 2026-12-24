@@ -5,7 +5,7 @@
     android:viewportWidth="24"
     android:viewportHeight="24"
     android:alpha="0.45">
-    <group android:pivotX="12" android:pivotY="12" android:scaleX="0.88" android:scaleY="0.88" android:translateY="-1.6">
+    <group android:pivotX="12" android:pivotY="12" android:scaleX="0.92" android:scaleY="0.92">
         <path
             android:pathData="M4 7h3.5c3 0 4.5 2 6 5s3 5 6 5H20"
             android:strokeColor="#FFFFFFFF"
