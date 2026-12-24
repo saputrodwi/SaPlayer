@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -411,7 +412,9 @@ private fun TransportControls(
     val gradient = LocalGradientColors.current
     val pauseLabel = stringResource(R.string.action_pause)
     val activeTint = MaterialTheme.colorScheme.primary
-    val inactiveTint = MaterialTheme.colorScheme.onSurfaceVariant
+    val inactiveTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+        alpha = TRANSPORT_INACTIVE_ALPHA,
+    )
     val repeatDescription = when (repeatMode) {
         RepeatMode.OFF -> stringResource(R.string.action_repeat_off)
         RepeatMode.ALL -> stringResource(R.string.action_repeat_all)
@@ -427,8 +430,8 @@ private fun TransportControls(
             onCheckedChange = { onToggleShuffle() },
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_sa_shuffle),
+            TransportIcon(
+                iconRes = R.drawable.ic_sa_shuffle,
                 contentDescription = stringResource(
                     if (shuffleEnabled) {
                         R.string.action_shuffle_on
@@ -436,8 +439,8 @@ private fun TransportControls(
                         R.string.action_shuffle_off
                     },
                 ),
-                modifier = Modifier.size(Sizes.iconMedium),
                 tint = if (shuffleEnabled) activeTint else inactiveTint,
+                showActiveDot = shuffleEnabled,
             )
         }
         IconButton(
@@ -502,17 +505,15 @@ private fun TransportControls(
             onClick = onCycleRepeat,
             modifier = Modifier.size(Spacing.touchTarget),
         ) {
-            Icon(
-                painter = painterResource(
-                    if (repeatMode == RepeatMode.ONE) {
-                        R.drawable.ic_sa_repeat_one
-                    } else {
-                        R.drawable.ic_sa_repeat
-                    },
-                ),
+            TransportIcon(
+                iconRes = if (repeatMode == RepeatMode.ONE) {
+                    R.drawable.ic_sa_repeat_one
+                } else {
+                    R.drawable.ic_sa_repeat
+                },
                 contentDescription = repeatDescription,
-                modifier = Modifier.size(Sizes.iconMedium),
                 tint = if (repeatMode == RepeatMode.OFF) inactiveTint else activeTint,
+                showActiveDot = repeatMode != RepeatMode.OFF,
             )
         }
     }
@@ -699,3 +700,36 @@ fun QueueItemRow(
         }
     }
 }
+
+@Composable
+private fun TransportIcon(
+    @DrawableRes iconRes: Int,
+    contentDescription: String?,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    showActiveDot: Boolean = false,
+) {
+    Box(
+        modifier = modifier.size(Spacing.touchTarget),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            modifier = Modifier.size(Sizes.iconMedium),
+            tint = tint,
+        )
+        if (showActiveDot) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = Spacing.xs)
+                    .size(Sizes.statusDot)
+                    .clip(CircleShape)
+                    .background(tint),
+            )
+        }
+    }
+}
+
+private const val TRANSPORT_INACTIVE_ALPHA = 0.55f

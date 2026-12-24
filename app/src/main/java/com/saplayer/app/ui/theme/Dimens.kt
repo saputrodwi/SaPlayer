@@ -26,6 +26,7 @@ object Sizes {
     val miniProgressHeight = 2.dp
     val sliderTrackHeight = 4.dp
     val sliderThumb = 12.dp
+    val statusDot = 4.dp
     val cardBorderWidth = 1.dp
     val selectedBorderWidth = 2.dp
     val themeSwatch = 72.dp
