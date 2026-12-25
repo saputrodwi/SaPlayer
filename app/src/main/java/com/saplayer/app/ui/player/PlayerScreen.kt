@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.saplayer.app.R
 import com.saplayer.app.domain.QueueRules
+import com.saplayer.app.player.LyricsUiState
 import com.saplayer.app.player.PlayerFailure
 import com.saplayer.app.player.PlayerUiState
 import com.saplayer.app.player.PlayerViewModel
@@ -84,6 +85,7 @@ fun PlayerRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val sleepTimerState by viewModel.sleepTimerState.collectAsStateWithLifecycle()
+    val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -153,6 +155,7 @@ fun PlayerRoute(
             viewModel.stopAfterSongs(count, fadeOut)
         },
         onCancelSleepTimer = viewModel::cancelSleepTimer,
+        lyricsState = lyricsState,
         modifier = modifier,
     )
 }
@@ -182,6 +185,7 @@ fun PlayerScreen(
     onStopAfterCurrentTrack: (Boolean) -> Unit = {},
     onStopAfterSongs: (Int, Boolean) -> Unit = { _, _ -> },
     onCancelSleepTimer: () -> Unit = {},
+    lyricsState: LyricsUiState = LyricsUiState(),
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -222,6 +226,7 @@ fun PlayerScreen(
                 onStopAfterCurrentTrack = onStopAfterCurrentTrack,
                 onStopAfterSongs = onStopAfterSongs,
                 onCancelSleepTimer = onCancelSleepTimer,
+                lyricsState = lyricsState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -332,6 +337,7 @@ private fun PlayerContent(
     onStopAfterCurrentTrack: (Boolean) -> Unit = {},
     onStopAfterSongs: (Int, Boolean) -> Unit = { _, _ -> },
     onCancelSleepTimer: () -> Unit = {},
+    lyricsState: LyricsUiState = LyricsUiState(),
     modifier: Modifier = Modifier,
 ) {
     val currentItem = state.currentItem
@@ -388,6 +394,8 @@ private fun PlayerContent(
                     onToggleFavorite = onToggleFavorite,
                     onOpenLyrics = onOpenLyrics,
                     artworkRef = state.artworkRef,
+                    lyricsContent = lyricsState.content,
+                    lyricsOffsetMs = lyricsState.settings.offsetMs,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),

@@ -54,12 +54,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saplayer.app.R
+import com.saplayer.app.domain.LyricsRules
 import com.saplayer.app.domain.NotificationThemeRules
 import com.saplayer.app.domain.model.ArtworkRef
+import com.saplayer.app.domain.model.LyricsContent
+import com.saplayer.app.domain.model.LyricsKind
+import com.saplayer.app.domain.model.LyricsLine
 import com.saplayer.app.player.RepeatMode
 import com.saplayer.app.player.SleepTimerState
 import com.saplayer.app.player.formatDuration
@@ -135,6 +140,8 @@ fun NowPlayingBody(
     onToggleFavorite: (() -> Unit)? = null,
     onOpenLyrics: (() -> Unit)? = null,
     artworkRef: ArtworkRef? = null,
+    lyricsContent: LyricsContent? = null,
+    lyricsOffsetMs: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
@@ -249,6 +256,20 @@ fun NowPlayingBody(
                     }
                 }
             }
+        }
+        val syncedLyrics = lyricsContent
+            ?.takeIf { it.parsed.kind == LyricsKind.SYNCED }
+            ?.parsed
+            ?.lines
+            .orEmpty()
+        if (syncedLyrics.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(Spacing.sm))
+            SyncedLyricsPreview(
+                lines = syncedLyrics,
+                positionMs = positionMs,
+                offsetMs = lyricsOffsetMs,
+                onOpenLyrics = onOpenLyrics,
+            )
         }
         if (sleepTimerState.isActive) {
             Spacer(modifier = Modifier.height(Spacing.sm))
@@ -381,6 +402,57 @@ private fun PlayerActionButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun SyncedLyricsPreview(
+    lines: List<LyricsLine>,
+    positionMs: Long,
+    offsetMs: Int,
+    onOpenLyrics: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    if (lines.isEmpty()) return
+    val activeIndex = remember(lines, positionMs, offsetMs) {
+        LyricsRules.activeLineIndex(lines, positionMs, offsetMs).coerceAtLeast(0)
+    }
+    val currentLine = lines.getOrNull(activeIndex) ?: lines.first()
+    val nextLine = lines.getOrNull(activeIndex + 1)
+    val openLyricsLabel = stringResource(R.string.action_open_lyrics)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(
+                enabled = onOpenLyrics != null,
+                onClickLabel = openLyricsLabel,
+                role = Role.Button,
+                onClick = { onOpenLyrics?.invoke() },
+            )
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = currentLine.text,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = nextLine?.text.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
