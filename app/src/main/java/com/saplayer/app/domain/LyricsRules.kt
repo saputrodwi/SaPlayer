@@ -3,7 +3,7 @@ package com.saplayer.app.domain
 import com.saplayer.app.domain.model.LyricsLine
 import java.util.Locale
 
-/** Pure lyric display math: font scale, time offset, and active line lookup. */
+/** Pure lyric display math: font scale, time offset, active line lookup, and credit filtering. */
 object LyricsRules {
 
     const val MIN_FONT_PERCENT: Int = 80
@@ -12,6 +12,15 @@ object LyricsRules {
     const val MIN_OFFSET_MS: Int = -10_000
     const val MAX_OFFSET_MS: Int = 10_000
     const val OFFSET_STEP_MS: Int = 500
+
+    private val CREDIT_LINE_PREFIX = Regex(
+        """^(?:by\s*:|lyrics\s+by\b|sync\s+by\b|source\s*:)""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val DOMAIN_PATTERN = Regex(
+        """\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,6}\b""",
+        RegexOption.IGNORE_CASE,
+    )
 
     fun clampFontPercent(percent: Int): Int =
         percent.coerceIn(MIN_FONT_PERCENT, MAX_FONT_PERCENT)
@@ -46,4 +55,19 @@ object LyricsRules {
         } else {
             String.format(Locale.ROOT, "%+.1f", offsetMs / 1000f)
         }
+
+    /**
+     * True for site/credit lines such as "BYE:LRClib (lrclib.net)", bare domains, or lines
+     * starting with By:, Lyrics by, Sync by, or Source:. Ordinary lyric lines that happen to
+     * contain "by" mid-sentence are not matched.
+     */
+    fun isCreditLine(text: String): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return false
+        return CREDIT_LINE_PREFIX.containsMatchIn(trimmed) ||
+            DOMAIN_PATTERN.containsMatchIn(trimmed)
+    }
+
+    fun filterCreditLines(lines: List<LyricsLine>): List<LyricsLine> =
+        lines.filterNot { isCreditLine(it.text) }
 }

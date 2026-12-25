@@ -15,6 +15,8 @@ object Sizes {
     val searchIconGap = 10.dp
     val lyricButtonHeight = 40.dp
     val lyricButtonHorizontalPadding = 14.dp
+    val lyricPreviewMinHeight = 84.dp
+    val lyricPreviewActiveMinHeight = 48.dp
     val favoriteButtonSize = 40.dp
     val favoriteIcon = 20.dp
     val chipHeight = 36.dp

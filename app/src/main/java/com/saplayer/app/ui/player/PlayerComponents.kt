@@ -1,6 +1,11 @@
 package com.saplayer.app.ui.player
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.saplayer.app.R
 import com.saplayer.app.domain.LyricsRules
 import com.saplayer.app.domain.NotificationThemeRules
@@ -325,10 +331,13 @@ fun NowPlayingBody(
                 ?.parsed
                 ?.lines
                 .orEmpty()
-            if (syncedLyrics.isNotEmpty()) {
+            val displayLyrics = remember(syncedLyrics) {
+                LyricsRules.filterCreditLines(syncedLyrics)
+            }
+            if (displayLyrics.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(Spacing.sm))
                 SyncedLyricsPreview(
-                    lines = syncedLyrics,
+                    lines = displayLyrics,
                     positionMs = positionMs,
                     offsetMs = lyricsOffsetMs,
                     onOpenLyrics = onOpenLyrics,
@@ -490,6 +499,7 @@ private fun SyncedLyricsPreview(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = Sizes.lyricPreviewMinHeight)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -501,25 +511,54 @@ private fun SyncedLyricsPreview(
             .padding(vertical = Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = currentLine.text,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        AnimatedContent(
+            targetState = currentLine.text to nextLine?.text.orEmpty(),
+            transitionSpec = {
+                fadeIn(animationSpec = tween(durationMillis = LYRIC_PREVIEW_FADE_MS)) togetherWith
+                    fadeOut(animationSpec = tween(durationMillis = LYRIC_PREVIEW_FADE_MS))
+            },
+            label = "lyricsPreview",
             modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = nextLine?.text.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        ) { (activeText, nextText) ->
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Sizes.lyricPreviewActiveMinHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val useSmallFont = activeText.length > LYRIC_PREVIEW_TWO_LINE_CHARS
+                    Text(
+                        text = activeText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = if (useSmallFont) 15.sp else 17.sp,
+                            lineHeight = if (useSmallFont) 21.sp else 24.sp,
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Text(
+                    text = nextText,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
 
@@ -919,6 +958,8 @@ private fun TransportIcon(
     }
 }
 
+private const val LYRIC_PREVIEW_TWO_LINE_CHARS = 38
+private const val LYRIC_PREVIEW_FADE_MS = 180
 private const val TRANSPORT_INACTIVE_ALPHA = 0.55f
 private const val ARTWORK_SAMPLE_EDGE = 16
 private const val PLAYER_BACKGROUND_TOP_TINT = 0.16f

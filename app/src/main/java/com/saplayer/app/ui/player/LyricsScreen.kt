@@ -136,6 +136,8 @@ fun LyricsScreen(
     modifier: Modifier = Modifier,
 ) {
     val content = lyricsState.content
+    val parsedLines = content?.parsed?.lines.orEmpty()
+    val displayLines = remember(parsedLines) { LyricsRules.filterCreditLines(parsedLines) }
     val currentItem = playerState.currentItem
     val unknownTitle = stringResource(R.string.unknown_title)
     val songTitle = currentItem?.title?.takeIf { it.isNotBlank() } ?: unknownTitle
@@ -366,7 +368,7 @@ fun LyricsScreen(
                         )
                     }
 
-                    content == null || content.parsed.isEmpty -> {
+                    content == null || displayLines.isEmpty() -> {
                         LyricsEmptyState(
                             onlineEnabled = lyricsState.settings.onlineEnabled,
                             isSearchingOnline = lyricsState.isSearchingOnline,
@@ -382,7 +384,7 @@ fun LyricsScreen(
 
                     content.parsed.kind == LyricsKind.SYNCED -> {
                         SyncedLyricsList(
-                            lines = content.parsed.lines,
+                            lines = displayLines,
                             positionMs = playerState.positionMs,
                             offsetMs = settings.offsetMs,
                             fontPercent = settings.fontPercent,
@@ -392,7 +394,7 @@ fun LyricsScreen(
 
                     else -> {
                         PlainLyricsList(
-                            lines = content.parsed.lines,
+                            lines = displayLines,
                             fontPercent = settings.fontPercent,
                         )
                     }
