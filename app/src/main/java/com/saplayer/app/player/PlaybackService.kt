@@ -18,6 +18,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -37,9 +38,11 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.saplayer.app.MainActivity
 import com.saplayer.app.R
+import com.saplayer.app.data.artwork.ArtworkMetadata
 import com.saplayer.app.data.library.LibraryRepository
 import com.saplayer.app.data.settings.AudioSettingsRepository
 import com.saplayer.app.data.settings.NotificationSettingsRepository
+import com.saplayer.app.data.settings.PlaybackSessionRepository
 import com.saplayer.app.data.settings.SettingsRepository
 import com.saplayer.app.domain.CrossfadeRules
 import com.saplayer.app.domain.HeadsetReconnectRules
@@ -51,6 +54,9 @@ import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AudioSettings
 import com.saplayer.app.domain.model.NotificationSettings
 import com.saplayer.app.domain.model.NotificationStyle
+import com.saplayer.app.domain.model.RecentAppsAction
+import com.saplayer.app.domain.model.SavedPlaybackItem
+import com.saplayer.app.domain.model.SavedPlaybackSession
 import com.saplayer.app.widget.WidgetSnapshot
 import com.saplayer.app.widget.updateSaPlayerWidgets
 import dagger.hilt.android.AndroidEntryPoint
@@ -88,6 +94,9 @@ class PlaybackService : MediaSessionService() {
     lateinit var notificationSettingsRepository: NotificationSettingsRepository
 
     @Inject
+    lateinit var playbackSessionRepository: PlaybackSessionRepository
+
+    @Inject
     lateinit var artworkLoader: NotificationArtworkLoader
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -103,6 +112,7 @@ class PlaybackService : MediaSessionService() {
     private var widgetTickerJob: Job? = null
     private var powerReceiverRegistered = false
     private var stopping = false
+    private var restoringSession = false
     private var sleepTimerJob: Job? = null
     private var gapJob: Job? = null
     private var volumeTickerJob: Job? = null
@@ -124,7 +134,10 @@ class PlaybackService : MediaSessionService() {
             syncVolumeTicker()
             updateOutputVolume()
             syncAnimationTicker()
-            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+            if (player.playbackState == Player.STATE_IDLE &&
+                player.mediaItemCount > 0 &&
+                !restoringSession
+            ) {
                 handlePlayerIdle()
                 return
             }
@@ -300,6 +313,9 @@ class PlaybackService : MediaSessionService() {
                 }
             }
         }
+        serviceScope.launch {
+            restoreSavedSession(playbackSessionRepository.load())
+        }
         ContextCompat.registerReceiver(
             this,
             powerSaveReceiver,
@@ -414,6 +430,37 @@ class PlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val action = currentSettings.recentAppsAction
+        val player = exoPlayer
+        val snapshot = player?.let(::buildSavedSession)
+        when (action) {
+            RecentAppsAction.PAUSE -> {
+                player?.pause()
+                playbackSessionRepository.saveAsync(snapshot)
+                refreshNotification()
+            }
+
+            RecentAppsAction.STOP -> {
+                player?.pause()
+                playbackSessionRepository.saveAsync(
+                    session = snapshot,
+                    onComplete = {
+                        pauseAllPlayersAndStopSelf()
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        NotificationManagerCompat.from(this)
+                            .cancel(SaPlayerNotificationProvider.DEFAULT_NOTIFICATION_ID)
+                    },
+                )
+            }
+
+            RecentAppsAction.CONTINUE -> {
+                playbackSessionRepository.saveAsync(snapshot)
+                super.onTaskRemoved(rootIntent)
+            }
+        }
+    }
+
     override fun onDestroy() {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
@@ -453,6 +500,83 @@ class PlaybackService : MediaSessionService() {
         mediaSession = null
         exoPlayer = null
         super.onDestroy()
+    }
+
+    private fun restoreSavedSession(session: SavedPlaybackSession?) {
+        val player = exoPlayer ?: return
+        if (session == null || session.items.isEmpty()) return
+        if (player.mediaItemCount > 0) return
+        val items = session.items.map { item -> item.toMediaItem() }
+        if (items.isEmpty()) return
+        val index = session.currentIndex.coerceIn(0, items.lastIndex)
+        val positionMs = session.positionMs.coerceAtLeast(0L)
+        restoringSession = true
+        try {
+            player.setMediaItems(items, index, positionMs)
+            player.prepare()
+        } finally {
+            restoringSession = false
+        }
+        refreshNotification()
+    }
+
+    private fun buildSavedSession(player: Player): SavedPlaybackSession? {
+        val count = player.mediaItemCount
+        if (count <= 0) return null
+        val items = ArrayList<SavedPlaybackItem>(count)
+        for (index in 0 until count) {
+            val mediaItem = player.getMediaItemAt(index)
+            val metadata = mediaItem.mediaMetadata
+            val localUri = mediaItem.localConfiguration?.uri
+            val uri = localUri?.toString()?.takeIf { it.isNotBlank() }
+                ?: mediaItem.mediaId.takeIf { it.isNotBlank() }
+                ?: continue
+            val mediaId = mediaItem.mediaId.takeIf { it.isNotBlank() } ?: uri
+            items.add(
+                SavedPlaybackItem(
+                    mediaId = mediaId,
+                    uri = uri,
+                    title = metadata.title?.toString().orEmpty(),
+                    artist = metadata.artist?.toString()?.takeIf { it.isNotBlank() },
+                    albumTitle = metadata.albumTitle?.toString()?.takeIf { it.isNotBlank() },
+                    artworkRef = ArtworkMetadata.refFrom(metadata, localUri),
+                ),
+            )
+        }
+        if (items.isEmpty()) return null
+        val currentIndex = player.currentMediaItemIndex
+            .takeIf { it in items.indices }
+            ?: 0
+        val positionMs = if (player.currentMediaItemIndex == currentIndex) {
+            player.currentPosition.coerceAtLeast(0L)
+        } else {
+            0L
+        }
+        return SavedPlaybackSession(
+            items = items,
+            currentIndex = currentIndex,
+            positionMs = positionMs,
+        )
+    }
+
+    private fun SavedPlaybackItem.toMediaItem(): MediaItem {
+        val itemUri = uri.takeIf { it.isNotBlank() } ?: mediaId
+        val metadata = MediaMetadata.Builder()
+            .setTitle(title)
+        if (artist != null) {
+            metadata.setArtist(artist)
+        }
+        if (albumTitle != null) {
+            metadata.setAlbumTitle(albumTitle)
+        }
+        artworkRef?.let { ref ->
+            metadata.setExtras(ArtworkMetadata.toExtras(ref))
+        }
+        return MediaItem.Builder()
+            .setMediaId(mediaId.takeIf { it.isNotBlank() } ?: itemUri)
+            .setUri(itemUri)
+            .setMediaMetadata(metadata.build())
+            .build()
     }
 
     private fun onAudioSettingsChanged(settings: AudioSettings) {

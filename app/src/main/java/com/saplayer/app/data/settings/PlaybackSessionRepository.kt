@@ -51,7 +51,7 @@ class PlaybackSessionRepository @Inject constructor(
         scope.launch {
             try {
                 save(session)
-            } catch (e: IOException) {
+            } catch (e: Exception) {
                 // Best-effort: an unwritable snapshot must not block stopping the service.
             } finally {
                 val callback = onComplete
