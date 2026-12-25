@@ -4,6 +4,11 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -73,6 +80,7 @@ import com.saplayer.app.player.QueueItem
 import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
+import kotlinx.coroutines.delay
 
 @Composable
 fun LyricsRoute(
@@ -581,6 +589,11 @@ private fun LyricsEmptyState(
     }
 }
 
+private sealed interface SyncedLyricsRow {
+    data class Line(val index: Int, val line: LyricsLine) : SyncedLyricsRow
+    data class Gap(val gap: LyricsRules.Gap) : SyncedLyricsRow
+}
+
 @Composable
 private fun SyncedLyricsList(
     lines: List<LyricsLine>,
@@ -590,13 +603,35 @@ private fun SyncedLyricsList(
     onSeek: (Long) -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val gaps = remember(lines) { LyricsRules.findGaps(lines) }
+    val rows = remember(lines, gaps) {
+        val gapByLine = gaps.associateBy { it.lineIndex }
+        buildList<SyncedLyricsRow> {
+            lines.forEachIndexed { index, line ->
+                gapByLine[index]?.let { add(SyncedLyricsRow.Gap(it)) }
+                add(SyncedLyricsRow.Line(index, line))
+            }
+        }
+    }
     val activeIndex = LyricsRules.activeLineIndex(lines, positionMs, offsetMs)
+    val activeGap = LyricsRules.activeGap(gaps, positionMs, offsetMs)
+    val focusRowIndex = remember(rows, activeIndex, activeGap) {
+        when {
+            activeGap != null -> rows.indexOfFirst {
+                it is SyncedLyricsRow.Gap && it.gap == activeGap
+            }
+            activeIndex >= 0 -> rows.indexOfFirst {
+                it is SyncedLyricsRow.Line && it.index == activeIndex
+            }
+            else -> -1
+        }
+    }
     LaunchedEffect(lines) {
         listState.scrollToItem(0)
     }
-    LaunchedEffect(activeIndex) {
-        if (activeIndex >= 0) {
-            listState.animateScrollToItem((activeIndex - 2).coerceAtLeast(0))
+    LaunchedEffect(focusRowIndex) {
+        if (focusRowIndex >= 0) {
+            listState.animateScrollToItem((focusRowIndex - 2).coerceAtLeast(0))
         }
     }
     LazyColumn(
@@ -606,37 +641,130 @@ private fun SyncedLyricsList(
             horizontal = Spacing.xl,
             vertical = Spacing.xxl,
         ),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         itemsIndexed(
-            items = lines,
-            key = { index, _ -> index },
-        ) { index, line ->
-            val isActive = index == activeIndex
-            val fontScale = fontPercent / 100f
-            Text(
-                text = line.text.ifBlank { "…" },
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = (20f * fontScale).sp,
-                    lineHeight = (28f * fontScale).sp,
-                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                ),
-                color = if (isActive) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+            items = rows,
+            key = { _, row ->
+                when (row) {
+                    is SyncedLyricsRow.Gap -> "gap-${row.gap.lineIndex}"
+                    is SyncedLyricsRow.Line -> "line-${row.index}"
+                }
+            },
+        ) { _, row ->
+            when (row) {
+                is SyncedLyricsRow.Gap -> {
+                    val gap = row.gap
+                    DotsGap(
+                        visible = LyricsRules.isInGap(gap, positionMs, offsetMs),
+                        progress = LyricsRules.gapProgress(gap, positionMs, offsetMs),
+                    )
+                }
+                is SyncedLyricsRow.Line -> {
+                    val index = row.index
+                    val line = row.line
+                    val isActive = index == activeIndex
+                    val fontScale = fontPercent / 100f
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = Spacing.sm),
+                    ) {
+                        Text(
+                            text = line.text.ifBlank { "…" },
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = (20f * fontScale).sp,
+                                lineHeight = (28f * fontScale).sp,
+                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                            ),
+                            color = if (isActive) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val timeMs = line.timeMs
+                                    if (timeMs != null) {
+                                        onSeek(LyricsRules.seekTimeMs(line, offsetMs))
+                                    }
+                                }
+                                .defaultMinSize(minHeight = Spacing.touchTarget)
+                                .padding(vertical = Spacing.xs),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DotsGap(
+    visible: Boolean,
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    var breathingTarget by remember { mutableStateOf(GAP_DOT_MIN_SCALE) }
+    LaunchedEffect(visible) {
+        if (!visible) {
+            breathingTarget = GAP_DOT_MIN_SCALE
+            return@LaunchedEffect
+        }
+        while (true) {
+            breathingTarget = GAP_DOT_MAX_SCALE
+            delay(GAP_DOT_BREATHE_HALF_MS.toLong())
+            breathingTarget = GAP_DOT_MIN_SCALE
+            delay(GAP_DOT_BREATHE_HALF_MS.toLong())
+        }
+    }
+    val activeDot = (progress * GAP_DOT_COUNT).toInt().coerceIn(0, GAP_DOT_COUNT - 1)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(),
+    ) {
+        if (visible) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
-                        val timeMs = line.timeMs
-                        if (timeMs != null) {
-                            onSeek(LyricsRules.seekTimeMs(line, offsetMs))
-                        }
-                    }
-                    .defaultMinSize(minHeight = Spacing.touchTarget)
-                    .padding(vertical = Spacing.xs),
-            )
+                    .padding(vertical = Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(
+                    Spacing.sm,
+                    Alignment.CenterHorizontally,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(GAP_DOT_COUNT) { index ->
+                    val isLit = index <= activeDot
+                    val dotAlpha by animateFloatAsState(
+                        targetValue = if (isLit) GAP_DOT_LIT_ALPHA else GAP_DOT_DIM_ALPHA,
+                        animationSpec = tween(durationMillis = GAP_DOT_ALPHA_MS),
+                        label = "lyricsGapDotAlpha",
+                    )
+                    val dotScale by animateFloatAsState(
+                        targetValue = if (index == activeDot) {
+                            breathingTarget
+                        } else {
+                            GAP_DOT_MIN_SCALE
+                        },
+                        animationSpec = tween(
+                            durationMillis = GAP_DOT_BREATHE_HALF_MS,
+                            easing = FastOutSlowInEasing,
+                        ),
+                        label = "lyricsGapDotScale",
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(Sizes.lyricGapDot)
+                            .scale(dotScale)
+                            .background(
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = dotAlpha),
+                                shape = CircleShape,
+                            ),
+                    )
+                }
+            }
         }
     }
 }
@@ -715,3 +843,11 @@ private fun LyricsScreenPreview() {
         )
     }
 }
+
+private const val GAP_DOT_COUNT = 3
+private const val GAP_DOT_LIT_ALPHA = 1f
+private const val GAP_DOT_DIM_ALPHA = 0.3f
+private const val GAP_DOT_MIN_SCALE = 1.0f
+private const val GAP_DOT_MAX_SCALE = 1.15f
+private const val GAP_DOT_ALPHA_MS = 150
+private const val GAP_DOT_BREATHE_HALF_MS = 900

@@ -74,4 +74,89 @@ class LyricsRulesTest {
             filtered.map { it.text },
         )
     }
+
+    @Test
+    fun findsNoInitialGapWhenLyricsStartAtZero() {
+        val lines = listOf(
+            LyricsLine(0L, "one"),
+            LyricsLine(4_000L, "two"),
+        )
+        assertTrue(LyricsRules.findGaps(lines).isEmpty())
+    }
+
+    @Test
+    fun findsInitialGapWhenLyricsStartAtTwentySeconds() {
+        val lines = listOf(
+            LyricsLine(20_000L, "one"),
+            LyricsLine(24_000L, "two"),
+        )
+        assertEquals(
+            listOf(LyricsRules.Gap(startMs = 0L, endMs = 20_000L, lineIndex = 0)),
+            LyricsRules.findGaps(lines),
+        )
+    }
+
+    @Test
+    fun findsFifteenSecondPauseBetweenLines() {
+        val lines = listOf(
+            LyricsLine(0L, "one"),
+            LyricsLine(15_000L, "two"),
+            LyricsLine(17_000L, "three"),
+        )
+        assertEquals(
+            listOf(LyricsRules.Gap(startMs = 3_000L, endMs = 15_000L, lineIndex = 1)),
+            LyricsRules.findGaps(lines),
+        )
+    }
+
+    @Test
+    fun ignoresThreeSecondPauseBetweenLines() {
+        val lines = listOf(
+            LyricsLine(0L, "one"),
+            LyricsLine(3_000L, "two"),
+        )
+        assertTrue(LyricsRules.findGaps(lines).isEmpty())
+    }
+
+    @Test
+    fun filtersMetadataHeadersOnlyAtStartAndBeforeGapCalculation() {
+        val lines = listOf(
+            LyricsLine(1_000L, "ALBI:Raiso Ngapusi 2"),
+            LyricsLine(2_000L, "TITL:xxx"),
+            LyricsLine(3_000L, "BYE:LRClib (lrclib.net)"),
+            LyricsLine(5_000L, "Dia bilang: aku pergi"),
+            LyricsLine(6_000L, "Baris tanpa kunci terdaftar"),
+            LyricsLine(8_000L, "TITLE: header di tengah lagu"),
+        )
+
+        val filtered = LyricsRules.filterCreditLines(lines)
+        assertEquals(
+            listOf(
+                "Dia bilang: aku pergi",
+                "Baris tanpa kunci terdaftar",
+                "TITLE: header di tengah lagu",
+            ),
+            filtered.map { it.text },
+        )
+        assertEquals(
+            listOf(LyricsRules.Gap(startMs = 0L, endMs = 5_000L, lineIndex = 0)),
+            LyricsRules.findGaps(filtered),
+        )
+    }
+
+    @Test
+    fun filtersOnlyFirstFiveTimedMetadataHeaders() {
+        val lines = listOf(
+            LyricsLine(1_000L, "TI:one"),
+            LyricsLine(2_000L, "AR:two"),
+            LyricsLine(3_000L, "AL:three"),
+            LyricsLine(4_000L, "AU:four"),
+            LyricsLine(5_000L, "TITLE:five"),
+            LyricsLine(6_000L, "ALBUM:middle"),
+        )
+        assertEquals(
+            listOf("ALBUM:middle"),
+            LyricsRules.filterCreditLines(lines).map { it.text },
+        )
+    }
 }
