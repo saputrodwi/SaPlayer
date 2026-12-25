@@ -22,6 +22,7 @@ object Sizes {
     val artworkGridLarge = 160.dp
     val alphabetLetter = 12.dp
     val artworkMax = 360.dp
+    val artworkElevation = 6.dp
     val artworkGlyph = 72.dp
     val miniProgressHeight = 2.dp
     val sliderTrackHeight = 4.dp

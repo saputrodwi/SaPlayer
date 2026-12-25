@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +20,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -161,7 +165,7 @@ fun NowPlayingBody(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+            .padding(vertical = Spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BoxWithConstraints(
@@ -170,197 +174,229 @@ fun NowPlayingBody(
                 .weight(1f),
             contentAlignment = Alignment.Center,
         ) {
-            val side = minOf(maxWidth, maxHeight, Sizes.artworkMax)
-            ArtworkTile(
-                artworkRef = artworkRef,
-                modifier = Modifier.size(side),
-            )
+            val coverInset = Spacing.xxl
+            val maxCoverWidth = (maxWidth - coverInset - coverInset).coerceAtLeast(0.dp)
+            val coverSide = minOf(maxCoverWidth, maxHeight, Sizes.artworkMax)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = coverInset),
+                contentAlignment = Alignment.Center,
+            ) {
+                ArtworkTile(
+                    artworkRef = artworkRef,
+                    modifier = Modifier
+                        .widthIn(max = coverSide)
+                        .fillMaxWidth()
+                        .aspectRatio(1f),
+                )
+            }
         }
-        Spacer(modifier = Modifier.height(Spacing.sm))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { heading() },
-        )
-        Spacer(modifier = Modifier.height(Spacing.xs))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (onToggleFavorite != null || onOpenLyrics != null) {
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                if (onToggleFavorite != null) {
-                    IconToggleButton(
-                        checked = isFavorite,
-                        onCheckedChange = { onToggleFavorite() },
-                        modifier = Modifier.size(Spacing.touchTarget),
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                if (isFavorite) {
-                                    R.drawable.ic_sa_favorite_filled
-                                } else {
-                                    R.drawable.ic_sa_favorite
-                                },
-                            ),
-                            contentDescription = stringResource(
-                                if (isFavorite) {
-                                    R.string.action_unfavorite
-                                } else {
-                                    R.string.action_favorite
-                                },
-                            ),
-                            modifier = Modifier.size(Sizes.iconMedium),
-                            tint = if (isFavorite) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
+                .padding(horizontal = Spacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(modifier = Modifier.height(Spacing.xl))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { heading() },
+            )
+            Spacer(modifier = Modifier.height(Spacing.xs))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (onToggleFavorite != null || onOpenLyrics != null) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    if (onToggleFavorite != null) {
+                        Surface(
+                            modifier = Modifier.size(Spacing.touchTarget),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ) {
+                            IconToggleButton(
+                                checked = isFavorite,
+                                onCheckedChange = { onToggleFavorite() },
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (isFavorite) {
+                                            R.drawable.ic_sa_favorite_filled
+                                        } else {
+                                            R.drawable.ic_sa_favorite
+                                        },
+                                    ),
+                                    contentDescription = stringResource(
+                                        if (isFavorite) {
+                                            R.string.action_unfavorite
+                                        } else {
+                                            R.string.action_favorite
+                                        },
+                                    ),
+                                    modifier = Modifier.size(Sizes.iconMedium),
+                                    tint = if (isFavorite) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    },
+                                )
+                            }
+                        }
                     }
-                }
-                if (onOpenLyrics != null) {
-                    FilledTonalButton(
-                        onClick = onOpenLyrics,
-                        contentPadding = PaddingValues(
-                            horizontal = Spacing.md,
-                            vertical = Spacing.xs,
-                        ),
-                        modifier = Modifier.heightIn(min = Spacing.touchTarget),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_sa_lyrics),
-                            contentDescription = null,
-                            modifier = Modifier.size(Sizes.iconSmall),
-                        )
-                        Spacer(modifier = Modifier.width(Spacing.xs))
-                        Text(
-                            text = stringResource(R.string.action_open_lyrics),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
+                    if (onOpenLyrics != null) {
+                        FilledTonalButton(
+                            onClick = onOpenLyrics,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                            contentPadding = PaddingValues(
+                                horizontal = Spacing.md,
+                                vertical = Spacing.xs,
+                            ),
+                            modifier = Modifier.height(Spacing.touchTarget),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sa_lyrics),
+                                contentDescription = null,
+                                modifier = Modifier.size(Sizes.iconSmall),
+                            )
+                            Spacer(modifier = Modifier.width(Spacing.xs))
+                            Text(
+                                text = stringResource(R.string.action_open_lyrics),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
                     }
                 }
             }
-        }
-        val syncedLyrics = lyricsContent
-            ?.takeIf { it.parsed.kind == LyricsKind.SYNCED }
-            ?.parsed
-            ?.lines
-            .orEmpty()
-        if (syncedLyrics.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            SyncedLyricsPreview(
-                lines = syncedLyrics,
-                positionMs = positionMs,
-                offsetMs = lyricsOffsetMs,
-                onOpenLyrics = onOpenLyrics,
-            )
-        }
-        if (sleepTimerState.isActive) {
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            SleepTimerStatusChip(
-                state = sleepTimerState,
-                onClick = onOpenSleepTimer ?: {},
-            )
-        }
-        Spacer(modifier = Modifier.height(Spacing.xs))
-        SaSlider(
-            value = shownFraction,
-            onValueChange = { dragFraction = it },
-            onValueChangeFinished = {
-                val target = dragFraction
-                if (target != null) {
-                    onSeek(target)
-                }
-                dragFraction = null
-            },
-            modifier = Modifier.fillMaxWidth(),
-            valueRange = 0f..1f,
-            enabled = durationKnown,
-            animateChanges = durationKnown && dragFraction == null && isPlaying,
-            contentDescription = progressDescription,
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.xs),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = formatDuration(shownPositionMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (durationKnown) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-            Text(
-                text = formatDuration(durationMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(modifier = Modifier.height(Spacing.sm))
-        TransportControls(
-            isPlaying = isPlaying,
-            isBuffering = isBuffering,
-            hasPrevious = hasPrevious,
-            hasNext = hasNext,
-            shuffleEnabled = shuffleEnabled,
-            repeatMode = repeatMode,
-            onTogglePlay = onTogglePlay,
-            onSkipPrevious = onSkipPrevious,
-            onSkipNext = onSkipNext,
-            onToggleShuffle = onToggleShuffle,
-            onCycleRepeat = onCycleRepeat,
-        )
-        if (onOpenAudioEffects != null || onOpenSleepTimer != null || onOpenQueue != null) {
-            Spacer(modifier = Modifier.height(Spacing.sm))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (onOpenAudioEffects != null) {
-                    PlayerActionButton(
-                        iconRes = R.drawable.ic_sa_equalizer,
-                        label = stringResource(R.string.action_open_audio_effects),
-                        onClick = onOpenAudioEffects,
-                        modifier = Modifier.weight(1f),
+            val syncedLyrics = lyricsContent
+                ?.takeIf { it.parsed.kind == LyricsKind.SYNCED }
+                ?.parsed
+                ?.lines
+                .orEmpty()
+            if (syncedLyrics.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                SyncedLyricsPreview(
+                    lines = syncedLyrics,
+                    positionMs = positionMs,
+                    offsetMs = lyricsOffsetMs,
+                    onOpenLyrics = onOpenLyrics,
+                )
+            }
+            if (sleepTimerState.isActive) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                SleepTimerStatusChip(
+                    state = sleepTimerState,
+                    onClick = onOpenSleepTimer ?: {},
+                )
+            }
+            Spacer(modifier = Modifier.height(Spacing.xs))
+            Box(modifier = Modifier.fillMaxWidth()) {
+                SaSlider(
+                    value = shownFraction,
+                    onValueChange = { dragFraction = it },
+                    onValueChangeFinished = {
+                        val target = dragFraction
+                        if (target != null) {
+                            onSeek(target)
+                        }
+                        dragFraction = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    valueRange = 0f..1f,
+                    enabled = durationKnown,
+                    animateChanges = durationKnown && dragFraction == null && isPlaying,
+                    contentDescription = progressDescription,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = formatDuration(shownPositionMs),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (durationKnown) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                    Text(
+                        text = formatDuration(durationMs),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (onOpenSleepTimer != null) {
-                    PlayerActionButton(
-                        iconRes = R.drawable.ic_sa_sleep_timer,
-                        label = stringResource(R.string.action_sleep_timer),
-                        onClick = onOpenSleepTimer,
-                        active = sleepTimerState.isActive,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (onOpenQueue != null) {
-                    PlayerActionButton(
-                        iconRes = R.drawable.ic_sa_queue,
-                        label = stringResource(R.string.player_action_queue),
-                        onClick = onOpenQueue,
-                        modifier = Modifier.weight(1f),
-                    )
+            }
+            Spacer(modifier = Modifier.height(Spacing.md))
+            TransportControls(
+                isPlaying = isPlaying,
+                isBuffering = isBuffering,
+                hasPrevious = hasPrevious,
+                hasNext = hasNext,
+                shuffleEnabled = shuffleEnabled,
+                repeatMode = repeatMode,
+                onTogglePlay = onTogglePlay,
+                onSkipPrevious = onSkipPrevious,
+                onSkipNext = onSkipNext,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat,
+            )
+            if (onOpenAudioEffects != null || onOpenSleepTimer != null || onOpenQueue != null) {
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onOpenAudioEffects != null) {
+                        PlayerActionButton(
+                            iconRes = R.drawable.ic_sa_equalizer,
+                            label = stringResource(R.string.action_open_audio_effects),
+                            onClick = onOpenAudioEffects,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (onOpenSleepTimer != null) {
+                        PlayerActionButton(
+                            iconRes = R.drawable.ic_sa_sleep_timer,
+                            label = stringResource(R.string.action_sleep_timer),
+                            onClick = onOpenSleepTimer,
+                            active = sleepTimerState.isActive,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (onOpenQueue != null) {
+                        PlayerActionButton(
+                            iconRes = R.drawable.ic_sa_queue,
+                            label = stringResource(R.string.player_action_queue),
+                            onClick = onOpenQueue,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -462,11 +498,15 @@ private fun ArtworkTile(
     artworkRef: ArtworkRef?,
     modifier: Modifier = Modifier,
 ) {
+    val shape = MaterialTheme.shapes.extraLarge
     AlbumArtwork(
         ref = artworkRef,
-        modifier = modifier,
+        modifier = modifier.shadow(
+            elevation = Sizes.artworkElevation,
+            shape = shape,
+        ),
         placeholder = { MusicNotePlaceholder(glyphSize = Sizes.artworkGlyph) },
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = shape,
         contentDescription = stringResource(R.string.album_artwork),
     )
 }
