@@ -13,6 +13,7 @@ import com.saplayer.app.domain.PlaybackSpeedRules
 import com.saplayer.app.domain.model.AudioSettings
 import com.saplayer.app.domain.model.EFFECT_STRENGTH_MAX
 import com.saplayer.app.domain.model.EqualizerPreset
+import com.saplayer.app.domain.model.RecentAppsAction
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -50,6 +51,7 @@ class AudioSettingsRepository @Inject constructor(
                     preferences[KEY_PLAYBACK_PITCH_PERCENT] ?: PlaybackSpeedRules.DEFAULT_PERCENT,
                 ),
                 resumeOnHeadsetReconnect = preferences[KEY_RESUME_ON_RECONNECT] ?: false,
+                recentAppsAction = RecentAppsAction.fromKey(preferences[KEY_RECENT_APPS_ACTION]),
             )
         }
 
@@ -115,6 +117,12 @@ class AudioSettingsRepository @Inject constructor(
         }
     }
 
+    suspend fun setRecentAppsAction(action: RecentAppsAction) {
+        dataStore.edit { preferences ->
+            preferences[KEY_RECENT_APPS_ACTION] = action.storageKey
+        }
+    }
+
     private companion object {
         val KEY_EFFECTS_ENABLED = booleanPreferencesKey("audio_effects_enabled")
         val KEY_PRESET = stringPreferencesKey("audio_eq_preset")
@@ -126,5 +134,6 @@ class AudioSettingsRepository @Inject constructor(
         val KEY_PLAYBACK_SPEED_PERCENT = intPreferencesKey("audio_playback_speed_percent")
         val KEY_PLAYBACK_PITCH_PERCENT = intPreferencesKey("audio_playback_pitch_percent")
         val KEY_RESUME_ON_RECONNECT = booleanPreferencesKey("audio_resume_on_headset_reconnect")
+        val KEY_RECENT_APPS_ACTION = stringPreferencesKey("playback_recent_apps_action")
     }
 }
