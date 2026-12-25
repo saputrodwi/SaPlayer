@@ -481,9 +481,10 @@ fun rememberPlayerBackgroundColors(artworkRef: ArtworkRef?): List<Color> {
     val background = MaterialTheme.colorScheme.background
     val fallbackAccent = MaterialTheme.colorScheme.primary
     val artwork = rememberAlbumArtwork(artworkRef)
+    val fallbackArgb = fallbackAccent.toArgb().toLong() and 0xFFFFFFFFL
     val accent = remember(artwork, fallbackAccent) {
         artwork?.let { bitmap ->
-            Color(dominantArtworkAccent(bitmap, fallbackAccent.toArgb()))
+            Color(dominantArtworkAccent(bitmap, fallbackArgb))
         } ?: fallbackAccent
     }
     return remember(background, accent) {
@@ -495,7 +496,7 @@ fun rememberPlayerBackgroundColors(artworkRef: ArtworkRef?): List<Color> {
     }
 }
 
-private fun dominantArtworkAccent(bitmap: ImageBitmap, fallback: Int): Int {
+private fun dominantArtworkAccent(bitmap: ImageBitmap, fallback: Long): Long {
     val androidBitmap = bitmap.asAndroidBitmap()
     val width = androidBitmap.width
     val height = androidBitmap.height
