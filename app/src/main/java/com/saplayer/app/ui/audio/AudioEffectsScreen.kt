@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,7 @@ import com.saplayer.app.domain.model.EFFECT_STRENGTH_MAX
 import com.saplayer.app.domain.model.EqualizerPreset
 import com.saplayer.app.player.AudioEffectCapabilities
 import com.saplayer.app.player.AudioEffectsState
+import com.saplayer.app.ui.components.SaFilterChip
 import com.saplayer.app.ui.components.SaSlider
 import com.saplayer.app.ui.theme.SaPlayerTheme
 import com.saplayer.app.ui.theme.Sizes
@@ -391,16 +391,10 @@ private fun PresetChips(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         EqualizerPreset.entries.forEach { preset ->
-            FilterChip(
+            SaFilterChip(
                 selected = preset == selectedPreset,
                 onClick = { onPresetSelected(preset) },
-                label = {
-                    Text(
-                        text = stringResource(preset.labelRes()),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                    )
-                },
+                label = stringResource(preset.labelRes()),
             )
         }
     }

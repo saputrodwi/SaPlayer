@@ -10,6 +10,11 @@ object Sizes {
     val iconSmall = 18.dp
     val iconMedium = 24.dp
     val iconLarge = 48.dp
+    val searchIcon = 20.dp
+    val searchFieldHeight = 44.dp
+    val lyricButtonHeight = 40.dp
+    val chipHeight = 36.dp
+    val chipIconGap = 6.dp
     val playIcon = 32.dp
     val playButton = 64.dp
     val progressStroke = 2.dp
@@ -22,7 +27,6 @@ object Sizes {
     val artworkGridLarge = 160.dp
     val alphabetLetter = 12.dp
     val artworkMax = 360.dp
-    val artworkElevation = 6.dp
     val artworkGlyph = 72.dp
     val miniProgressHeight = 2.dp
     val sliderTrackHeight = 4.dp

@@ -30,10 +30,11 @@ import kotlin.math.min
 /**
  * Single loader/cache for every album cover surface (library, mini player, Now Playing, rich
  * notification, and home-screen widgets). Sources are tried in order: an embedded audio tag,
- * then a sidecar `cover.jpg`/`folder.jpg` in the same folder (SAF tree or MediaStore). Every
- * cached thumbnail is center-cropped to a square and written under `cacheDir/album_artwork`;
- * missing covers are negatively cached in memory so repeated rows do not keep probing. All IO
- * runs on [Dispatchers.IO].
+ * then a sidecar `cover.jpg`/`folder.jpg` in the same folder (SAF tree or MediaStore). Cached
+ * thumbnails preserve the source aspect ratio, scaled so the longest edge is at most 512 px,
+ * and are written under `cacheDir/album_artwork`; display surfaces center-crop to square at
+ * draw time so 16:9 or portrait covers never show letterbox bars. Missing covers are negatively
+ * cached in memory so repeated rows do not keep probing. All IO runs on [Dispatchers.IO].
  */
 @Singleton
 class AlbumArtworkLoader @Inject constructor(
@@ -121,13 +122,13 @@ class AlbumArtworkLoader @Inject constructor(
     private fun loadUncached(ref: ArtworkRef, key: String): Artwork? {
         val file = cacheFile(key)
         if (file.isFile && file.length() > 0L) {
-            val cached = decodeFileScaled(file)?.let { squareThumbnail(it, MAX_ARTWORK_PX) }
+            val cached = decodeFileScaled(file)?.let { scaledCover(it, MAX_ARTWORK_PX) }
             if (cached != null) return Artwork(cached, file.absolutePath)
             file.delete()
         }
         val uri = Uri.parse(ref.uri)
         val decoded = decodeEmbeddedPicture(uri) ?: decodeSidecar(ref, uri) ?: return null
-        val thumbnail = squareThumbnail(decoded, MAX_ARTWORK_PX)
+        val thumbnail = scaledCover(decoded, MAX_ARTWORK_PX)
         val cached = writeCacheFile(file, thumbnail)
         return Artwork(thumbnail, if (cached) file.absolutePath else "")
     }
@@ -357,22 +358,15 @@ class AlbumArtworkLoader @Inject constructor(
         return sample
     }
 
-    private fun squareThumbnail(bitmap: Bitmap, maxPx: Int): Bitmap {
-        val side = min(bitmap.width, bitmap.height)
-        if (side <= 0) return bitmap
-        val cropped = if (bitmap.width == side && bitmap.height == side) {
-            bitmap
-        } else {
-            Bitmap.createBitmap(
-                bitmap,
-                (bitmap.width - side) / 2,
-                (bitmap.height - side) / 2,
-                side,
-                side,
-            )
-        }
-        if (side <= maxPx) return cropped
-        return Bitmap.createScaledBitmap(cropped, maxPx, maxPx, true)
+    private fun scaledCover(bitmap: Bitmap, maxPx: Int): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val longest = maxOf(width, height)
+        if (longest <= 0 || longest <= maxPx) return bitmap
+        val scale = maxPx.toFloat() / longest
+        val scaledWidth = (width * scale + 0.5f).toInt().coerceAtLeast(1)
+        val scaledHeight = (height * scale + 0.5f).toInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(bitmap, scaledWidth, scaledHeight, true)
     }
 
     private fun cacheFile(key: String): File = File(artworkDir, "${sha256(key)}.jpg")

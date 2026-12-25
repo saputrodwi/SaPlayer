@@ -3,32 +3,33 @@ package com.saplayer.app.ui.library
 import androidx.annotation.StringRes
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,15 +40,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.saplayer.app.R
 import com.saplayer.app.domain.model.AlbumSummary
 import com.saplayer.app.domain.model.ArtistSummary
@@ -61,6 +67,7 @@ import com.saplayer.app.player.formatDuration
 import com.saplayer.app.ui.artwork.AlbumArtwork
 import com.saplayer.app.ui.artwork.AlbumPlaceholder
 import com.saplayer.app.ui.artwork.MusicNotePlaceholder
+import com.saplayer.app.ui.components.SaFilterChip
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
 
@@ -80,7 +87,6 @@ fun LibraryHeader(
                 start = Spacing.lg,
                 end = Spacing.xs,
                 top = Spacing.lg,
-                bottom = Spacing.xs,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -146,36 +152,78 @@ fun LibrarySearchField(
     modifier: Modifier = Modifier,
 ) {
     val clearLabel = stringResource(R.string.action_clear_search)
-    val trailing: (@Composable () -> Unit)? = if (query.isNotEmpty()) {
-        {
-            IconButton(onClick = { onQueryChange("") }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_sa_close),
-                    contentDescription = clearLabel,
-                    modifier = Modifier.size(Sizes.iconMedium),
-                )
-            }
-        }
-    } else {
-        null
-    }
-    OutlinedTextField(
+    val inputStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    BasicTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(Sizes.searchFieldHeight),
         singleLine = true,
-        placeholder = {
-            Text(text = stringResource(R.string.search_placeholder))
+        textStyle = inputStyle,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        decorationBox = { innerTextField ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(
+                        MaterialTheme.colorScheme.surfaceVariant.copy(
+                            alpha = SEARCH_FIELD_BACKGROUND_ALPHA,
+                        ),
+                    )
+                    .padding(
+                        start = Spacing.md,
+                        end = if (query.isEmpty()) Spacing.md else 0.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_sa_search),
+                    contentDescription = null,
+                    modifier = Modifier.size(Sizes.searchIcon),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.width(Spacing.sm))
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.search_placeholder),
+                            style = inputStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = SEARCH_PLACEHOLDER_ALPHA,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    innerTextField()
+                }
+                if (query.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(Sizes.searchFieldHeight)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable(role = Role.Button, onClick = { onQueryChange("") }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_sa_close),
+                            contentDescription = clearLabel,
+                            modifier = Modifier.size(Sizes.iconSmall),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         },
-        leadingIcon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_sa_search),
-                contentDescription = null,
-                modifier = Modifier.size(Sizes.iconMedium),
-            )
-        },
-        trailingIcon = trailing,
-        shape = MaterialTheme.shapes.extraLarge,
     )
 }
 
@@ -329,35 +377,23 @@ fun SongSortBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
             .padding(horizontal = Spacing.lg),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LibraryFilter.entries.forEach { option ->
-            FilterChip(
+            SaFilterChip(
                 selected = filter == option,
                 onClick = { onFilterChange(option) },
-                label = {
-                    Text(
-                        text = stringResource(option.labelRes()),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                modifier = Modifier.weight(1f),
+                label = stringResource(option.labelRes()),
             )
         }
         Box {
-            AssistChip(
+            SaFilterChip(
+                selected = false,
                 onClick = { sortMenuExpanded = true },
-                label = {
-                    Text(
-                        text = sortLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+                label = sortLabel,
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_sa_sort),
@@ -906,3 +942,5 @@ fun DetailHeader(
 }
 
 private const val MAX_FOLDER_DEPTH = 6
+private const val SEARCH_FIELD_BACKGROUND_ALPHA = 0.45f
+private const val SEARCH_PLACEHOLDER_ALPHA = 0.65f

@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -357,6 +358,13 @@ fun LibraryScreen(
                         val selected = selectedNavItem == item
                         NavigationBarItem(
                             selected = selected,
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                             onClick = {
                                 when (item) {
                                     LibraryNavItem.SONGS -> onTabSelected(LibraryTab.SONGS)
@@ -608,7 +616,10 @@ fun LibraryScreen(
                 LibrarySearchField(
                     query = state.query,
                     onQueryChange = onQueryChange,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    modifier = Modifier.padding(
+                        horizontal = Spacing.lg,
+                        vertical = Spacing.md,
+                    ),
                 )
                 if (!hasAudioPermission && state.totalSongCount > 0) {
                     PermissionBanner(

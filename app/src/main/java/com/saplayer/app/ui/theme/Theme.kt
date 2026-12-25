@@ -123,8 +123,21 @@ private fun dynamicSchemeOrNull(context: Context, dark: Boolean): ColorScheme? {
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
-private fun buildDynamicScheme(context: Context, dark: Boolean): ColorScheme =
-    if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+private fun buildDynamicScheme(context: Context, dark: Boolean): ColorScheme {
+    val base = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    // Keep every theme mono-accent: secondary/tertiary surfaces follow the dynamic primary
+    // family instead of introducing an unrelated green/teal container tier.
+    return base.copy(
+        secondary = base.primary,
+        onSecondary = base.onPrimary,
+        secondaryContainer = base.primaryContainer,
+        onSecondaryContainer = base.onPrimaryContainer,
+        tertiary = base.primary,
+        onTertiary = base.onPrimary,
+        tertiaryContainer = base.primaryContainer,
+        onTertiaryContainer = base.onPrimaryContainer,
+    )
+}
 
 private fun SchemeArgb.toLightScheme(): ColorScheme = lightColorScheme(
     primary = Color(primary),

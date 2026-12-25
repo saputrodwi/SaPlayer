@@ -19,7 +19,7 @@ data class ArtworkRef(
 
     companion object {
         /** Bump whenever cached thumbnails change format or cropping behavior. */
-        const val CACHE_VERSION = 2
+        const val CACHE_VERSION = 3
     }
 }
 

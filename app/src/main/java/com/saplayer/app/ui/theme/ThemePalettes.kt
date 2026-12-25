@@ -12,15 +12,15 @@ enum class PaletteMode {
     AMOLED,
 }
 
+/**
+ * Seed for one static theme. Secondary and tertiary roles are tonal derivatives of the primary
+ * hue/saturation, so each theme keeps one dominant accent color over its neutrals.
+ */
 data class PaletteSeed(
     val gradientStart: Long,
     val gradientEnd: Long,
     val primaryHue: Double,
     val primarySat: Double,
-    val secondaryHue: Double,
-    val secondarySat: Double,
-    val tertiaryHue: Double,
-    val tertiarySat: Double,
     val neutralHue: Double,
 )
 
@@ -81,6 +81,10 @@ object ThemePalettes {
     private const val WHITE = 0xFFFFFFFFL
     private const val BLACK = 0xFF000000L
 
+    /** Secondary and tertiary accents are lighter tonal derivatives of the primary hue. */
+    private const val SECONDARY_SAT_SCALE = 0.72
+    private const val TERTIARY_SAT_SCALE = 0.52
+
     private const val LIGHT_ERROR = 0xFFBA1A1AL
     private const val LIGHT_ON_ERROR = 0xFFFFFFFFL
     private const val LIGHT_ERROR_CONTAINER = 0xFFFFDAD6L
@@ -96,10 +100,6 @@ object ThemePalettes {
             gradientEnd = 0xFF00C9A7L,
             primaryHue = 217.0,
             primarySat = 0.72,
-            secondaryHue = 173.0,
-            secondarySat = 0.58,
-            tertiaryHue = 258.0,
-            tertiarySat = 0.58,
             neutralHue = 240.0,
         ),
         AppTheme.SUNRISE_PEACH to PaletteSeed(
@@ -107,10 +107,6 @@ object ThemePalettes {
             gradientEnd = 0xFFFFD3A5L,
             primaryHue = 10.0,
             primarySat = 0.76,
-            secondaryHue = 28.0,
-            secondarySat = 0.62,
-            tertiaryHue = 340.0,
-            tertiarySat = 0.50,
             neutralHue = 25.0,
         ),
         AppTheme.OCEAN_BREEZE to PaletteSeed(
@@ -118,10 +114,6 @@ object ThemePalettes {
             gradientEnd = 0xFF00F2FEL,
             primaryHue = 208.0,
             primarySat = 0.72,
-            secondaryHue = 184.0,
-            secondarySat = 0.60,
-            tertiaryHue = 235.0,
-            tertiarySat = 0.56,
             neutralHue = 215.0,
         ),
         AppTheme.MINT_FRESH to PaletteSeed(
@@ -129,10 +121,6 @@ object ThemePalettes {
             gradientEnd = 0xFF38F9D7L,
             primaryHue = 150.0,
             primarySat = 0.68,
-            secondaryHue = 171.0,
-            secondarySat = 0.58,
-            tertiaryHue = 205.0,
-            tertiarySat = 0.56,
             neutralHue = 155.0,
         ),
         AppTheme.LAVENDER_DREAM to PaletteSeed(
@@ -140,10 +128,6 @@ object ThemePalettes {
             gradientEnd = 0xFFFBC2EBL,
             primaryHue = 263.0,
             primarySat = 0.56,
-            secondaryHue = 315.0,
-            secondarySat = 0.50,
-            tertiaryHue = 215.0,
-            tertiarySat = 0.55,
             neutralHue = 280.0,
         ),
         AppTheme.SUNSET_GLOW to PaletteSeed(
@@ -151,10 +135,6 @@ object ThemePalettes {
             gradientEnd = 0xFFFDA085L,
             primaryHue = 22.0,
             primarySat = 0.78,
-            secondaryHue = 40.0,
-            secondarySat = 0.66,
-            tertiaryHue = 340.0,
-            tertiarySat = 0.52,
             neutralHue = 32.0,
         ),
         AppTheme.BERRY_POP to PaletteSeed(
@@ -162,10 +142,6 @@ object ThemePalettes {
             gradientEnd = 0xFFF5576CL,
             primaryHue = 325.0,
             primarySat = 0.70,
-            secondaryHue = 290.0,
-            secondarySat = 0.56,
-            tertiaryHue = 268.0,
-            tertiarySat = 0.52,
             neutralHue = 335.0,
         ),
         AppTheme.SKY_CANDY to PaletteSeed(
@@ -173,10 +149,6 @@ object ThemePalettes {
             gradientEnd = 0xFF8FD3F4L,
             primaryHue = 198.0,
             primarySat = 0.68,
-            secondaryHue = 150.0,
-            secondarySat = 0.56,
-            tertiaryHue = 230.0,
-            tertiarySat = 0.54,
             neutralHue = 195.0,
         ),
         AppTheme.AURORA_NIGHT to PaletteSeed(
@@ -184,10 +156,6 @@ object ThemePalettes {
             gradientEnd = 0xFF764BA2L,
             primaryHue = 235.0,
             primarySat = 0.66,
-            secondaryHue = 272.0,
-            secondarySat = 0.50,
-            tertiaryHue = 190.0,
-            tertiarySat = 0.56,
             neutralHue = 250.0,
         ),
     )
@@ -225,8 +193,16 @@ object ThemePalettes {
         val neutralHue = seed.neutralHue
         val surfaceContainer = neutral(neutralHue, 0.955)
         val primary = lightAccent(seed.primaryHue, seed.primarySat, surfaceContainer)
-        val secondary = lightAccent(seed.secondaryHue, seed.secondarySat, surfaceContainer)
-        val tertiary = lightAccent(seed.tertiaryHue, seed.tertiarySat, surfaceContainer)
+        val secondary = lightAccent(
+            seed.primaryHue,
+            seed.primarySat * SECONDARY_SAT_SCALE,
+            surfaceContainer,
+        )
+        val tertiary = lightAccent(
+            seed.primaryHue,
+            seed.primarySat * TERTIARY_SAT_SCALE,
+            surfaceContainer,
+        )
         return SchemeArgb(
             primary = primary.main,
             onPrimary = primary.onMain,
@@ -299,8 +275,16 @@ object ThemePalettes {
             dim = neutral(neutralHue, 0.07)
         }
         val primary = darkAccent(seed.primaryHue, seed.primarySat, highest)
-        val secondary = darkAccent(seed.secondaryHue, seed.secondarySat, highest)
-        val tertiary = darkAccent(seed.tertiaryHue, seed.tertiarySat, highest)
+        val secondary = darkAccent(
+            seed.primaryHue,
+            seed.primarySat * SECONDARY_SAT_SCALE,
+            highest,
+        )
+        val tertiary = darkAccent(
+            seed.primaryHue,
+            seed.primarySat * TERTIARY_SAT_SCALE,
+            highest,
+        )
         val surfaceVariant = if (amoled) {
             neutral(neutralHue, 0.20)
         } else {

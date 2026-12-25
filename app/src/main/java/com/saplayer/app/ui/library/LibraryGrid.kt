@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +41,7 @@ import com.saplayer.app.domain.model.LibraryLayout
 import com.saplayer.app.ui.artwork.AlbumArtwork
 import com.saplayer.app.ui.artwork.AlbumPlaceholder
 import com.saplayer.app.ui.artwork.ArtistPlaceholder
+import com.saplayer.app.ui.components.SaFilterChip
 import com.saplayer.app.ui.theme.Sizes
 import com.saplayer.app.ui.theme.Spacing
 
@@ -70,20 +70,14 @@ fun LibraryLayoutBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.lg),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LibraryLayout.entries.forEach { option ->
-            FilterChip(
+            SaFilterChip(
                 selected = layout == option,
                 onClick = { onLayoutChange(option) },
-                label = {
-                    Text(
-                        text = stringResource(option.labelRes()),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+                label = stringResource(option.labelRes()),
                 leadingIcon = {
                     Icon(
                         painter = painterResource(
