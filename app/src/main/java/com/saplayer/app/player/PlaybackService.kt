@@ -113,6 +113,7 @@ class PlaybackService : MediaSessionService() {
     private var powerReceiverRegistered = false
     private var stopping = false
     private var restoringSession = false
+    private var keepPausedNotificationForeground = false
     private var sleepTimerJob: Job? = null
     private var gapJob: Job? = null
     private var volumeTickerJob: Job? = null
@@ -155,6 +156,7 @@ class PlaybackService : MediaSessionService() {
                 handlePauseAtEndOfItem()
             } else if (playWhenReady) {
                 pausedAtEndOfMediaItem = false
+                keepPausedNotificationForeground = false
                 gapJob?.cancel()
                 gapJob = null
             } else {
@@ -430,18 +432,30 @@ class PlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        val player = session.player
+        val keepPausedForeground = keepPausedNotificationForeground &&
+            !player.playWhenReady &&
+            player.mediaItemCount > 0 &&
+            (player.playbackState == Player.STATE_READY ||
+                player.playbackState == Player.STATE_BUFFERING)
+        super.onUpdateNotification(session, startInForegroundRequired || keepPausedForeground)
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         val action = currentSettings.recentAppsAction
         val player = exoPlayer
         val snapshot = player?.let(::buildSavedSession)
         when (action) {
             RecentAppsAction.PAUSE -> {
+                keepPausedNotificationForeground = true
                 player?.pause()
                 playbackSessionRepository.saveAsync(snapshot)
                 refreshNotification()
             }
 
             RecentAppsAction.STOP -> {
+                keepPausedNotificationForeground = false
                 player?.pause()
                 playbackSessionRepository.saveAsync(
                     session = snapshot,
@@ -455,6 +469,7 @@ class PlaybackService : MediaSessionService() {
             }
 
             RecentAppsAction.CONTINUE -> {
+                keepPausedNotificationForeground = false
                 playbackSessionRepository.saveAsync(snapshot)
                 super.onTaskRemoved(rootIntent)
             }
@@ -462,6 +477,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        keepPausedNotificationForeground = false
         sleepTimerJob?.cancel()
         sleepTimerJob = null
         gapJob?.cancel()
