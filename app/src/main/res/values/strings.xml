@@ -165,6 +165,14 @@
     <string name="audio_pitch_desc">Adjust pitch from 0.75x to 1.25x</string>
     <string name="audio_resume_reconnect_title">Resume on reconnect</string>
     <string name="audio_resume_reconnect_desc">Resume automatically when a headset or Bluetooth audio device connects again</string>
+    <!-- Recent apps close behavior -->
+    <string name="settings_recent_apps_action_label">When app is closed from recent apps</string>
+    <string name="recent_apps_action_pause">Pause</string>
+    <string name="recent_apps_action_stop">Stop</string>
+    <string name="recent_apps_action_continue">Continue in background</string>
+    <string name="recent_apps_action_pause_desc">Pause playback and keep the notification so you can resume later.</string>
+    <string name="recent_apps_action_stop_desc">Stop playback and remove the notification. Reopen the app to resume from your last position.</string>
+    <string name="recent_apps_action_continue_desc">Keep playing in the background when the app is swiped away.</string>
     <string name="audio_rate_value">%1$.2fx</string>
     <string name="audio_quality_warning">Audio quality may degrade at extreme speed or pitch.</string>
     <string name="audio_percent">%1$d%%</string>

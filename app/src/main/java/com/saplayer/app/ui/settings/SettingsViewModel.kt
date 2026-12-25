@@ -3,16 +3,19 @@ package com.saplayer.app.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.saplayer.app.data.library.LibraryScanStatusRepository
+import com.saplayer.app.data.settings.AudioSettingsRepository
 import com.saplayer.app.data.settings.LyricsSettingsRepository
 import com.saplayer.app.data.settings.NotificationSettingsRepository
 import com.saplayer.app.data.settings.SettingsRepository
 import com.saplayer.app.domain.model.AppSettings
 import com.saplayer.app.domain.model.AppTheme
+import com.saplayer.app.domain.model.AudioSettings
 import com.saplayer.app.domain.model.GradientIntensity
 import com.saplayer.app.domain.model.LibraryScanSummary
 import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.NotificationSettings
 import com.saplayer.app.domain.model.NotificationStyle
+import com.saplayer.app.domain.model.RecentAppsAction
 import com.saplayer.app.domain.model.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -27,6 +30,7 @@ class SettingsViewModel @Inject constructor(
     private val lyricsSettingsRepository: LyricsSettingsRepository,
     private val notificationSettingsRepository: NotificationSettingsRepository,
     private val scanStatusRepository: LibraryScanStatusRepository,
+    private val audioSettingsRepository: AudioSettingsRepository,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = repository.settings.stateIn(
@@ -52,6 +56,12 @@ class SettingsViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
         initialValue = null,
+    )
+
+    val audioSettings: StateFlow<AudioSettings> = audioSettingsRepository.audioSettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = AudioSettings(),
     )
 
     fun setTheme(theme: AppTheme) {
@@ -100,6 +110,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setNotificationRepeatButton(enabled: Boolean) {
         viewModelScope.launch { notificationSettingsRepository.setRepeatButton(enabled) }
+    }
+
+    fun setRecentAppsAction(action: RecentAppsAction) {
+        viewModelScope.launch { audioSettingsRepository.setRecentAppsAction(action) }
     }
 
     private companion object {

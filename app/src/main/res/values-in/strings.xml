@@ -164,6 +164,14 @@
     <string name="audio_pitch_desc">Atur pitch 0,75x sampai 1,25x</string>
     <string name="audio_resume_reconnect_title">Lanjut saat tersambung kembali</string>
     <string name="audio_resume_reconnect_desc">Lanjut otomatis saat headset atau Bluetooth tersambung kembali</string>
+    <!-- Perilaku saat ditutup dari daftar terbaru -->
+    <string name="settings_recent_apps_action_label">Saat aplikasi ditutup dari daftar terbaru</string>
+    <string name="recent_apps_action_pause">Jeda</string>
+    <string name="recent_apps_action_stop">Berhenti</string>
+    <string name="recent_apps_action_continue">Lanjutkan di latar belakang</string>
+    <string name="recent_apps_action_pause_desc">Jeda pemutaran dan biarkan notifikasi tetap ada agar bisa dilanjutkan nanti.</string>
+    <string name="recent_apps_action_stop_desc">Hentikan pemutaran dan tutup notifikasi. Buka lagi aplikasi untuk melanjutkan dari posisi terakhir.</string>
+    <string name="recent_apps_action_continue_desc">Tetap putar di latar belakang saat aplikasi digeser dari daftar terbaru.</string>
     <string name="audio_rate_value">%1$.2fx</string>
     <string name="audio_quality_warning">Kualitas audio dapat menurun pada kecepatan atau pitch ekstrem.</string>
     <string name="audio_percent">%1$d%%</string>

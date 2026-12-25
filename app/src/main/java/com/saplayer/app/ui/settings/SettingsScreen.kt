@@ -73,6 +73,7 @@ import com.saplayer.app.domain.model.LibraryScanSummary
 import com.saplayer.app.domain.model.LyricsSettings
 import com.saplayer.app.domain.model.NotificationSettings
 import com.saplayer.app.domain.model.NotificationStyle
+import com.saplayer.app.domain.model.RecentAppsAction
 import com.saplayer.app.domain.model.ThemeMode
 import com.saplayer.app.ui.components.SaSegmentedControl
 import com.saplayer.app.ui.theme.LocalGradientColors
@@ -96,11 +97,13 @@ fun SettingsRoute(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val lyricsSettings by viewModel.lyricsSettings.collectAsStateWithLifecycle()
     val notificationSettings by viewModel.notificationSettings.collectAsStateWithLifecycle()
+    val audioSettings by viewModel.audioSettings.collectAsStateWithLifecycle()
     val scanSummary by viewModel.scanSummary.collectAsStateWithLifecycle()
     SettingsScreen(
         settings = settings,
         lyricsSettings = lyricsSettings,
         notificationSettings = notificationSettings,
+        recentAppsAction = audioSettings.recentAppsAction,
         scanSummary = scanSummary,
         onThemeSelected = viewModel::setTheme,
         onModeSelected = viewModel::setThemeMode,
@@ -114,6 +117,7 @@ fun SettingsRoute(
         onSetNotificationLockScreen = viewModel::setNotificationLockScreen,
         onSetNotificationShuffleButton = viewModel::setNotificationShuffleButton,
         onSetNotificationRepeatButton = viewModel::setNotificationRepeatButton,
+        onRecentAppsActionSelected = viewModel::setRecentAppsAction,
         onBack = onBack,
         onOpenAudioEffects = onOpenAudioEffects,
         modifier = modifier,
@@ -125,6 +129,7 @@ fun SettingsScreen(
     settings: AppSettings,
     lyricsSettings: LyricsSettings,
     notificationSettings: NotificationSettings,
+    recentAppsAction: RecentAppsAction,
     onThemeSelected: (AppTheme) -> Unit,
     onModeSelected: (ThemeMode) -> Unit,
     onIntensitySelected: (GradientIntensity) -> Unit,
@@ -137,6 +142,7 @@ fun SettingsScreen(
     onSetNotificationLockScreen: (Boolean) -> Unit,
     onSetNotificationShuffleButton: (Boolean) -> Unit,
     onSetNotificationRepeatButton: (Boolean) -> Unit,
+    onRecentAppsActionSelected: (RecentAppsAction) -> Unit,
     onBack: () -> Unit,
     scanSummary: LibraryScanSummary? = null,
     onOpenAudioEffects: (() -> Unit)? = null,
@@ -245,6 +251,23 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_section_playback),
                     modifier = Modifier.padding(top = Spacing.xl),
                 ) {
+                    SettingsField(
+                        label = stringResource(R.string.settings_recent_apps_action_label),
+                    ) {
+                        SaSegmentedControl(
+                            options = RecentAppsAction.entries.map { action ->
+                                action to stringResource(action.labelRes())
+                            },
+                            selected = recentAppsAction,
+                            onSelect = onRecentAppsActionSelected,
+                            columns = 1,
+                        )
+                        Text(
+                            text = stringResource(recentAppsAction.descriptionRes()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     SettingsNavRow(
                         iconRes = R.drawable.ic_sa_equalizer,
                         title = stringResource(R.string.audio_effects_title),
@@ -1040,6 +1063,20 @@ private fun GradientIntensity.descriptionRes(): Int = when (this) {
 }
 
 @StringRes
+private fun RecentAppsAction.labelRes(): Int = when (this) {
+    RecentAppsAction.PAUSE -> R.string.recent_apps_action_pause
+    RecentAppsAction.STOP -> R.string.recent_apps_action_stop
+    RecentAppsAction.CONTINUE -> R.string.recent_apps_action_continue
+}
+
+@StringRes
+private fun RecentAppsAction.descriptionRes(): Int = when (this) {
+    RecentAppsAction.PAUSE -> R.string.recent_apps_action_pause_desc
+    RecentAppsAction.STOP -> R.string.recent_apps_action_stop_desc
+    RecentAppsAction.CONTINUE -> R.string.recent_apps_action_continue_desc
+}
+
+@StringRes
 private fun NotificationStyle.labelRes(): Int = when (this) {
     NotificationStyle.STANDARD -> R.string.notification_style_standard
     NotificationStyle.RICH -> R.string.notification_style_rich
@@ -1072,11 +1109,13 @@ private fun SettingsScreenPreview() {
             onSetAutoSearch = {},
             onAcknowledgeOnlinePrivacy = {},
             notificationSettings = NotificationSettings(),
+            recentAppsAction = RecentAppsAction.PAUSE,
             onNotificationStyleSelected = {},
             onSetNotificationDynamicColor = {},
             onSetNotificationLockScreen = {},
             onSetNotificationShuffleButton = {},
             onSetNotificationRepeatButton = {},
+            onRecentAppsActionSelected = {},
             onBack = {},
             onOpenAudioEffects = {},
         )
