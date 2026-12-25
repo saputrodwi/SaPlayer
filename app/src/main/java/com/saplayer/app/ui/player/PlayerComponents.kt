@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -229,54 +231,60 @@ fun NowPlayingBody(
                     ),
                 ) {
                     if (onToggleFavorite != null) {
-                        Surface(
-                            modifier = Modifier.size(Spacing.touchTarget),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ) {
-                            IconToggleButton(
-                                checked = isFavorite,
-                                onCheckedChange = { onToggleFavorite() },
-                                modifier = Modifier.fillMaxSize(),
-                            ) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (isFavorite) {
-                                            R.drawable.ic_sa_favorite_filled
-                                        } else {
-                                            R.drawable.ic_sa_favorite
-                                        },
-                                    ),
-                                    contentDescription = stringResource(
-                                        if (isFavorite) {
-                                            R.string.action_unfavorite
-                                        } else {
-                                            R.string.action_favorite
-                                        },
-                                    ),
-                                    modifier = Modifier.size(Sizes.iconMedium),
-                                    tint = if (isFavorite) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    if (onOpenLyrics != null) {
+                        val heartShape = MaterialTheme.shapes.medium
                         Box(
                             modifier = Modifier
-                                .height(Sizes.lyricButtonHeight)
-                                .clip(MaterialTheme.shapes.medium)
+                                .size(Sizes.favoriteButtonSize)
+                                .clip(heartShape)
                                 .border(
                                     width = Sizes.cardBorderWidth,
                                     color = MaterialTheme.colorScheme.outlineVariant,
-                                    shape = MaterialTheme.shapes.medium,
+                                    shape = heartShape,
+                                )
+                                .toggleable(
+                                    value = isFavorite,
+                                    role = Role.Checkbox,
+                                    onValueChange = { onToggleFavorite() },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    if (isFavorite) {
+                                        R.drawable.ic_sa_favorite_filled
+                                    } else {
+                                        R.drawable.ic_sa_favorite
+                                    },
+                                ),
+                                contentDescription = stringResource(
+                                    if (isFavorite) {
+                                        R.string.action_unfavorite
+                                    } else {
+                                        R.string.action_favorite
+                                    },
+                                ),
+                                modifier = Modifier.size(Sizes.favoriteIcon),
+                                tint = if (isFavorite) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            )
+                        }
+                    }
+                    if (onOpenLyrics != null) {
+                        val lyricsShape = MaterialTheme.shapes.medium
+                        Box(
+                            modifier = Modifier
+                                .height(Sizes.lyricButtonHeight)
+                                .clip(lyricsShape)
+                                .border(
+                                    width = Sizes.cardBorderWidth,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    shape = lyricsShape,
                                 )
                                 .clickable(role = Role.Button, onClick = onOpenLyrics)
-                                .padding(horizontal = Spacing.lg),
+                                .padding(horizontal = Sizes.lyricButtonHorizontalPadding),
                             contentAlignment = Alignment.Center,
                         ) {
                             Row(
@@ -482,15 +490,15 @@ private fun SyncedLyricsPreview(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
                 enabled = onOpenLyrics != null,
                 onClickLabel = openLyricsLabel,
                 role = Role.Button,
                 onClick = { onOpenLyrics?.invoke() },
             )
-            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+            .padding(vertical = Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

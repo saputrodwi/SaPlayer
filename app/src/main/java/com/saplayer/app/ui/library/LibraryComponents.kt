@@ -153,7 +153,7 @@ fun LibrarySearchField(
 ) {
     val clearLabel = stringResource(R.string.action_clear_search)
     val inputStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 15.sp,
+        fontSize = 14.sp,
         lineHeight = 20.sp,
         color = MaterialTheme.colorScheme.onSurface,
     )
@@ -188,7 +188,7 @@ fun LibrarySearchField(
                     modifier = Modifier.size(Sizes.searchIcon),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.width(Spacing.sm))
+                Spacer(modifier = Modifier.width(Sizes.searchIconGap))
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.CenterStart,

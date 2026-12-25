@@ -10,9 +10,13 @@ object Sizes {
     val iconSmall = 18.dp
     val iconMedium = 24.dp
     val iconLarge = 48.dp
-    val searchIcon = 20.dp
-    val searchFieldHeight = 44.dp
+    val searchIcon = 18.dp
+    val searchFieldHeight = 40.dp
+    val searchIconGap = 10.dp
     val lyricButtonHeight = 40.dp
+    val lyricButtonHorizontalPadding = 14.dp
+    val favoriteButtonSize = 40.dp
+    val favoriteIcon = 20.dp
     val chipHeight = 36.dp
     val chipIconGap = 6.dp
     val playIcon = 32.dp
