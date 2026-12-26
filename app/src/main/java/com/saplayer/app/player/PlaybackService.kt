@@ -115,6 +115,7 @@ class PlaybackService : MediaSessionService() {
     private var restoringSession = false
     private var keepPausedNotificationForeground = false
     private var suppressNotificationUpdates = false
+    private var playbackResourcesReleased = false
     private var notificationProvider: SaPlayerNotificationProvider? = null
     private var sleepTimerJob: Job? = null
     private var gapJob: Job? = null
@@ -134,6 +135,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
+            if (suppressNotificationUpdates) return
             syncVolumeTicker()
             updateOutputVolume()
             syncAnimationTicker()
@@ -377,6 +379,19 @@ class PlaybackService : MediaSessionService() {
                 )
             }
         }
+
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            Log.d(
+                "PlaybackService",
+                "onPlaybackResumption rejected controller=${controller.packageName}",
+            )
+            return Futures.immediateFailedFuture<MediaSession.MediaItemsWithStartPosition>(
+                UnsupportedOperationException(),
+            )
+        }
     }
 
     private val powerSaveReceiver = object : BroadcastReceiver() {
@@ -476,9 +491,16 @@ class PlaybackService : MediaSessionService() {
                 suppressNotificationUpdates = true
                 notificationProvider?.stopNotificationUpdates()
                 keepPausedNotificationForeground = false
+                Log.d(
+                    "PlaybackService",
+                    "onTaskRemoved STOP pausing, stopping, and clearing player",
+                )
                 player?.pause()
+                player?.stop()
+                player?.clearMediaItems()
                 removePlaybackNotification("task_removed_stop")
-                pauseAllPlayersAndStopSelf()
+                releasePlaybackResources("task_removed_stop")
+                stopSelf()
                 Log.d("PlaybackService", "onTaskRemoved STOP stopSelf requested")
             }
 
@@ -495,7 +517,8 @@ class PlaybackService : MediaSessionService() {
         Log.d(
             "PlaybackService",
             "onDestroy hasSession=${mediaSession != null} hasPlayer=${exoPlayer != null} " +
-                "suppressNotificationUpdates=$suppressNotificationUpdates",
+                "suppressNotificationUpdates=$suppressNotificationUpdates " +
+                "resourcesReleased=$playbackResourcesReleased",
         )
         suppressNotificationUpdates = true
         notificationProvider?.stopNotificationUpdates()
@@ -538,6 +561,22 @@ class PlaybackService : MediaSessionService() {
         }
         serviceScope.cancel()
         sleepTimerController.reset()
+        releasePlaybackResources("service_destroy")
+        notificationProvider = null
+        removePlaybackNotification("service_destroy")
+        Log.d("PlaybackService", "onDestroy finished")
+        super.onDestroy()
+    }
+
+    private fun releasePlaybackResources(reason: String) {
+        if (playbackResourcesReleased) {
+            Log.d(
+                "PlaybackService",
+                "releasePlaybackResources skipped reason=$reason alreadyReleased=true",
+            )
+            return
+        }
+        playbackResourcesReleased = true
         val session = mediaSession
         mediaSession = null
         val player = exoPlayer
@@ -547,26 +586,35 @@ class PlaybackService : MediaSessionService() {
             try {
                 audioEffectsController.detachSession(player.audioSessionId)
             } catch (e: Exception) {
-                Log.w("PlaybackService", "detachSession failed during onDestroy", e)
+                Log.w("PlaybackService", "detachSession failed reason=$reason", e)
             }
         }
-        try {
-            session?.release()
-        } catch (e: Exception) {
-            Log.w("PlaybackService", "mediaSession release failed during onDestroy", e)
+        if (session != null) {
+            Log.d("PlaybackService", "Releasing MediaSession reason=$reason")
+            try {
+                session.release()
+                Log.d("PlaybackService", "MediaSession released reason=$reason")
+            } catch (e: Exception) {
+                Log.w("PlaybackService", "MediaSession release failed reason=$reason", e)
+            }
+        } else {
+            Log.d("PlaybackService", "MediaSession release skipped reason=$reason null=true")
         }
-        try {
-            player?.release()
-        } catch (e: Exception) {
-            Log.w("PlaybackService", "player release failed during onDestroy", e)
+        if (player != null) {
+            try {
+                player.release()
+                Log.d("PlaybackService", "Player released reason=$reason")
+            } catch (e: Exception) {
+                Log.w("PlaybackService", "Player release failed reason=$reason", e)
+            }
+        } else {
+            Log.d("PlaybackService", "Player release skipped reason=$reason null=true")
         }
-        notificationProvider = null
-        removePlaybackNotification("service_destroy")
         Log.d(
             "PlaybackService",
-            "onDestroy released session=${session != null} player=${player != null}",
+            "Playback resources released reason=$reason session=${session != null} " +
+                "player=${player != null}",
         )
-        super.onDestroy()
     }
 
     private fun restoreSavedSession(session: SavedPlaybackSession?) {
@@ -1133,6 +1181,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun refreshNotification() {
+        if (suppressNotificationUpdates) return
         val session = mediaSession ?: return
         val player = exoPlayer ?: return
         if (player.currentMediaItem == null || player.playbackState == Player.STATE_IDLE) return
