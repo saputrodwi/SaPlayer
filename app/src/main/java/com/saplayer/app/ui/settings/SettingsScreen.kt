@@ -1109,7 +1109,7 @@ private fun SettingsScreenPreview() {
             onSetAutoSearch = {},
             onAcknowledgeOnlinePrivacy = {},
             notificationSettings = NotificationSettings(),
-            recentAppsAction = RecentAppsAction.PAUSE,
+            recentAppsAction = RecentAppsAction.STOP,
             onNotificationStyleSelected = {},
             onSetNotificationDynamicColor = {},
             onSetNotificationLockScreen = {},

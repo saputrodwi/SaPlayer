@@ -29,7 +29,7 @@ data class AudioSettings(
     val playbackSpeedPercent: Int = 100,
     val playbackPitchPercent: Int = 100,
     val resumeOnHeadsetReconnect: Boolean = false,
-    val recentAppsAction: RecentAppsAction = RecentAppsAction.PAUSE,
+    val recentAppsAction: RecentAppsAction = RecentAppsAction.STOP,
 )
 
 /** Bass boost and virtualizer strength range used by Android's AudioEffect strength scale. */

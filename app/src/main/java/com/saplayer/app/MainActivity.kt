@@ -2,12 +2,15 @@ package com.saplayer.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider
+import com.saplayer.app.player.PlayerViewModel
 import com.saplayer.app.ui.SaPlayerApp
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -32,6 +35,18 @@ class MainActivity : ComponentActivity() {
         if (consumeOpenPlayerIntent(intent)) {
             openPlayerRequest += 1
         }
+    }
+
+    override fun onDestroy() {
+        // Persist on real finish (e.g. recents); rotation must keep the service untouched.
+        if (isFinishing && !isChangingConfigurations) {
+            try {
+                ViewModelProvider(this).get(PlayerViewModel::class.java).saveSessionBlocking()
+            } catch (e: Exception) {
+                Log.w("PlaybackService", "MainActivity finishing session save failed", e)
+            }
+        }
+        super.onDestroy()
     }
 
     private fun consumeOpenPlayerIntent(intent: Intent?): Boolean {

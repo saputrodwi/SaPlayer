@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,6 +20,7 @@ import com.saplayer.app.data.artwork.ArtworkMetadata
 import com.saplayer.app.data.library.LibraryRepository
 import com.saplayer.app.data.lyrics.LyricsRepository
 import com.saplayer.app.data.settings.LyricsSettingsRepository
+import com.saplayer.app.data.settings.PlaybackSessionRepository
 import com.saplayer.app.domain.LyricsRules
 import com.saplayer.app.domain.QueueRules
 import com.saplayer.app.domain.model.LyricsLoadResult
@@ -52,6 +54,7 @@ class PlayerViewModel @Inject constructor(
     private val libraryRepository: LibraryRepository,
     private val lyricsRepository: LyricsRepository,
     private val lyricsSettingsRepository: LyricsSettingsRepository,
+    private val playbackSessionRepository: PlaybackSessionRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlayerUiState())
@@ -529,6 +532,25 @@ class PlayerViewModel @Inject constructor(
 
     fun clearFailure() {
         _uiState.update { it.copy(failure = null) }
+    }
+
+    /** Saves the current queue/position synchronously when the Activity finishes (B7b). */
+    fun saveSessionBlocking() {
+        val activeController = controller
+        val snapshot = activeController?.let(PlaybackSessionMapper::snapshot)
+        if (snapshot == null) {
+            Log.d(
+                "PlaybackService",
+                "MainActivity finishing no playback session snapshot connected=${activeController != null}",
+            )
+            return
+        }
+        val saved = playbackSessionRepository.saveBlocking(snapshot)
+        Log.d(
+            "PlaybackService",
+            "MainActivity finishing saved playback session items=${snapshot.items.size} " +
+                "index=${snapshot.currentIndex} positionMs=${snapshot.positionMs} success=$saved",
+        )
     }
 
     fun startSleepTimer(minutes: Int, fadeOutEnabled: Boolean = true) {

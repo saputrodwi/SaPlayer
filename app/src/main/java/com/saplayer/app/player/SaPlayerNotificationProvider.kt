@@ -87,6 +87,14 @@ class SaPlayerNotificationProvider(
     private val equalizerCache = LruCache<String, Bitmap>(16)
     private var channelReady = false
 
+    @Volatile
+    private var notificationUpdatesAllowed = true
+
+    /** Prevents late artwork callbacks from re-posting a notification after teardown. */
+    fun stopNotificationUpdates() {
+        notificationUpdatesAllowed = false
+    }
+
     override fun createNotification(
         mediaSession: MediaSession,
         mediaButtonPreferences: ImmutableList<CommandButton>,
@@ -534,6 +542,7 @@ class SaPlayerNotificationProvider(
             synchronized(loadingArtworkKeys) {
                 loadingArtworkKeys.remove(key)
             }
+            if (!notificationUpdatesAllowed) return@load
             val player = mediaSession.player
             val currentKey = artworkLoader.sourceKey(
                 player.mediaMetadata,

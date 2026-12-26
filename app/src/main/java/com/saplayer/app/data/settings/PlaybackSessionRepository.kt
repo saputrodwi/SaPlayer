@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 /** Persists the last queue, current item and position for restoring playback (FR-4.5). */
@@ -42,6 +43,18 @@ class PlaybackSessionRepository @Inject constructor(
             }
         }
     }
+
+    /**
+     * Writes [session] synchronously so it completes before the service or task teardown
+     * continues. Used by recent-apps stop handling and Activity/Service destruction fallbacks.
+     */
+    fun saveBlocking(session: SavedPlaybackSession?): Boolean =
+        try {
+            runBlocking { save(session) }
+            true
+        } catch (e: Exception) {
+            false
+        }
 
     /**
      * Writes [session] on an application-lifetime scope so a save started from
